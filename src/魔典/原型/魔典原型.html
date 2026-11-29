@@ -99,6 +99,11 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .folio-foot .ff-side{display:flex;align-items:baseline;gap:12px}
 .ff-latest{background:none;border:none;font-family:var(--font-serif);font-size:11px;letter-spacing:.14em;color:var(--gilt-dim);border-bottom:1px solid rgba(138,112,64,.55);padding:0 1px 1px;cursor:pointer;transition:color .25s,border-color .25s}
 .ff-latest:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+/* [修改 44] 页脚「重新生成」：样式照「回至最新页」；手机只留 ↻，确认态显示文字 */
+.ff-regen{background:none;border:none;font-family:var(--font-serif);font-size:11px;letter-spacing:.14em;color:var(--gilt-dim);border-bottom:1px solid rgba(138,112,64,.55);padding:0 1px 1px;cursor:pointer;white-space:nowrap;transition:color .25s,border-color .25s,opacity .25s}
+.ff-regen:hover:not(:disabled),.ff-regen.armed{color:var(--cinnabar);border-color:var(--cinnabar)}
+.ff-regen:disabled{opacity:.45;cursor:default}
+@media (max-width:760px){.ff-regen{border-bottom:none;padding:8px 8px;margin:-8px -4px}.ff-regen .ff-regen-txt{display:none}.ff-regen.armed .ff-regen-txt{display:inline}}
 /* 页脚翻页键：取代旧书缘耳签，读完全页正好伸手可翻 */
 .ff-page{flex:1;text-align:center}
 .ff-nav{flex:none;background:none;border:none;font-family:var(--font-serif);font-size:11.5px;letter-spacing:.16em;color:var(--gilt-dim);padding:0 1px 2px;cursor:pointer;position:relative;transition:color .25s}
@@ -3221,7 +3226,7 @@ function renderFloor(f, floorIdx){
     <footer class="folio-foot">
       <button class="ff-nav ff-prev" data-fnav="prev" ${prevOk?'':'disabled'} aria-label="上一页">‹ 上一页</button>
       <span class="ff-page">第 ${ord} 页 / 共 ${total} 页 · ${esc(f.label||'')}</span>
-      <span class="ff-side"><span class="ff-scribe">${scribe}</span>${nextOk?`<button class="ff-latest" data-latest aria-label="回至最新页">回至最新页</button>`:''}<button class="ff-nav ff-next" data-fnav="next" ${nextOk?'':'disabled'} aria-label="下一页">下一页 ›</button></span>
+      <span class="ff-side"><span class="ff-scribe">${scribe}</span>${regenQuickHtml(f, idx, r)/* [修改 44] */}${nextOk?`<button class="ff-latest" data-latest aria-label="回至最新页">回至最新页</button>`:''}<button class="ff-nav ff-next" data-fnav="next" ${nextOk?'':'disabled'} aria-label="下一页">下一页 ›</button></span>
     </footer>`;
   return {html, r};
 }
@@ -3644,6 +3649,7 @@ function showFloor(idx, dir){
   paintMeters(pageBase);   // 正文里的量条（较量面板的体力/法力）必须补宽度
   bindChoices();
   pageBase.querySelector('[data-latest]')?.addEventListener('click', ()=>showFloor(FLOORS.length-1, 1));
+  regenQuickBind();   // [修改 44] 页脚「重新生成」
   pageBase.querySelectorAll('[data-fnav]').forEach(b=>b.addEventListener('click', ()=>{
     if(b.dataset.fnav==='prev'){ if(cur>1) showFloor(cur-1,-1); else if(cur===1){ setStage('cover'); showCover(); } }
     else if(cur<FLOORS.length-1) showFloor(cur+1,1);
@@ -4041,12 +4047,97 @@ const ScrollOps = (()=>{
     const r = root.querySelector('#sc-regen'); if(r) r.addEventListener('click', doRegen);
   }
 
-  return { render, bind, _state:()=>({from,to,target,busy}) };
+  return { render, bind, _state:()=>({from,to,target,busy}),
+    /* [修改 44] 阅读页快捷按钮复用重演：选中该楼再走 doRegen，和卷册共用 busy */
+    regen: async (id)=>{ if(busy) return false; target = Number(id); await doRegen(); return true; },
+    isBusy: ()=>busy };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   [修改 44] 阅读页「重新生成」快捷按钮
+   页脚 ↻：最新一页点一次（走重演：原生滑动页，旧版可滑回）；
+   中间页 4 秒内点两次（重演覆写不留旧文）。酒馆在生成或重演在跑时禁用。
+   状态挂在 window 上、全用函数声明：renderFloor 就算早于本段求值也不会撞 TDZ。
+   ═══════════════════════════════════════════════════════════════ */
+function regenQuickState(){
+  return window.__modianRegenQuick || (window.__modianRegenQuick = { gen:false, genTimer:0, armed:null, armTimer:0 });
+}
+function regenQuickBusy(){
+  let b = false;
+  try{ b = !!ScrollOps.isBusy(); }catch(e){}
+  return regenQuickState().gen || b;
+}
+function regenQuickHtml(f, idx, r){
+  const id = Number(f && f.idx);
+  if(!r || r.cover || !(id > 0)) return '';   // 封面 / 开场白（0 楼）不重生成
+  return `<button type="button" class="ff-regen" data-regen="${id}" data-page="${idx+1}" aria-label="重新生成本页" title="重新生成本页"><span class="ff-regen-ico" aria-hidden="true">↻</span><span class="ff-regen-txt"> 重新生成</span></button>`;
+}
+function regenQuickPaint(){
+  const b = pageBase.querySelector('[data-regen]');
+  if(!b) return;
+  const busy = regenQuickBusy();
+  const armed = !busy && regenQuickState().armed === Number(b.dataset.regen);
+  b.disabled = busy;
+  b.classList.toggle('armed', armed);
+  b.querySelector('.ff-regen-txt').textContent = busy ? ' 生成中…' : armed ? ' 确认覆写？' : ' 重新生成';
+}
+function regenQuickDisarm(){
+  const st = regenQuickState();
+  st.armed = null; clearTimeout(st.armTimer);
+}
+function regenQuickBind(){
+  const b = pageBase.querySelector('[data-regen]');
+  if(!b || regenQuickState().armed !== Number(b.dataset.regen)) regenQuickDisarm();   // 翻页、换楼即取消确认态
+  if(!b) return;
+  regenQuickPaint();
+  b.addEventListener('click', regenQuickClick);
+}
+async function regenQuickClick(e){
+  const b = e.currentTarget, id = Number(b.dataset.regen), st = regenQuickState();
+  if(regenQuickBusy()) return;
+  if(!hostPick('generate')){ notify('未取得酒馆助手 generate，当前环境非酒馆，未执行。','warn',4200); return; }
+  let last = NaN;
+  try{ const g = hostPick('getLastMessageId'); if(g) last = g(); }catch(_){}
+  if(id !== last && st.armed !== id){   // 中间页：先进确认态
+    st.armed = id; clearTimeout(st.armTimer);
+    st.armTimer = setTimeout(()=>{ st.armed = null; regenQuickPaint(); }, 4000);
+    regenQuickPaint();
+    return;
+  }
+  regenQuickDisarm();
+  const run = ScrollOps.regen(id);
+  regenQuickPaint();
+  try{ await run; }
+  finally{
+    regenQuickPaint();
+    // 中间页覆写用 refresh:'none'，酒馆不发楼层事件 → 主动重拉，并就地重渲仍停在这一楼的书页
+    setTimeout(()=>{
+      try{ syncFloors(); if(stage==='reading' && FLOORS[cur] && Number(FLOORS[cur].idx) === id) showFloor(cur, 0); }catch(_){}
+    }, 800);
+  }
+}
+(function wireRegenQuickGen(){
+  const st = regenQuickState();
+  const set = (v)=>{
+    st.gen = v; clearTimeout(st.genTimer);
+    if(v) st.genTimer = setTimeout(()=>{ st.gen = false; regenQuickPaint(); }, 300000);   // 兜底：5 分钟没收到结束事件就解锁
+    regenQuickPaint();
+  };
+  for(const f of hostFrames()){
+    try{
+      const eOn = f.eventOn, te = f.tavern_events;
+      if(typeof eOn !== 'function' || !te) continue;
+      if(typeof te.GENERATION_STARTED === 'string') eOn.call(f, te.GENERATION_STARTED, (type, opts, dryRun)=>{ if(dryRun !== true) set(true); });
+      for(const key of ['GENERATION_ENDED','GENERATION_STOPPED','CHAT_CHANGED']){
+        if(typeof te[key] === 'string') eOn.call(f, te[key], ()=>set(false));
+      }
+    }catch(e){}
+  }
 })();
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1101a';
+const UI_VER = '1130a';   // [修改 44]
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
