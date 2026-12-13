@@ -8442,7 +8442,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1213d';   // [修改 48]（接在 [修改 47] 的 '1213c' 之后）
+const UI_VER = '1214a';   // [修改 49]（接在 [修改 48] 的 '1213d' 之后）
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -12977,6 +12977,1057 @@ function activeHeroines(){
 }
 const isPresetId = id => HEROINES().some(h=>h.id===id);
 
+/* ---- [修改 49] 宿命羁绊：原著人物预设名册（54 位，按 9 大地区 → 等级 T 阶降序；口径严格对齐 429/430 世界书） ----
+   · 与第 Ⅲ 步 16 位「开局女主」严格分池；已婚高位背景支柱（现任魔王夫妇、大歌姬夫妇、隐居前辈迪尔·隆）不入个人羁绊池
+   · 雷斯卡特耶人物（芙兰西亚、诺斯库里姆司祭、托丽克罗米露创始人、卡斯托尔）随 R.tOff 自动切换沦陷前后身份与等级
+   · 选中并定下关系后，buildMsg 写入人设摘录、等级锚点、世界书条目出处〈…〉与「档案检索」触发词 */
+const NPC_GROUPS = [
+  {
+    "id": "lescatie",
+    "n": "雷斯卡特耶与萨尔瓦里希恩（本卡主舞台）",
+    "d": "随第 Ⅲ 步开局时间自动切换沦陷前后身份与状态"
+  },
+  {
+    "id": "royal_makai",
+    "n": "王魔界 · 诸魔界中枢",
+    "d": "魔王城宫廷与魔王军萨巴斯总部"
+  },
+  {
+    "id": "dragonia",
+    "n": "龙皇国多拉贡尼亚",
+    "d": "皇室、龙骑士团、观光导游所与温泉乡"
+  },
+  {
+    "id": "cote_alf",
+    "n": "海洋国考特阿尔弗",
+    "d": "阿斯拉米斯海七歌岛歌姬与海港众生"
+  },
+  {
+    "id": "sabbath",
+    "n": "学术魔法四国与萨巴斯代表",
+    "d": "泊罗维、普雷吉亚及各大萨巴斯代表巴风特"
+  },
+  {
+    "id": "east",
+    "n": "东方 · 东瀛与地狱魔界",
+    "d": "东瀛出身的特殊魔界主宰"
+  },
+  {
+    "id": "mist",
+    "n": "东方 · 雾之大陆",
+    "d": "浓雾隔绝的东方巨陆诸强权与迷雾行者"
+  },
+  {
+    "id": "biomes",
+    "n": "复数生境 · 古魔王与现世诸神",
+    "d": "邪龙始祖、常夜冥神及微服游历人间的双神"
+  },
+  {
+    "id": "otherworlds",
+    "n": "异界魔境",
+    "d": "不可思议之国与猫之王国的创造主"
+  }
+];
+const CANON_NPCS = [
+  {
+    "id": "pnpc_kuroferu",
+    "g": "lescatie",
+    "n": "库洛菲尔",
+    "t": "魔泥之黑山羊 · 黑山羊萨巴斯代表",
+    "rc": "巴风特",
+    "lv": 148,
+    "reg": "雷斯卡特耶",
+    "d": "与白山羊希洛克托并称萨巴斯双巨头的代表巴风特，操纵暗物质魔泥，率黑山羊萨巴斯推动亲魔化并驻留雷斯卡特耶，未婚。",
+    "src": "人物·库洛菲尔（魔泥之黑山羊·黑山羊萨巴斯代表）",
+    "kw": [
+      "库洛菲尔",
+      "魔泥之黑山羊",
+      "黑山羊萨巴斯",
+      "雷斯卡特耶"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_francia",
+    "g": "lescatie",
+    "n": "芙兰西亚",
+    "t": "闺狐 · 前雷斯卡特耶王妃",
+    "rc0": "人类·王妃",
+    "lv0": 8,
+    "d0": "雷斯卡特耶名义王妃（国王卡斯托尔立有禁欲苦修誓言，两人仅为政治盟友与挚友，四位公主经圣灵受胎秘仪降生），深居王宫却暗中接济孤儿院。",
+    "rc": "妖狐",
+    "lv": 106,
+    "reg": "雷斯卡特耶",
+    "d": "魔物化为五尾妖狐的前王妃，外号「闺狐」；退位时已与挚友卡斯托尔和平解除名义婚约，现辅佐新契约外交，仍是未历男女之情的单身熟女。",
+    "src": "人物·芙兰西亚（闺狐·前雷斯卡特耶王妃）",
+    "kw": [
+      "芙兰西亚",
+      "闺狐",
+      "雷斯卡特耶"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_noscrim",
+    "g": "lescatie",
+    "n": "诺斯库里姆司祭",
+    "t": "旧元老院首脑 · 威尔玛丽娜之父",
+    "rc0": "人类·高位神官",
+    "lv0": 58,
+    "d0": "雷斯卡特耶元老院首脑、勇者威尔玛丽娜之父，架空王权、把持圣冰华骑士团军政的强硬教团权臣。",
+    "rc": "人类·在逃前神官",
+    "lv": 58,
+    "reg": "雷斯卡特耶",
+    "d": "原雷斯卡特耶元老院首脑、威尔玛丽娜之父；魔王历 1200 年国家陷落之际携秘宝弃城潜逃、下落不明。",
+    "src": "群像·雷斯卡特耶与萨尔瓦里希恩（政商名流）",
+    "kw": [
+      "诺斯库里姆司祭",
+      "元老院",
+      "雷斯卡特耶"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_tricoro",
+    "g": "lescatie",
+    "n": "托丽克罗米露创始人",
+    "t": "跨国甜品与结缘旅店连锁主理人",
+    "rc0": "人类",
+    "lv0": 42,
+    "d0": "雷斯卡特耶旅馆老板的独生女，协助经营自家旅馆并潜心钻研果点烘焙的单身年轻店长。",
+    "rc": "人类",
+    "lv": 42,
+    "reg": "雷斯卡特耶",
+    "d": "以「虏之果实芭菲」与店员结缘外带制度风靡列国的甜品旅店连锁【托丽克罗米露】单身女创始人，撮合无数情侣自己却还没嫁出去。",
+    "src": "群像·雷斯卡特耶与萨尔瓦里希恩（政商名流）",
+    "kw": [
+      "托丽克罗米露",
+      "创始人",
+      "雷斯卡特耶"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_castor",
+    "g": "lescatie",
+    "n": "卡斯托尔",
+    "t": "前教国国王 → 魔界首席外交官",
+    "rc0": "人类·国王",
+    "lv0": 15,
+    "d0": "雷斯卡特耶国王（全名卡斯托尔·比斯托瓦·雷斯卡特耶），早年立有禁欲苦修誓言，满怀爱民之心却被元老院腐败神官架空。",
+    "rc": "人类·首席外交官",
+    "lv": 15,
+    "reg": "雷斯卡特耶",
+    "d": "前雷斯卡特耶国王；退位让贤予四女芙兰杰西卡并与挚友芙兰西亚解除名义婚约后任首席外交官，以恶魔契约与堤露陨铁贸易折服列国。",
+    "src": "群像·雷斯卡特耶与萨尔瓦里希恩（政商名流）",
+    "kw": [
+      "卡斯托尔",
+      "首席外交官",
+      "恶魔的羽毛笔",
+      "雷斯卡特耶"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_first_lilim",
+    "g": "royal_makai",
+    "n": "第一莉莉姆",
+    "t": "魔王长女 · 王魔界宫廷首脑",
+    "rc": "莉莉姆",
+    "lv": 166,
+    "reg": "王魔界",
+    "d": "现任魔王与原勇者的长女，总揽魔王城政务、公认下任魔王支持度第一的严谨宫廷首脑；真名只留给未来的唯一伴侣。",
+    "src": "人物·第一莉莉姆（魔王长女·王魔界宫廷首脑）",
+    "kw": [
+      "第一莉莉姆",
+      "第一王女",
+      "魔王宫廷",
+      "魔王城"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_bapho",
+    "g": "royal_makai",
+    "n": "巴风大人",
+    "t": "魔王军萨巴斯总代表",
+    "rc": "巴风特",
+    "lv": 152,
+    "reg": "王魔界",
+    "d": "统率最大派阀【魔王军萨巴斯】的总代表巴风特，自称「老朽」，博览古今却保留着只对未来唯一伴侣「兄长」公开真名的纯情。",
+    "src": "人物·巴风大人（魔王军萨巴斯总代表）",
+    "kw": [
+      "巴风大人",
+      "魔王军萨巴斯代表",
+      "老朽"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_dionora",
+    "g": "dragonia",
+    "n": "迪奥诺拉",
+    "t": "深红之龙女王 · 龙皇国之主",
+    "rc": "龙",
+    "lv": 162,
+    "reg": "多拉贡尼亚",
+    "d": "旧时代被畏为与魔王同级威胁的深红之龙女王，建国后开创人龙共荣盛世，私下在极密日记里苦恼自己至今单身，偶微服客串导游。",
+    "src": "人物·迪奥诺拉（深红之龙女王·多拉贡尼亚之主）",
+    "kw": [
+      "迪奥诺拉",
+      "深红之龙女王",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_graivi",
+    "g": "dragonia",
+    "n": "格莱薇",
+    "t": "大祖母 · 巨大亚龙之巢统治者",
+    "rc": "亚龙",
+    "lv": 145,
+    "reg": "多拉贡尼亚·巨大亚龙之巢",
+    "d": "体型堪比女王的始祖级超巨型亚龙，身具罕见【酩酊魔力】的大酒豪，在地下都市日夜大摆酒宴，尚未定下能把她灌倒的唯一正夫。",
+    "src": "群像·多拉贡尼亚皇室名宿与女将（6 人）",
+    "kw": [
+      "格莱薇",
+      "大祖母",
+      "亚龙之巢",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_dragulandi",
+    "g": "dragonia",
+    "n": "多拉古蔺地",
+    "t": "女王皇妹 · 龙之墓地管理员",
+    "rc": "龙",
+    "lv": 136,
+    "reg": "多拉贡尼亚·多拉古蔺地城堡",
+    "d": "原旧多拉捷帝国散尽家财救济贫民的高洁女贵族，化龙后成为迪奥诺拉皇妹，独自隐居古城兼管极危禁地【龙之墓地】，至今单身。",
+    "src": "群像·多拉贡尼亚皇室名宿与女将（6 人）",
+    "kw": [
+      "多拉古蔺地",
+      "龙之墓地",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_drandina",
+    "g": "dragonia",
+    "n": "德兰迪娜",
+    "t": "不败剑圣 · 大斗技大会奠基者",
+    "rc": "蜥蜴人",
+    "lv": 135,
+    "reg": "多拉贡尼亚",
+    "d": "确立「强龙亦应在对等条件下与人类硬碰硬交锋」武道铁律的斗技场不败女剑圣，仍在深山与斗技场等待能正面破开她剑域的宿命伴侣。",
+    "src": "群像·多拉贡尼亚皇室名宿与女将（6 人）",
+    "kw": [
+      "德兰迪娜",
+      "剑圣",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_ryuusen",
+    "g": "dragonia",
+    "n": "龙泉",
+    "t": "水之治愈女神 · 龙泉华大女将",
+    "rc": "龍",
+    "lv": 132,
+    "reg": "多拉贡尼亚·龙泉乡",
+    "d": "开辟温泉乡【龙泉乡】的东方龍大女将，以灵泉点化抚育众龍女的单身养母，爱偷懒吃温泉馒头，房中秘技实为古画册看来的纸上谈兵。",
+    "src": "群像·多拉贡尼亚皇室名宿与女将（6 人）",
+    "kw": [
+      "龙泉女将",
+      "龙泉华",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_altoiris",
+    "g": "dragonia",
+    "n": "阿尔托伊莉丝",
+    "t": "多拉贡尼亚龙骑士团长 · 阿莉",
+    "rc": "龙",
+    "lv": 130,
+    "reg": "多拉贡尼亚·羁绊之谷",
+    "d": "继承始祖黑龙血脉的现任龙骑士团长（昵称阿莉），总借口视察跑到观光导游所盯单身男游客，嘴硬心软、急寻搭档伴侣。",
+    "src": "人物·阿尔托伊莉丝（多拉贡尼亚龙骑士团长·阿莉）",
+    "kw": [
+      "阿尔托伊莉丝",
+      "龙骑士团长",
+      "羁绊之谷",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_marietta",
+    "g": "dragonia",
+    "n": "玛丽埃塔",
+    "t": "悲叹的黑百合 · 誓约湖孤龙",
+    "rc": "龙",
+    "lv": 128,
+    "reg": "多拉贡尼亚·誓约湖",
+    "d": "隐居誓约湖畔、身负旧时代诅咒印记的孤高黑龙（危险度 ★★★★★），每年只在大斗技大会单骑赛现身寻觅能承受并解开她诅咒的命定之人。",
+    "src": "人物·玛丽埃塔（悲叹的黑百合·誓约湖孤龙）",
+    "kw": [
+      "玛丽埃塔",
+      "悲叹的黑百合",
+      "誓约湖",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_sylvia",
+    "g": "dragonia",
+    "n": "西尔维娅",
+    "t": "大翼 · 前任龙骑士团长",
+    "rc": "双足飞龙",
+    "lv": 128,
+    "reg": "多拉贡尼亚·云上都市",
+    "d": "历代飞行力第一的前任龙骑士团长、情侣餐厅【恋人骑乘】女店主；收养飞龙遗孤席尔提亚的单身养母，兼具温婉熟女风韵与深藏的寂寞。",
+    "src": "群像·多拉贡尼亚皇室名宿与女将（6 人）",
+    "kw": [
+      "西尔维娅",
+      "大翼西尔维娅",
+      "恋人骑乘",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_eudephilis",
+    "g": "dragonia",
+    "n": "尤德菲莉丝",
+    "t": "观光导游所首席导游 · 婚恋顾问",
+    "rc": "龙",
+    "lv": 124,
+    "reg": "多拉贡尼亚",
+    "d": "亲手撮合无数人龙夫妻的温柔大姐姐首席导游（发怒时比团长还恐怖），因太操心后辈婚事导致媒人自己至今单身。",
+    "src": "群像·多拉贡尼亚观光导游所（6 位导游）",
+    "kw": [
+      "尤德菲莉丝",
+      "首席导游",
+      "观光导游所",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_liliafrau",
+    "g": "dragonia",
+    "n": "莉莉娅芙劳",
+    "t": "苍焰的龙剑士 · 斗技场悬赏强者",
+    "rc": "沙罗曼蛇",
+    "lv": 124,
+    "reg": "多拉贡尼亚·斗技场",
+    "d": "被誉为剑圣再临的苍焰沙罗曼蛇女剑士（危险度 ★★★★），在斗技场连胜两年未遇更炽热的对手，正被大会委员会悬赏求婚讨伐。",
+    "src": "人物·莉莉娅芙劳（苍焰的龙剑士·斗技场悬赏强者）",
+    "kw": [
+      "莉莉娅芙劳",
+      "苍焰的龙剑士",
+      "沙罗曼蛇",
+      "斗技场"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_laila",
+    "g": "dragonia",
+    "n": "莱拉",
+    "t": "观光导游所新人导游 · 流浪探险龙",
+    "rc": "龙",
+    "lv": 112,
+    "reg": "多拉贡尼亚",
+    "d": "原热衷周游列国与冒险者比试的爽朗流浪之龙，观摩双骑赛后定居入团，最擅长带客探索领地各处洞窟与遗迹地下城。",
+    "src": "群像·多拉贡尼亚观光导游所（6 位导游）",
+    "kw": [
+      "莱拉",
+      "新人导游",
+      "观光导游所",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_leia_dg",
+    "g": "dragonia",
+    "n": "蕾娅",
+    "t": "观光导游所新人导游 · 野生派护短龙",
+    "rc": "龙",
+    "lv": 110,
+    "reg": "多拉贡尼亚",
+    "d": "最接近完全野生的害羞嘴硬新人龙导游，骨子里视人类男性为脆弱珍宝，一旦同行便寸步不离把人护在龙翼之下。",
+    "src": "群像·多拉贡尼亚观光导游所（6 位导游）",
+    "kw": [
+      "蕾娅",
+      "新人导游",
+      "观光导游所",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_sana_luna",
+    "g": "dragonia",
+    "n": "萨娜与露娜",
+    "t": "老手导游双子 · 月光亭双店主",
+    "rc": "亚龙",
+    "lv": 92,
+    "reg": "多拉贡尼亚·龙巢小巷",
+    "d": "旧双头龙分裂而成的泼辣金发姐姐萨娜与沉静银蓝发妹妹露娜，合开酒吧【月光亭】，择偶铁律是姐妹俩必须同时爱上并同嫁一人。",
+    "src": "群像·多拉贡尼亚观光导游所（6 位导游）",
+    "kw": [
+      "萨娜与露娜",
+      "月光亭",
+      "观光导游所",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_siltia",
+    "g": "dragonia",
+    "n": "席尔提亚",
+    "t": "新人导游 · 西尔维娅养女",
+    "rc": "双足飞龙",
+    "lv": 86,
+    "reg": "多拉贡尼亚",
+    "d": "单人飞行与地理学识全团第一的银灰双马尾飞龙少女，“大翼”西尔维娅养女，自尊极高又对男性极度傲娇笨拙。",
+    "src": "群像·多拉贡尼亚观光导游所（6 位导游）",
+    "kw": [
+      "席尔提亚",
+      "观光导游所",
+      "双足飞龙",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_lydia",
+    "g": "dragonia",
+    "n": "莉蒂亚",
+    "t": "观光导游所温顺派新人导游",
+    "rc": "双足飞龙",
+    "lv": 78,
+    "reg": "多拉贡尼亚",
+    "d": "与傲娇同学席尔提亚截然相反的温顺献身派新人飞龙导游，对人类男性毫无架子，满心向往云上都市的新婚双骑生活。",
+    "src": "群像·多拉贡尼亚观光导游所（6 位导游）",
+    "kw": [
+      "莉蒂亚",
+      "观光导游所",
+      "双足飞龙",
+      "多拉贡尼亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_asura",
+    "g": "cote_alf",
+    "n": "阿斯拉·米斯拉",
+    "t": "深海魔女 · 第七歌岛永久歌姬",
+    "rc": "克拉肯",
+    "lv": 146,
+    "reg": "考特阿尔弗·女王·蒂亚娜",
+    "d": "统御海底沉船都市【女王·蒂亚娜】的远古克拉肯永久歌姬，执掌〈安宁之歌〉，依占卜在沉船王座上静候命定伴侣数百年。",
+    "src": "人物·阿斯拉·米斯拉（第七歌岛女王·蒂亚娜歌姬）",
+    "kw": [
+      "阿斯拉·米斯拉",
+      "深海魔女",
+      "安宁之歌",
+      "女王·蒂亚娜"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_mevia",
+    "g": "cote_alf",
+    "n": "梅薇娅",
+    "t": "第六歌岛德·琉亚歌姬 · 极端派分部长",
+    "rc": "涅瑞伊得斯",
+    "lv": 126,
+    "reg": "考特阿尔弗·德·琉亚",
+    "d": "执掌〈爱情之歌〉的第六歌岛歌姬兼魔王军极端派驻考特阿尔弗分部长，以魅惑歌声主宰不夜欢乐岛，自身仍是单身。",
+    "src": "人物·梅薇娅（第六歌岛德·琉亚歌姬）",
+    "kw": [
+      "梅薇娅",
+      "爱情之歌",
+      "德·琉亚",
+      "涅瑞伊得斯"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_revitil",
+    "g": "cote_alf",
+    "n": "蕾薇·蒂尔",
+    "t": "第四歌岛西达歌姬 · R3 乐队主唱",
+    "rc": "雷鸟",
+    "lv": 122,
+    "reg": "考特阿尔弗·西达",
+    "d": "第四歌岛西达歌姬、摇滚乐队「R3」队长兼主唱贝斯手，全岛敬称「大姐头」，以〈勇气之歌〉引动雷云为全城霓虹供能。",
+    "src": "人物·蕾薇·蒂尔（第四歌岛西达歌姬）",
+    "kw": [
+      "蕾薇·蒂尔",
+      "勇气之歌",
+      "西达",
+      "雷鸟"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_justina",
+    "g": "cote_alf",
+    "n": "尤斯蒂娜",
+    "t": "涅维亚的魔界蔷薇 · 第三歌岛歌姬",
+    "rc": "梅洛",
+    "lv": 114,
+    "reg": "考特阿尔弗·涅维亚",
+    "d": "初代歌姬克里斯蒂娜抚育的养女，被誉为「七色尤斯蒂娜」的历代最强戏剧天才，也是涅维亚史上唯一单身就任的现任歌姬。",
+    "src": "人物·尤斯蒂娜（第三歌岛涅维亚歌姬）",
+    "kw": [
+      "尤斯蒂娜",
+      "七色尤斯蒂娜",
+      "热情之歌",
+      "涅维亚"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_ariel",
+    "g": "cote_alf",
+    "n": "阿丽艾尔",
+    "t": "第一歌岛阿尔·玛露歌姬 · 海诗神官长",
+    "rc": "海洋主教",
+    "lv": 108,
+    "reg": "考特阿尔弗·阿尔·玛露",
+    "d": "第一歌岛歌姬兼海诗神殿神官长，执掌〈祝福之歌〉为无数新人主持海神婚礼，自己则静待歌白百合盛放的传歌成婚之日。",
+    "src": "人物·阿丽艾尔（第一歌岛阿尔·玛露歌姬）",
+    "kw": [
+      "阿丽艾尔",
+      "祝福之歌",
+      "阿尔·玛露",
+      "海洋主教"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_lilinana",
+    "g": "cote_alf",
+    "n": "莉莉楠娜",
+    "t": "暴风姬 · 第二歌岛玛特利偶像歌姬",
+    "rc": "塞壬",
+    "lv": 104,
+    "reg": "考特阿尔弗·玛特利",
+    "d": "大型歌巫女偶像团体「玛特利·塞壬妮丝」队长兼服装设计师，热衷开演唱会替全岛男女牵红线，自己却是傲娇纯情单身。",
+    "src": "人物·莉莉楠娜（第二歌岛玛特利歌姬）",
+    "kw": [
+      "莉莉楠娜",
+      "暴风姬",
+      "喜悦之歌",
+      "玛特利"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_flaphil",
+    "g": "cote_alf",
+    "n": "芙拉菲尔",
+    "t": "第五歌岛米拉歌姬 · 米拉米拉看板娘",
+    "rc": "浮游海带",
+    "lv": 102,
+    "reg": "考特阿尔弗·米拉",
+    "d": "老酒馆【米拉米拉】家的看板娘，幼年曾获蜜月途中的魔王亲口夸奖，由全岛店铺歌姬一致推举为执掌〈希望之歌〉的岛之歌姬。",
+    "src": "人物·芙拉菲尔（第五歌岛米拉歌姬）",
+    "kw": [
+      "芙拉菲尔",
+      "希望之歌",
+      "米拉",
+      "浮游海带"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_christina",
+    "g": "cote_alf",
+    "n": "克里斯蒂娜",
+    "t": "涅维亚初代歌姬 · 尤斯蒂娜养母",
+    "rc": "梅洛",
+    "lv": 96,
+    "reg": "考特阿尔弗·涅维亚",
+    "d": "定居蔷薇公馆的初代歌姬；当年与恩师涅维子爵的舞台之吻止于谢幕，梳妆匣里至今锁着从未送出的【未婚梅洛求婚礼帽】。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "克里斯蒂娜",
+      "初代歌姬",
+      "涅维亚",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_paint_witch",
+    "g": "cote_alf",
+    "n": "绘画魔女",
+    "t": "夜之绘画小径的神秘魔导画家",
+    "rc": "暗魔法师",
+    "lv": 94,
+    "reg": "考特阿尔弗·涅维亚",
+    "d": "每逢深夜在涅维亚暗巷展开结界画廊【夜之绘画小径】的紫发暗魔法师画家，借魔力画作引诱夜行旅人充当自己的写生新模特。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "绘画魔女",
+      "涅维亚",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_atir",
+    "g": "cote_alf",
+    "n": "阿蒂尔",
+    "t": "阿尔·玛露前代歌姬 · 阿丽艾尔挚友",
+    "rc": "美人鱼",
+    "lv": 90,
+    "reg": "考特阿尔弗·阿尔·玛露",
+    "d": "当年把挚友阿丽艾尔引上歌巫女之路的温柔蓝发前代歌姬，卸任退居海诗神殿幕后辅佐庆典，仍在海畔寻觅接住她珊瑚捧花的良人。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "阿蒂尔",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_leora",
+    "g": "cote_alf",
+    "n": "蕾奥拉",
+    "t": "西达摇滚乐队「R3」电吉他手",
+    "rc": "雷鸟",
+    "lv": 84,
+    "reg": "考特阿尔弗·西达",
+    "d": "歌姬蕾薇·蒂尔最默契的雷鸟乐队搭档，指尖电吉他能直接引动西达火山口的天然雷光，台风酷飒泼辣，单身。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "蕾奥拉",
+      "西达",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_rena",
+    "g": "cote_alf",
+    "n": "蕾娜",
+    "t": "西达「R3」鼓手 · 原东瀛宫廷乐师",
+    "rc": "雷兽",
+    "lv": 82,
+    "reg": "考特阿尔弗·西达",
+    "d": "罕见的东瀛固有种雷兽少女，原为东瀛首都朝廷雷太鼓名手，跨海加入西达「R3」乐队；平日礼貌拘谨，一摸鼓槌即化狂野鼓王。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "蕾娜",
+      "西达",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_derua_twins",
+    "g": "cote_alf",
+    "n": "德·琉亚护卫海精双子",
+    "t": "德·琉亚酒店 VIP 房海精双胞胎",
+    "rc": "涅瑞伊得斯",
+    "lv": 76,
+    "reg": "考特阿尔弗·德·琉亚",
+    "d": "当年舍身护卫旧总督伊马诺夫免遭私刑、魔界化蜕变为美艳涅瑞伊得斯的双胞胎姐妹，旧总督归乡养老后常驻德·琉亚酒店，单身。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "海精双子",
+      "德·琉亚",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_derua_mother",
+    "g": "cote_alf",
+    "n": "德·琉亚海难海精母女",
+    "t": "德·琉亚酒店 VIP 房贵族海精母女",
+    "rc": "涅瑞伊得斯",
+    "lv": 74,
+    "reg": "考特阿尔弗·德·琉亚",
+    "d": "旧蒂亚娜政变投海化为涅瑞伊得斯并救起蒙冤恩人艾森提督的贵族母女，提督平安归乡后受梅薇娅照拂留在德·琉亚酒店，双双单身。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "海精母女",
+      "德·琉亚",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_apprentice_suc",
+    "g": "cote_alf",
+    "n": "寻师的见习魅魔",
+    "t": "追寻流浪魔物学者的短发见习助手",
+    "rc": "魅魔",
+    "lv": 56,
+    "reg": "考特阿尔弗·女王·蒂亚娜",
+    "d": "飒爽短发的男孩子气年轻魅魔，一路追查赴雾之大陆失联的「魔物学者老师」来到第七歌岛，嘴硬只谈学术却暗盼与心上人长相厮守。",
+    "src": "群像·考特阿尔弗七岛（神殿王廷与海港众生）",
+    "kw": [
+      "见习魅魔",
+      "蒂亚娜",
+      "考特阿尔弗"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_ropuroto",
+    "g": "sabbath",
+    "n": "萝普洛特",
+    "t": "魔导之兽 · 兽之萨巴斯代表",
+    "rc": "巴风特",
+    "lv": 153,
+    "reg": "兽之萨巴斯",
+    "d": "开创【兽魔法】、令黑白双山羊都忌惮三分的野生统帅巴风特，率兽人魔女栖于深林，公开招募能驯服她并替她戴上项圈的雄性伴侣。",
+    "src": "人物·萝普洛特（魔导之兽·兽之萨巴斯代表）",
+    "kw": [
+      "萝普洛特",
+      "魔导之兽",
+      "兽之萨巴斯",
+      "项圈"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_shirokuto",
+    "g": "sabbath",
+    "n": "希洛克托",
+    "t": "睿智之白山羊 · 魔道萨巴斯代表",
+    "rc": "巴风特",
+    "lv": 150,
+    "reg": "维米那列教国 / 魔道萨巴斯",
+    "d": "古式魔法最高权威、曾施展大魔法将维米那列教国举国传送至异界避难的白山羊巴风特；表面威严老成，实则极渴望被心上人摸头宠爱。",
+    "src": "人物·希洛克托（睿智之白山羊·魔道萨巴斯代表）",
+    "kw": [
+      "希洛克托",
+      "睿智之白山羊",
+      "古式魔法",
+      "维米那列"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_gureiria",
+    "g": "sabbath",
+    "n": "古雷伊莉雅",
+    "t": "小小医师 · 医疗萨巴斯代表",
+    "rc": "巴风特",
+    "lv": 126,
+    "reg": "医疗萨巴斯",
+    "d": "继承流放人类医师遗志确立现代医疗魔法的代表巴风特，公事上严谨禁欲，私下却会对心仪的「专属患者」施展贴身献身疗愈。",
+    "src": "群像·萨巴斯三大民生代表（古雷伊莉雅·莫莫妮卡·玛露妮）",
+    "kw": [
+      "古雷伊莉雅",
+      "小小医师",
+      "医疗萨巴斯",
+      "医疗魔法"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_momonika",
+    "g": "sabbath",
+    "n": "莫莫妮卡",
+    "t": "游园之色山羊 · 游园萨巴斯代表",
+    "rc": "巴风特",
+    "lv": 122,
+    "reg": "游园萨巴斯",
+    "d": "信奉「喜欢舒服的事、讨厌复杂的事」的小麦肌辣妹巴风特，随手造出魔力游乐园与潮牌「年少魅惑」，成天物色陪她翘班享乐的大哥哥。",
+    "src": "群像·萨巴斯三大民生代表（古雷伊莉雅·莫莫妮卡·玛露妮）",
+    "kw": [
+      "莫莫妮卡",
+      "游园之色山羊",
+      "年少魅惑",
+      "代表巴风特"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_saphirette",
+    "g": "sabbath",
+    "n": "萨布里艾多·斯皮利卡",
+    "t": "魔界学者 · 泊罗维救国先驱",
+    "rc": "暗物质",
+    "lv": 116,
+    "reg": "泊罗维",
+    "d": "与暗物质融合重生、契约四大魔精灵的《魔界自然纪行》著者兼特级精灵使；学术泰斗外表下在著作后记里急切公开征募人类丈夫。",
+    "src": "人物·萨布里艾多·斯皮利卡（魔界学者·泊罗维先驱）",
+    "kw": [
+      "萨布里艾多·斯皮利卡",
+      "魔界自然纪行",
+      "泊罗维",
+      "暗物质"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_runya",
+    "g": "sabbath",
+    "n": "露喵·露喵",
+    "t": "沉睡的魔法书库 · 图书馆萨巴斯代表",
+    "rc": "巴风特",
+    "lv": 112,
+    "reg": "普雷吉亚",
+    "d": "普雷吉亚出身、《大魔法辞典》总编纂巴风特；天生无法直接施法而开创文章化术式，自称「吾辈」，在书库深处傲娇自卑地盼着伴侣。",
+    "src": "人物·露喵·露喵（沉睡的魔法书库·文字魔导士）",
+    "kw": [
+      "露喵·露喵",
+      "沉睡的魔法书库",
+      "普雷吉亚",
+      "吾辈"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_maruni",
+    "g": "sabbath",
+    "n": "玛露妮",
+    "t": "山羊角的村庄女孩 · 农业萨巴斯代表",
+    "rc": "巴风特",
+    "lv": 108,
+    "reg": "农业萨巴斯",
+    "d": "在原教团领农村被村民宠大、罕见拥有犯规爆乳的淳朴村娘巴风特，自称「俺」、唤心上人「阿哥」，一手村产美食曾征服长老会。",
+    "src": "群像·萨巴斯三大民生代表（古雷伊莉雅·莫莫妮卡·玛露妮）",
+    "kw": [
+      "玛露妮",
+      "山羊角的村庄女孩",
+      "农业萨巴斯",
+      "巨乳"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_enma",
+    "g": "east",
+    "n": "阎魔",
+    "t": "魔王第二王女 · 地狱魔界最高裁判长",
+    "rc": "莉莉姆",
+    "lv": 156,
+    "reg": "东瀛 · 地狱魔界",
+    "d": "在东瀛出生并长大的魔王次女，创造特殊魔界【地狱】为罪人施以快乐更生刑罚的铁面裁判长，威严守礼却毫无恋爱经验，未婚。",
+    "src": "人物·阎魔（魔王次女·地狱魔界裁判长）",
+    "kw": [
+      "第二王女阎魔",
+      "裁判长",
+      "地狱",
+      "东瀛"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_fox_empress",
+    "g": "mist",
+    "n": "九尾妖狐女帝",
+    "t": "四凶国最强藩王 · 假面百狐之主",
+    "rc": "妖狐",
+    "lv": 155,
+    "reg": "雾之大陆·四凶国附属国",
+    "d": "具近神级魔力的单身九尾妖狐女帝；以《大魔法辞典》分身药水与九尾幻术化出「假面女侍从团」代批朝政，只为留出空暇寻觅唯一帝夫。",
+    "src": "人物·九尾妖狐女帝（四凶国藩王·假面百狐之主）",
+    "kw": [
+      "九尾妖狐女帝",
+      "假面女侍从",
+      "四凶国",
+      "雾之大陆"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_bold_emperor",
+    "g": "mist",
+    "n": "豪胆人类皇帝",
+    "t": "雾之大陆【四灵国】最高统治者",
+    "rc": "人类",
+    "lv": 120,
+    "reg": "雾之大陆·四灵国",
+    "d": "雄才大略的东方人类帝王，高呼人类霸权与四神国、四凶国争锋，治下却坦然承认人魔通婚并尊崇瑞兽四灵与隐世仙者。",
+    "src": "群像·雾之大陆列国与迷雾行者（豪胆皇帝·流浪魔物学者）",
+    "kw": [
+      "豪胆人类皇帝",
+      "四灵国",
+      "雾之大陆"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_wandering_scholar",
+    "g": "mist",
+    "n": "流浪的魔物学者",
+    "t": "《魔物娘图鉴》实地考察执笔者",
+    "rc": "人类",
+    "lv": 35,
+    "reg": "雾之大陆近海",
+    "d": "走遍诸魔界采访八大巴风特、令见习魅魔苦苦追寻的传奇博物学者，在《大魔法辞典》后记乘船驶向浓雾锁海的雾之大陆后失联。",
+    "src": "群像·雾之大陆列国与迷雾行者（豪胆皇帝·流浪魔物学者）",
+    "kw": [
+      "流浪的魔物学者",
+      "失联",
+      "雾之大陆"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_hel",
+    "g": "biomes",
+    "n": "赫尔",
+    "t": "生与死之女神 · 常夜不死圣母",
+    "rc": "神族",
+    "lv": 188,
+    "reg": "不死者诸王国",
+    "d": "黑红哥特礼服的幼小贵族少女姿上位女神，赐予不死族日光加护的最高信仰神（遵循高位介入边界，以圣都赫尔教会神迹或秘仪降临）。",
+    "src": "人物·赫尔（生与死之女神·常夜不死圣母）",
+    "kw": [
+      "生死女神赫尔",
+      "不死者诸王国",
+      "日光加护"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_eros",
+    "g": "biomes",
+    "n": "厄洛斯",
+    "t": "爱之女神 · 畅销神学委托书著者",
+    "rc": "神族",
+    "lv": 186,
+    "reg": "现世诸国 / 爱神教会",
+    "d": "褐肤桃发、眼瞳闪烁爱心光芒的单身中立爱神，常亲笔撰写给世间男性的脸红试炼委托书，兴致所至亦微服化作旅人牵线搭桥。",
+    "src": "群像·现世微服降临双神（酒神巴克斯·爱神厄洛斯）",
+    "kw": [
+      "爱之女神厄洛斯",
+      "畅销神学书",
+      "爱心瞳"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_bacchus",
+    "g": "biomes",
+    "n": "巴克斯",
+    "t": "酒之神 · 微服拼酒的欢宴正神",
+    "rc": "神族",
+    "lv": 186,
+    "reg": "冰之领域·亲魔雪国 / 各地酒肆",
+    "d": "最接地气的中立酒神，常以豪爽壮汉或丰满微醺健谈大姐姐两种化身溜进亲魔雪国与列国酒馆同凡人拼酒到天亮，临别留赠神酿。",
+    "src": "群像·现世微服降临双神（酒神巴克斯·爱神厄洛斯）",
+    "kw": [
+      "酒神巴克斯",
+      "微服降临",
+      "亲魔雪国",
+      "酒馆偶遇"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_malef",
+    "g": "biomes",
+    "n": "梅列夫",
+    "t": "古代龙魔王 · 邪龙一族始祖",
+    "rc": "邪龙",
+    "lv": 152,
+    "lvShow": "Lv.152→174",
+    "lvMsg": "初醒压制态 Lv.152（第八阶·权柄阶）/ 完全体 Lv.174（第九阶·半神阶）",
+    "reg": "邪龙的王国",
+    "d": "旧魔王时代落败隐退并立誓「终有一天归来」的邪龙始祖（无丈夫未婚版）；现魔界时代重塑的并非毁灭暴君，而是渴望独占伴侣的孤傲古龙王。",
+    "src": "人物·梅列夫（古代龙魔王·邪龙始祖）",
+    "kw": [
+      "梅列夫",
+      "古代龙魔王",
+      "邪龙始祖",
+      "旧魔王"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_bastet",
+    "g": "otherworlds",
+    "n": "巴丝提特",
+    "t": "猫之王国创造神 · 猫老大",
+    "rc": "半魔半神",
+    "lv": 182,
+    "reg": "猫之王国",
+    "d": "创造并长居立体迷宫异界【猫之王国】的猫身女上身半魔半神，被全体猫系魔物亲昵唤作「猫老大」，极度宠爱善待猫咪的有缘人。",
+    "src": "人物·巴丝提特（猫之王国创造神·猫老大）",
+    "kw": [
+      "巴丝提特",
+      "猫老大",
+      "猫之王国"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_queen_hearts",
+    "g": "otherworlds",
+    "n": "红心女王",
+    "t": "魔王第三王女 · 不可思议之国暴君",
+    "rc": "莉莉姆",
+    "lv": 164,
+    "reg": "不可思议之国",
+    "d": "拥有比肩神明大魔力的魔王三女，在异界【不可思议之国】自封娇纵小暴君动辄高喊「处以淫乱极刑」，实则极怕寂寞、渴求专属王夫。",
+    "src": "人物·红心女王（魔王三女·不可思议之国暴君）",
+    "kw": [
+      "红心女王",
+      "第三王女",
+      "不可思议之国"
+    ],
+    "preset": true
+  }
+];
+const CANON_NPC_MAP = new Map(CANON_NPCS.map(x=>[x.id, x]));
+const isCanonNpcId = id => CANON_NPC_MAP.has(id);
+const npcTier = lv => Math.min(11, Math.max(1, Math.ceil((Number(lv)||1)/20)));
+function npcPersona(npc, off){
+  if(!npc || !npc.rc0){
+    const lv = (npc && npc.lv) || 1;
+    return {
+      rc: (npc && npc.rc) || '未知',
+      d: (npc && npc.d) || '',
+      lv: lv,
+      lvShow: (npc && npc.lvShow) || ('Lv.'+lv+' · T'+npcTier(lv)),
+      lvMsg: (npc && npc.lvMsg) || ('Lv.'+lv+'（'+mxStage(lv)+'）'),
+      pre: false
+    };
+  }
+  if(off == null) return null;
+  const f = isFallen(off), lv = f ? npc.lv : npc.lv0;
+  return {
+    rc: f ? npc.rc : npc.rc0,
+    d: f ? npc.d : npc.d0,
+    lv: lv,
+    lvShow: 'Lv.'+lv+' · T'+npcTier(lv),
+    lvMsg: 'Lv.'+lv+'（'+(f?'沦陷后':'沦陷前')+'·'+mxStage(lv)+'）',
+    pre: !f
+  };
+}
+function npcRaceLabel(npc, off){
+  if(!npc) return '未知';
+  if(!npc.preset) return npc.rc || '未知';
+  const P = npcPersona(npc, off === undefined ? (R ? R.tOff : null) : off);
+  return P ? P.rc : (npc.rc0 + ' → ' + npc.rc);
+}
+const bondNpcOf = id => CANON_NPC_MAP.get(id) || ((R && R.customNpcs) || []).find(n=>n.id===id) || null;
+
 const tomeEl = document.getElementById('tome');
 const rit = document.createElement('section');
 rit.id = 'ritual'; rit.className = 'ritual'; rit.setAttribute('aria-label','启封仪典');
@@ -12991,6 +14042,7 @@ function freshR(){
     companion:null, customRes: null,
     bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'',
     customNpcForm:false, cnp:{name:'',race:'',desc:''},
+    npcQ:'', npcOnlySel:false, npcFold:{},
     rollSummary:'' };
 }
 const aptSum = ()=> APT_DEFS.reduce((s,[k])=>s+R.apt[k],0);
@@ -13391,16 +14443,53 @@ function cnpRaceAccHtml(){
       <div class="race-items">${rows}</div>`;
   }).join('');
 }
+/* [修改 49] 宿命羁绊：顶部快捷栏 + 已择羁绊芯片条 + 自定义/随机列表 + 9 大地区原著人物折叠名册 */
+function canonNpcHit(npc, ql){
+  if(!ql) return true;
+  const hay = [npc.n, npc.t, npc.rc, npc.rc0, npc.reg, npc.d, npc.d0, npc.src, ...(npc.kw||[])].filter(Boolean).join(' ').toLowerCase();
+  return hay.indexOf(ql) >= 0;
+}
+function canonNpcCard(npc){
+  const entry = R.bonds.get(npc.id), act = !!entry;
+  const P = npcPersona(npc, R.tOff);
+  const rc = P ? P.rc : (npc.rc0 + ' → ' + npc.rc);
+  const lv = P ? P.lvShow : ('Lv.'+npc.lv0+' → '+npc.lv);
+  const desc = P
+    ? (npc.rc0 ? '<b>'+(P.pre?'沦陷前':'沦陷后')+'</b>：' : '') + esc(P.d||'')
+    : '<b>沦陷前</b>：'+esc(npc.d0||'')+'<br><b>沦陷后</b>：'+esc(npc.d||'');
+  const stBadge = !act ? ''
+    : entry.rel ? '<span class="bnd-rel">'+esc(entry.rel.n)+(entry.dir?(' · '+esc(entry.dir.n)):'')+'</span>'
+    : '<span class="bnd-need">待选关系</span>';
+  return '<div class="bnd-item hr-card npc-card'+(act?' active':'')+'">'
+    + '<button type="button" class="hr-hd npc-hd" data-bnpc="'+esc(npc.id)+'" aria-pressed="'+(act?'true':'false')+'">'
+    + '<span class="bnd-nm">'+esc(npc.n)+'</span>'
+    + '<span class="bnd-rc">'+esc(rc)+'</span>'
+    + '<span class="hr-lv">'+esc(lv)+'</span>'
+    + stBadge
+    + '<span class="hr-sw" aria-hidden="true"></span>'
+    + (npc.t ? '<span class="npc-tit">'+esc(npc.t)+'</span>' : '')
+    + '</button>'
+    + '<div class="bnd-desc">'+desc+'</div>'
+    + (act ? '<div class="npc-src">所属：'+esc(npc.reg||'')+'　｜　世界书：〈'+esc(npc.src||'')+'〉</div><div class="npc-relbox">'+buildRelBar(npc, entry)+'</div>' : '')
+    + '</div>';
+}
 function bodyNpc(){
   const max = MAX_BONDS;
-  const items = allBonds().map(npc=>{
+  const q = String(R.npcQ || '').trim(), ql = q.toLowerCase();
+  const onlySel = !!R.npcOnlySel;
+  const fold = R.npcFold || (R.npcFold = {});
+  const customList = (allBonds() || []).filter(npc => (!onlySel || R.bonds.has(npc.id)) && (!ql || [npc.n, npc.rc, npc.d].filter(Boolean).join(' ').toLowerCase().indexOf(ql) >= 0));
+  const customHtml = customList.map(npc=>{
     const entry = R.bonds.get(npc.id);
     const relBar = entry ? buildRelBar(npc,entry) : '';
+    const stBadge = !entry ? ''
+      : entry.rel ? `<span class="bnd-rel">${esc(entry.rel.n)}${entry.dir?(' · '+esc(entry.dir.n)):''}</span>`
+      : '<span class="bnd-need">待选关系</span>';
     return `<div class="bnd-item${entry?' active':''}">
       <div class="bnd-hd" data-bnpc="${esc(npc.id)}">
         <span class="bnd-nm">${esc(npc.n)}</span><span class="bnd-rc">${esc(npc.rc||'')}</span>
         <span class="bnd-rc is-custom">${npc.rand?'随机':'自定义'}</span>
-        ${entry&&entry.rel?`<span class="bnd-rel">${esc(entry.rel.n)}${entry.dir?(' · '+esc(entry.dir.n)):''}</span>`:''}
+        ${stBadge}
         <button type="button" class="bnd-edit" data-editnpc="${esc(npc.id)}">✎ 修改</button><!-- [修改 33k] -->
         <button class="bnd-del" data-delnpc="${esc(npc.id)}">✕ 移除</button>
       </div>
@@ -13408,13 +14497,41 @@ function bodyNpc(){
       ${relBar}
     </div>`;
   }).join('');
+
+  let shownPreset = 0;
+  const presetGroupsHtml = NPC_GROUPS.map(g=>{
+    const allInG = CANON_NPCS.filter(n=>n.g===g.id);
+    const selInG = allInG.filter(n=>R.bonds.has(n.id)).length;
+    const hit = allInG.filter(n=>(!onlySel || R.bonds.has(n.id)) && canonNpcHit(n, ql));
+    if((ql || onlySel) && !hit.length) return '';
+    shownPreset += hit.length;
+    const open = !!ql || onlySel || (fold[g.id] !== undefined ? !!fold[g.id] : (selInG > 0 || g.id === 'lescatie' || g.id === 'royal_makai'));
+    return `<div class="npc-grp${open?' open':''}">
+      <button type="button" class="npc-grp-hd${selInG?' has':''}" data-npcfold="${esc(g.id)}" aria-expanded="${open?'true':'false'}">
+        <span class="npc-grp-t"><b>${esc(g.n)}</b>${g.d?`<i>${esc(g.d)}</i>`:''}</span>
+        ${selInG?`<span class="npc-grp-sel">已择 ${selInG} ✦</span>`:''}
+        <span class="npc-grp-cnt">${hit.length} 位</span>
+      </button>
+      ${open ? `<div class="hr-grid npc-grid">${hit.map(canonNpcCard).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  const selChips = [...R.bonds].map(([id,entry])=>{
+    const npc = bondNpcOf(id) || entry.npc;
+    const rc = npcRaceLabel(npc);
+    const relTxt = entry.rel ? (esc(entry.rel.n) + (entry.dir ? ' ('+esc(entry.dir.n)+')' : '')) : '<i class="npc-pend-i">待选关系</i>';
+    return `<span class="chip c-q${entry.rel?'':' is-pend'}" data-jbond="${esc(id)}" title="点击定位到此角色">${esc(npc?npc.n:id)}〔${esc(rc)}〕：${relTxt}<button type="button" class="chip-x" data-xbond="${esc(id)}" aria-label="放下${esc(npc?npc.n:id)}">×</button></span>`;
+  }).join('');
+
   return `
   <div class="sec-title">宿命羁绊 · 旅途中的旧识<span class="rit-pool">已择 <b>${R.bonds.size}</b> / ${max} 位</span></div>
-  <div class="rit-hintbar"><p class="rit-hint">安排开局时与你有过交集的其他角色：自定义一位，或交给命运随机。女主们在「Ⅲ 时间与女主」里勾选出场与好感。点角色名可选中或放下，选中后再定关系。</p>
+  <div class="rit-hintbar"><p class="rit-hint">安排开局时与你有过交集的角色（16 位原卡女主仍在「Ⅲ 时间与女主」勾选）：可从下方 9 大地区的原著人物中点选，亦可自定义或随机一位。选中角色后请为其定下具体关系（至多 ${max} 位）。</p>
     <div class="rchip-row">
-      <button type="button" class="rchip" id="cnp-toggle">添加自定义角色</button>
+      <button type="button" class="rchip${R.customNpcForm?' on':''}" id="cnp-toggle">添加自定义角色</button>
+      <button type="button" class="rchip" id="bond-rand-preset">随机原著人物</button>
       <button type="button" class="rchip" id="bond-rand-npc">随机魔物娘羁绊</button>
     </div></div>
+  ${selChips ? `<div class="chip-row npc-selbar">${selChips}</div>` : ''}
   ${R.customNpcForm?`
   <div class="rit-form cwrap">
     <label>名字<input data-cnp="name" type="text" value="${esc(R.cnp.name)}" placeholder="？？？（由AI命名）"></label>
@@ -13426,7 +14543,7 @@ function bodyNpc(){
         <button type="button" class="rchip${R.cnpRaceCustom?' on':''}" data-cnpq="__custom__">自定义种族</button>
         <button type="button" class="rchip${!R.cnp.race&&!R.cnpRaceCustom?' on':''}" data-cnpq="">交给 AI</button>
       </div>
-      ${R.cnpRaceCustom?`<input data-cnp="race" type="text" value="${esc(R.cnp.race)}" placeholder="写下种族，例：堕落天使与人类的混血">`:''}
+      ${R.cnpRaceCustom?`<input data-cnp="race" type="text" value="${esc(R.cnp.race)}" placeholder="写下种族，例：堕落天使与人类的混血">` : ''}
       <div class="dw-searchbar"><input id="cnp-race-q" type="text" value="${esc(R.cnpRaceQ||'')}" placeholder="检索魔物娘种族……"><span class="rchip-hint">${esc(cnpRaceShown())} / ${esc(String(raceTotal()))}</span></div>
       <div class="race-acc">${cnpRaceAccHtml()}</div>
     </div>
@@ -13436,12 +14553,15 @@ function bodyNpc(){
       ${R.cnpEdit?'<button type="button" class="rchip" id="cnp-cancel">取消修改</button>':''}
     </div>
   </div>`:''}
-  ${items || `<div class="empty-note">（还没有羁绊角色——添加一位自定义角色，或让命运随机一位）</div>`}
-  <div class="chip-row">${[...R.bonds].map(([id,entry])=>{
-    if(!entry.rel) return '';
-    const npc = allBonds().find(n=>n.id===id);
-    return `<span class="chip c-q">${esc(npc?npc.n:id)}〔${esc(npc?npc.rc:'')}〕：${esc(entry.rel.n)}${entry.dir?(' ('+esc(entry.dir.n)+')'):''}<button class="chip-x" data-xbond="${esc(id)}">×</button></span>`;
-  }).join('')}</div>`;
+  ${customHtml ? `<div class="sec-title npc-subsec">自定义与随机邂逅</div>${customHtml}` : ''}
+  <div class="sec-title npc-subsec">各地原著人物名册<span class="rit-pool" style="font-weight:400">${ql || onlySel ? `显示 ${shownPreset} / ${CANON_NPCS.length} 位` : `共 9 大区 · ${CANON_NPCS.length} 位（按地区与等级排序）`}</span></div>
+  <div class="dw-searchbar npc-toolbar">
+    <input id="npc-q" type="search" autocomplete="off" value="${esc(q)}" aria-label="检索原著人物" placeholder="搜索人物姓名 / 称号 / 种族 / 地区……">
+    <button type="button" class="rchip${onlySel?' on':''}" data-npconly="1">只看已选${R.bonds.size?' ('+R.bonds.size+')':''}</button>
+    <button type="button" class="rchip" data-npcfoldall="1">全部展开</button>
+    <button type="button" class="rchip" data-npcfoldall="0">全部收起</button>
+  </div>
+  ${presetGroupsHtml || `<div class="empty-note">${onlySel ? '（尚未选中任何原著人物——点「只看已选」返回完整名册）' : '（没有匹配的原著人物，可清空搜索词或添加自定义角色）'}</div>`}`;
 }
 function buildRelBar(npc, entry){
   const RL = RT.relations||[];
@@ -13514,9 +14634,12 @@ function bodySummary(){
   const heroBits = [R.hero.name,R.hero.gender,R.hero.age?R.hero.age+'岁':'',R.hero.appearance,R.pLevel,R.hero.faction,R.hero.bg,R.hero.outfit].filter(Boolean).join(' · ');
   const bondRows = [...R.bonds].map(([id,entry])=>{
     if(!entry.rel) return '';
-    const npc = allBonds().find(n=>n.id===id); if(!npc) return '';
-    return '· '+npc.n+'（'+(npc.rc||'未知')+'）— '+entry.rel.n+(entry.dir?' ['+entry.dir.n+']':'');
+    const npc = bondNpcOf(id) || entry.npc; if(!npc) return '';
+    return '· '+npc.n+'（'+npcRaceLabel(npc)+'）— '+entry.rel.n+(entry.dir?' ['+entry.dir.n+']':'');
   }).filter(Boolean).join('\n');
+  const bondPendN = [...R.bonds.values()].filter(e=>!e || !e.rel).length;
+  const bondTxt = (bondRows?esc(bondRows).replace(/\n/g,'<br>'):'')
+    + (bondPendN?(bondRows?'<br>':'')+'<span class="sum-dim">另有 '+bondPendN+' 位已选角色尚未定下关系（点「改」选定关系后写入开局）</span>':'');
   const heroRows = activeHeroines().map(([h,e])=>{
     const P = heroPersona(h, R.tOff);
     return '· '+h.n+'（'+(P?P.rc:h.rc0+' / '+h.rc)+'）好感 '+e.fav;
@@ -13541,7 +14664,7 @@ function bodySummary(){
     ${row('初始资质', `灵感 ${ap.ling} / 魅力 ${ap.mei} / 体质 ${ap.ti} / 信仰 ${ap.xin}${R.aptMode==='roll'?'（骰点）':''}`, 0)}
     ${row('心界住民', esc(compTxt), 1)}
     ${row('开局女主', heroTxt, 2)}
-    ${row('宿命羁绊', bondRows?esc(bondRows).replace(/\n/g,'<br>'):'', 3)}
+    ${row('宿命羁绊', bondTxt, 3)}
     ${row('开局地点', R.region?esc(sumRegion()):'', 4)}
     ${pactSign()}
   </div>
@@ -13626,15 +14749,32 @@ function buildMsg(){
   let hasRel=false; R.bonds.forEach(e=>{if(e.rel)hasRel=true;});
   if(hasRel){
     msg += '\n【初始羁绊】\n';
-    R.bonds.forEach(entry=>{
+    R.bonds.forEach((entry, id)=>{
       if(!entry.rel) return;
-      const npc = entry.npc;
-      msg += '- '+npc.n+'（'+(npc.rc||'未知')+'）\n';
-      msg += '  关系：'+entry.rel.n+(entry.dir?' / '+entry.dir.n:'')+'\n';
-      msg += '  含义：'+entry.rel.d+'\n';
-      if(npc.custom && npc.d) msg += '  备注：'+npc.d+'\n';
-      if(npc.rand) msg += '  （此角色由命运随机安排，请由AI为其命名并补全形象、性格与来历，须符合其种族图鉴设定）\n';
-      else if(npc.custom) msg += '  （此角色为玩家自定义，请由AI依据以上信息补全其形象与来历）\n';
+      const npc = bondNpcOf(id) || entry.npc;
+      if(!npc) return;
+      if(npc.preset){
+        const P = npcPersona(npc, R.tOff);
+        msg += '- '+npc.n+'（'+(P ? P.rc : (npc.rc0+' / '+npc.rc))+(npc.reg ? ' · '+npc.reg : '')+'）\n';
+        if(P){
+          msg += '  人设：'+(P.d||'')+'（预设原著人物，外貌/性格/身世严格按世界书〈'+npc.src+'〉执行）\n';
+          msg += '  等级参考：'+P.lvMsg+'\n';
+        }else{
+          msg += '  人设（沦陷前）：'+npc.rc0+'——'+(npc.d0||'')+'\n';
+          msg += '  人设（沦陷后）：'+npc.rc+'——'+(npc.d||'')+'（随AI所定开局年份的沦陷状态取用；严格按世界书〈'+npc.src+'〉执行）\n';
+          msg += '  等级参考：沦陷前 Lv.'+npc.lv0+'（'+mxStage(npc.lv0)+'） / 沦陷后 Lv.'+npc.lv+'（'+mxStage(npc.lv)+'）\n';
+        }
+        msg += '  关系：'+entry.rel.n+(entry.dir?' / '+entry.dir.n:'')+'\n';
+        msg += '  含义：'+entry.rel.d+'\n';
+        if(npc.kw && npc.kw.length) msg += '  档案检索：'+npc.kw.join('、')+'\n';
+      }else{
+        msg += '- '+npc.n+'（'+(npc.rc||'未知')+'）\n';
+        msg += '  关系：'+entry.rel.n+(entry.dir?' / '+entry.dir.n:'')+'\n';
+        msg += '  含义：'+entry.rel.d+'\n';
+        if(npc.custom && npc.d) msg += '  备注：'+npc.d+'\n';
+        if(npc.rand) msg += '  （此角色由命运随机安排，请由AI为其命名并补全形象、性格与来历，须符合其种族图鉴设定）\n';
+        else if(npc.custom) msg += '  （此角色为玩家自定义，请由AI依据以上信息补全其形象与来历）\n';
+      }
     });
   }
   msg += '\n请按照以上配置展开第一幕。';
@@ -13726,7 +14866,7 @@ function profileApply(d, step){
   nr.pLevel=d.pLevel||''; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
   { const mg = rgMigrate(d.region, d.regionSub); nr.region = mg.region; nr.regionSub = mg.sub; }   // [修改 47] 旧的子级 id 迁成「大区 + 落脚处」
   nr.regionCustom=d.locCustom||'';
-  nr.customNpcs=(d.customNpcs||[]).filter(n=>n && n.id && !isPresetId(n.id));
+  nr.customNpcs=(d.customNpcs||[]).filter(n=>n && n.id && !isPresetId(n.id) && !isCanonNpcId(n.id));
   nr.companion=d.companion||null;
   /* [修改 34] 自定义住民（含档案）；旧配置里的 compName / compRace 迁过来 */
   nr.customRes = (d.customRes && MCR()) ? Object.assign(MCR().blank(), d.customRes) : null;
@@ -13742,7 +14882,7 @@ function profileApply(d, step){
       if(!Array.isArray(d.heroines) && !nr.heroines.has(c.npcId)) nr.heroines.set(c.npcId,{fav:0});
       return;
     }
-    const npc=nr.customNpcs.find(n=>n.id===c.npcId);
+    const npc=CANON_NPC_MAP.get(c.npcId) || nr.customNpcs.find(n=>n.id===c.npcId);
     if(!npc) return;
     let rel=null;
     if(c.rel){ (RT.relations||[]).forEach(cat=>{ cat.rels.forEach(r=>{ if(r.v===c.rel) rel=r; }); }); }
@@ -13950,17 +15090,46 @@ function renderRitual(keepScroll){
     notify('命运掷骰：'+R.pLevel,'gild',2200); renderRitual(true);
   });
   bindStep2();
-  /* 羁绊 */
-  rit.querySelectorAll('.bnd-hd[data-bnpc]').forEach(b=>b.addEventListener('click', (e)=>{
-    if(e.target && e.target.closest && e.target.closest('[data-delnpc]')) return;
+  /* 羁绊 [修改 49] 兼容自定义角色行与 54 位原著人物卡片，选中默认展开第一组关系「初遇」 */
+  rit.querySelectorAll('[data-bnpc]').forEach(b=>b.addEventListener('click', (e)=>{
+    if(e.target && e.target.closest && e.target.closest('[data-delnpc],[data-editnpc]')) return;
     const id=b.dataset.bnpc;
-    const npc=allBonds().find(n=>n.id===id); if(!npc) return;
+    const npc=bondNpcOf(id); if(!npc) return;
     if(R.bonds.has(id)) R.bonds.delete(id);
     else {
       if(R.bonds.size>=MAX_BONDS){ notify('宿命羁绊至多 '+MAX_BONDS+' 位——先放下一段，再拾起另一段。','warn',3000); return; }
-      R.bonds.set(id,{npc:npc,rel:null,dir:null,catOpen:null});
+      R.bonds.set(id,{npc:npc,rel:null,dir:null,catOpen:0});
     }
     renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-npcfold]').forEach(b=>b.addEventListener('click', ()=>{
+    const gid = b.dataset.npcfold;
+    if(!R.npcFold) R.npcFold = {};
+    const curOpen = b.getAttribute('aria-expanded') === 'true';
+    R.npcFold[gid] = !curOpen;
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-npcfoldall]').forEach(b=>b.addEventListener('click', ()=>{
+    const on = b.dataset.npcfoldall === '1';
+    if(!R.npcFold) R.npcFold = {};
+    NPC_GROUPS.forEach(g=>{ R.npcFold[g.id] = on; });
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-npconly]').forEach(b=>b.addEventListener('click', ()=>{
+    R.npcOnlySel = !R.npcOnlySel;
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-jbond]').forEach(el=>el.addEventListener('click', (e)=>{
+    if(e.target && e.target.closest && e.target.closest('[data-xbond]')) return;
+    const id = el.dataset.jbond, npc = bondNpcOf(id);
+    if(!npc) return;
+    if(npc.preset){
+      if(!R.npcFold) R.npcFold = {};
+      R.npcFold[npc.g] = true;
+      renderRitual(true);
+    }
+    const t = rit.querySelector('[data-bnpc="'+id+'"]');
+    if(t && t.scrollIntoView) (t.closest('.bnd-item') || t).scrollIntoView({block:'nearest', behavior:'smooth'});
   }));
   rit.querySelectorAll('[data-delnpc]').forEach(b=>b.addEventListener('click', (e)=>{
     e.stopPropagation();
@@ -13985,7 +15154,8 @@ function renderRitual(keepScroll){
     const entry=R.bonds.get(b.dataset.bnpcr); if(!entry) return;
     entry.dir=(RT.directions||[]).find(d=>d.v===b.dataset.rdw)||null; renderRitual(true);
   }));
-  rit.querySelectorAll('[data-xbond]').forEach(b=>b.addEventListener('click', ()=>{
+  rit.querySelectorAll('[data-xbond]').forEach(b=>b.addEventListener('click', (e)=>{
+    e.stopPropagation();
     R.bonds.delete(b.dataset.xbond); renderRitual(true);
   }));
   /* 自定义/随机 NPC */
@@ -14033,10 +15203,24 @@ function renderRitual(keepScroll){
       if(R.bonds.size>=MAX_BONDS){ notify('宿命羁绊至多 '+MAX_BONDS+' 位','warn',3000); return; }
       const npc={id:'c'+Date.now(),n:nm,rc:rc,d:ds,custom:true,cat:'自定义'};
       R.customNpcs.push(npc);
-      R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:null});
+      R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
     }
     R.cnp={name:'',race:'',desc:''}; R.cnpEdit=null; R.cnpRaceCustom=false; R.cnpRaceQ=''; R.customNpcForm=false;
     renderRitual(true);
+  });
+  const randPreset = rit.querySelector('#bond-rand-preset');
+  if(randPreset) randPreset.addEventListener('click', ()=>{
+    if(R.bonds.size>=MAX_BONDS){ notify('宿命羁绊至多 '+MAX_BONDS+' 位——先放下一段，再拾起另一段。','warn',3000); return; }
+    const pool = CANON_NPCS.filter(n=>!R.bonds.has(n.id));
+    const npc = pick(pool);
+    if(!npc){ notify('原著人物均已在选列中','warn',2400); return; }
+    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
+    if(!R.npcFold) R.npcFold = {};
+    R.npcFold[npc.g] = true;
+    notify('命运邂逅 · '+npc.n+'（'+npcRaceLabel(npc)+'）','gild',2800);
+    renderRitual(true);
+    const t = rit.querySelector('[data-bnpc="'+npc.id+'"]');
+    if(t && t.scrollIntoView) (t.closest('.bnd-item') || t).scrollIntoView({block:'nearest', behavior:'smooth'});
   });
   const randNpc = rit.querySelector('#bond-rand-npc');
   if(randNpc) randNpc.addEventListener('click', ()=>{
@@ -14045,7 +15229,7 @@ function renderRitual(keepScroll){
     const npc={id:'r'+Date.now(),n:'？？？（由AI命名）',rc:race,
       d:'命运随机安排的邂逅。她的名讳与来历，将在旅途中揭晓。',custom:true,rand:true,cat:'自定义'};
     R.customNpcs.push(npc);
-    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:null});
+    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
     notify('命运掷骰：'+race,'gild',2500); renderRitual(true);
   });
   /* 输入框（不触发重绘） */
@@ -14074,6 +15258,7 @@ function renderRitual(keepScroll){
   };
   imeBind(rit.querySelector('#race-q'), v=>{ R.raceQ=v; });
   imeBind(rit.querySelector('#cnp-race-q'), v=>{ R.cnpRaceQ=v; });   // [修改 33j] 羁绊角色种族检索
+  imeBind(rit.querySelector('#npc-q'), v=>{ R.npcQ=v; });             // [修改 49] 原著人物名册检索
   /* 存档 / 重置 */
   const ps = rit.querySelector('#prof-save'); if(ps) ps.addEventListener('click', profileSave);
   const pl = rit.querySelector('#prof-load'); if(pl) pl.addEventListener('click', ()=>profileLoad(0));
@@ -14317,6 +15502,52 @@ function injectCssV45(){
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectCssV45);
 else injectCssV45();
+
+/* [修改 49] 宿命羁绊：原著人物折叠分区 / 双栏卡片 / 展开占满双栏选关系 */
+const CSS_V49 = `
+.npc-subsec{margin-top:14px}
+.npc-selbar{margin:4px 0 8px}
+.npc-selbar .chip{cursor:pointer}
+.npc-selbar .chip.is-pend{border-style:dashed;opacity:.92}
+.npc-pend-i{font-style:normal;color:var(--cinnabar)}
+.npc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}
+.npc-toolbar input{flex:1 1 200px;min-width:0}
+.npc-grp{margin-bottom:8px}
+.npc-grp-hd{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;width:100%;padding:7px 12px;border:1px solid rgba(120,88,40,.36);border-radius:4px;
+  background:rgba(246,242,231,.5);text-align:left;font:inherit;color:var(--ink-soft);cursor:pointer;transition:border-color .2s,background-color .2s}
+.npc-grp-hd:hover{border-color:var(--gilt);background:rgba(246,242,231,.72)}
+.npc-grp-hd:focus-visible{outline:2px solid var(--cinnabar);outline-offset:1px}
+.npc-grp-hd.has{border-color:rgba(150,55,46,.55)}
+.npc-grp-t{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.npc-grp-t b{color:var(--lapis);font-size:13px;letter-spacing:.1em}
+.npc-grp-t i{font-style:normal;font-size:11.5px;color:var(--ink-faint)}
+.npc-grp-sel{font-size:11px;color:var(--cinnabar);border:1px solid rgba(150,55,46,.45);border-radius:9px;padding:0 7px;background:rgba(150,55,46,.08)}
+.npc-grp-cnt{font-size:11.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.npc-grp-hd::after{content:'▸';color:var(--gilt-dim);margin-left:2px}
+.npc-grp.open > .npc-grp-hd{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-style:dashed}
+.npc-grp.open > .npc-grp-hd::after{content:'▾'}
+.npc-grid{padding:8px 0 4px}
+.npc-card.active{grid-column:1 / -1}
+.npc-tit{flex-basis:100%;font-size:11.5px;color:var(--ink-faint);letter-spacing:.04em;margin-top:-2px}
+.bnd-need{font-size:11px;color:var(--cinnabar);border:1px dashed rgba(150,55,46,.6);border-radius:9px;padding:1px 7px;background:rgba(150,55,46,.06)}
+.npc-src{padding:0 13px 6px;font-size:11px;color:var(--ink-faint);letter-spacing:.03em}
+.npc-relbox{padding:4px 0 10px;border-top:1px dashed rgba(120,88,40,.25)}
+html[data-mdx-theme="night"] .npc-grp-hd{background:var(--nt-card);border-color:var(--nt-hair);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .npc-grp-hd:hover{border-color:var(--nt-hair-strong);background:var(--nt-violet-dim)}
+html[data-mdx-theme="night"] .npc-grp-hd.has{border-color:var(--gilt)}
+html[data-mdx-theme="night"] .npc-grp-t b{color:var(--gilt)}
+html[data-mdx-theme="night"] .npc-grp-sel,html[data-mdx-theme="night"] .bnd-need,html[data-mdx-theme="night"] .npc-pend-i{color:var(--gilt-hi);border-color:var(--gilt)}
+html[data-mdx-theme="night"] .npc-relbox{border-top-color:var(--nt-hair)}
+`;
+function injectCssV49(){
+  if(document.getElementById('rit-v49-css')) return;
+  const st = document.createElement('style');
+  st.id = 'rit-v49-css';
+  st.textContent = CSS_V49;
+  document.body.appendChild(st);
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectCssV49);
+else injectCssV49();
 
 document.addEventListener('keydown', e=>{
   if(!R || !rit.classList.contains('open') || e.altKey || e.ctrlKey || e.metaKey) return;
