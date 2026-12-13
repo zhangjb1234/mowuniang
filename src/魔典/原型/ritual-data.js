@@ -1,6 +1,6 @@
-// 自动提取自卡内欢迎页面 · 勿手改
+// 手工维护 · 口径以卡内世界书为准
 window.MODIAN_RITUAL = {
- "source": "卡内「欢迎页面」正则替换串（welcome.html.raw）机器提取",
+ "source": "手工维护 · 口径以卡内世界书为准",
  "stepLabels": [
   "塑造此身",
   "心界住民",

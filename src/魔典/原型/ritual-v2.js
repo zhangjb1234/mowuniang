@@ -24,6 +24,382 @@ if(RT && Array.isArray(RT.regions)){ const k = RT.regions.findIndex(r => r && r.
   }});
 })();
 
+/* [修改 47] 开局地点细化（接在 exp 12466f6c 的 [修改 46] 之后；口径对齐 426 世界书）：12 组 + 两级（地点 → 具体落脚处）+ 详情卡。
+   口径只取世界书：〈区域总索引〉〈世界国家与政权总索引〉及各「区域：」「名所」条目。
+   不原创：卡片说明 / 要点 / 落脚处说明都是世界书原句摘录（截到第一个 ；/——/。），出处写在 src；
+   落脚处只用世界书里出现过的地名；官方未具名的只给类型名（unnamed），不替作者起名。
+   标签只有两类：side 立场 / land 魔界类型，且只在世界书写明时才给；考特阿尔弗七岛另有 tag 歌（祝福 / 喜悦 …）。
+   字段：g 分组 / pre 所属（部分卡：龙皇国多拉贡尼亚 · 城中）/ whole 整体卡 / kw 写进消息的世界书关键词 / loc 世界.地点 的大区域
+         pos 世界书写明的位置 / note 世界书要点 / src 出处条目名 / unnamed 官方未具名
+   落脚处：n 名字 / d 说明 / kw / pos 位置 / lv 世界书危险度 / loc 世界.地点 全写 / unnamed
+   side / d 可以是函数 t => …（t = R.tOff，null 为交由命运，<0 为沦陷前），和 [修改 29] 同一口径 */
+const RG_T = ()=>{ try{ return R ? R.tOff : null; }catch(e){ return null; } };
+const RG_V = x => typeof x === 'function' ? x(RG_T()) : x;
+const RG_GROUPS = [
+  {id:'stage',    n:'雷斯卡特耶与萨尔瓦里希恩（本卡主舞台）', d:''},
+  {id:'order',    n:'主大陆 · 教团阵营国家', d:'雷斯卡特耶陷落后，现存教团阵营国家至少包括维尔斯普'},
+  {id:'human',    n:'主大陆 · 其他人类国家', d:''},
+  {id:'elfdwarf', n:'精灵与矮人', d:'这些政权在官方未给名称、国王、首都时不得自行固定命名'},
+  {id:'realm',    n:'魔界国家', d:''},
+  {id:'dragonia', n:'龙皇国多拉贡尼亚', d:''},
+  {id:'desert',   n:'沙漠地区', d:'不是单一王国'},
+  {id:'types',    n:'地区类型（统称，各有多处）', d:'都是一类地区的统称，不是某一个具体国家'},
+  {id:'cote',     n:'阿斯拉米斯海域 · 考特阿尔弗', d:'考特阿尔弗位于阿斯拉米斯海域'},
+  {id:'east',     n:'东方 · 东瀛与近海', d:'东瀛在主大陆东方'},
+  {id:'mist',     n:'东方 · 雾之大陆', d:'雾之大陆位于东瀛北方海域'},
+  {id:'other',    n:'异界与精灵领域', d:'属于异界/精灵领域政治空间，进入条件另行判定'},
+  {id:'misc',     n:'其他', d:''},
+  {id:'free',     n:'自定义', d:''}
+];
+/* 原列表没有、但世界书确有其地的（未具名的只给类型名） */
+const RG_ADD = [
+  {id:'order_small', n:'雷斯卡特耶周边小国', d:'雷斯卡特耶周边、过去依赖其军事保护的小国'},
+  {id:'friendly_nation', n:'亲魔物人类国家', d:'接纳并与魔物共居的国家称为亲魔物国家'},
+  {id:'dragon_nation', n:'以龙为神崇拜的人类国家', d:'至少一个以龙为神崇拜的人类国家'},
+  {id:'elf_forest', n:'精灵森林领地', d:''},
+  {id:'dwarf_under', n:'矮人地下国家', d:''},
+  {id:'dg_city', n:'城中', d:'城市下层与周边高原几乎无异，开放繁华如同城下町'},
+  {id:'dg_bond', n:'羁绊之谷', d:'多拉贡尼亚龙骑士团：团址在【羁绊之谷】'},
+  {id:'dg_land', n:'龙之领地', d:'被层层山脉包围、领域广大自然丰饶'},
+  {id:'dg_dungeon', n:'领地地下城与秘境', d:'龙之领地散布着洞窟、遗迹与荒野，以"地下城"称之'},
+  {id:'desert_ruins', n:'未苏醒的染黑废墟与自由绿洲聚落', d:'不自动隶属任何一方大国'},
+  {id:'ca_almar', n:'阿尔·玛露', d:'七岛最大岛与门户，白色水城、海神神殿与婚礼文化突出'},
+  {id:'ca_matori', n:'玛特利', d:'前身是海盗国家/舰队据点'},
+  {id:'ca_nevia', n:'涅维亚', d:'前身是贵族与艺术赞助汇聚的文化岛国'},
+  {id:'ca_saida', n:'西达', d:'前身为雷轰国家，矿区产出会放电的稀有矿物，并将其发展成机械与军用技术'},
+  {id:'ca_mira', n:'米拉', d:'七岛历史最古老之一，自然资源丰沛，由元素精灵力量守护'},
+  {id:'ca_derua', n:'德·琉亚', d:'过去是被船舶国家蒂亚娜控制的贫穷附属岛与船业劳工/囚禁地'},
+  {id:'ca_tiana', n:'女王·蒂亚娜', d:'前身是海洋强国「船舶国家蒂亚娜」，以压倒性的造船技术与海军力量著称，过去曾受主神教支持'},
+  {id:'four_gods', n:'四神国', d:'人魔平等的明绿魔界强权'},
+  {id:'four_fiends', n:'四凶国', d:'魔物优位的暗黑魔界强权'},
+  {id:'four_souls', n:'四灵国', d:'人类主导、追求大陆霸权的帝国'},
+  {id:'mist_small', n:'三大强权麾下的小国', d:'大陆由彼此对立的三大强权（四神国、四凶国、四灵国）及分属三国庇护派系下的众多小国组成'}
+];
+/* 改名 / 改说明：与世界书对齐（有 getter 的说明不动，见 [修改 29]）。
+   王魔界：仓库 [修改 46] 的卡名是「王魔界 · 魅魔的市街」，这里卡名回到「王魔界」，魅魔的市街 / 魔王城等降为落脚处；说明沿用仓库原文 */
+const RG_FIX = {
+  royal_makai:{n:'王魔界'},
+  cote_alf:{d:'阿斯拉米斯海域七个旧岛国统一后的海洋国家'}
+};
+/* 旧 id → [卡片, 落脚处]：魔炎之都市并进炎之领域；其余旧 id 仍是独立卡片 */
+const RG_LEGACY = { fire_city:['fire_land','fire_city'] };
+const RG_DG = '龙皇国多拉贡尼亚', RG_CA = '考特阿尔弗', RG_MI = '雾之大陆', RG_DS = '沙漠地区';
+const RG_META = {
+  lescatie:{g:'stage', kw:['雷斯卡特耶'], src:['区域：雷斯卡特耶（总述与双时期演进）','雷斯卡特耶·名所：王都（王城·中心区·魔导院·下层街区）','雷斯卡特耶·名所：地方领地、矿脉与边境生态'],
+    side:t=> t==null?'主神教大型神权国家 → 魔界国家':t<0?'主神教大型神权国家':'魔界国家',
+    note:'雷斯卡特耶是大陆屈指可数的骑士与宗教大国，也是“人类强国整体魔界化”的标志性舞台',
+    subs:[
+      {id:'capital', n:'王都', unnamed:true, kw:['雷斯卡特耶王都'], loc:'雷斯卡特耶·王都', d:t=> t==null
+        ? '雷斯卡特耶的国家首都并未公开独立专名，通称“雷斯卡特耶王都”或“首都”'
+        : t<0 ? '光鲜富丽的首都中心区外围，是承受苛捐杂税的庞大贫民街'
+        : '昔日的教会与勇者培养设施大多被直接改建为供魔物与夜魔寻欢作乐的欢乐街'},
+      {id:'dark_forest', n:'暗精灵之森', kw:['暗精灵之森'], d:t=> t!=null && t<0
+        ? '边境排外封闭的精灵聚落与幽深原始林海，外人罕至'
+        : '受高浓度魔物魔力浸染转化为暗精灵之森及大片魔界密林'},
+      {id:'tronmail', n:'特隆美尔森林村', kw:['特隆美尔'], d:'特隆美尔森林村附近存有一座年代与建造者均不可考的古代遗迹'},
+      {id:'cobalt', n:'钴兹矿', kw:['钴兹矿'], d:t=> t!=null && t<0
+        ? '隐于野外山岩洞窟中的天然矿脉'
+        : '洞内钴兹矿受堤露埃拉魔力浸染变质为闪烁赤红妖光的固有战略矿石【堤露陨铁】'}
+    ]},
+  salvarision:{g:'stage', kw:['萨尔瓦里希恩'], src:['区域：萨尔瓦里希恩（总述与城堡内苑）','萨尔瓦里希恩·名所：城下街与商业市集','雷斯卡特耶·制度：冰华骑士团'],
+    note:'前往“雷斯卡特耶”默认指王都或国境沿线，不得自动判定抵达萨尔瓦里希恩',
+    subs:[
+      {id:'castle', n:'萨尔瓦里希恩城', kw:['萨尔瓦里希恩城'], d:t=> t!=null && t<0
+        ? '三面环湖、气氛冰冷孤立的军事指挥中枢'
+        : '城墙外围笼罩着团长个人领域的结界，仅宣誓效忠者、近卫及获准访客可自由出入'},
+      {id:'spring', n:'泪之泉', kw:['泪之泉','契约之泉'], d:t=> t!=null && t<0
+        ? '中庭一角设有寄托压抑悲恋的喷泉【泪之泉】，泉畔立有女神石像'
+        : '【泪之泉】受高纯度魔力与恋慕思念浸染，化为涌出催情甘露【喜悦之玉露】的幸福名胜【契约之泉】'},
+      {id:'plaza', n:'中央广场', kw:['中央广场'], d:t=> t!=null && t<0
+        ? '面向圣冰华骑士团与各地贵族从士的军需集散广场'
+        : '定期举办热闹的【魔界武器市场】'},
+      {id:'lake', n:'萨尔瓦里希恩湖', kw:['萨尔瓦里希恩湖'], d:t=> t!=null && t<0
+        ? '环抱城堡的清冷天然护城湖'
+        : '红月倒影与冰晶辉映的妖艳湖畔'}
+    ]},
+  welsple:{g:'order', kw:['维尔斯普'], side:'主神教阵营', src:['区域：维尔斯普（教团派学术君主国 & 圣维尔斯普学院）'],
+    note:'绝不可套用旧雷斯卡特耶“元老院腐败神官架空王权、靠骑士团四处勒索佣兵费”的畸形模板',
+    subs:[ {id:'academy', n:'圣维尔斯普学院', kw:['圣维尔斯普学院'], d:'享誉列国的最高学术殿堂'} ]},
+  order_small:{g:'order', kw:['雷斯卡特耶','周边小国'], unnamed:true, src:['雷斯卡特耶·名所：地方领地、矿脉与边境生态','区域总索引（蓝灯引导）'],
+    note:'如今纷纷在雷斯卡特耶的新契约外交下转向产业技术合作、果酱与矿石贸易'},
+  border_town:{g:'order', kw:[], src:['旅行路线网络与交通节点'],
+    note:'R01 主大陆核心城镇 ↔ 边境城镇：1~3日，官道/商队常用'},
+  pressia:{g:'human', kw:['普雷吉亚'], src:['区域：普雷吉亚（魔物安居的魔导国家）'],
+    note:'原著未固定普雷吉亚的最高统治形式'},
+  viminarie:{g:'human', kw:['维米那列教国'], src:['区域：维米那列教国（异界避难的神权国）'],
+    note:'维米那列教国不存在可徒步跨越的现世陆路国境'},
+  friendly_nation:{g:'human', kw:['亲魔物国家'], unnamed:true, side:'亲魔物', src:['人类国度：反魔物国家与亲魔物国家'],
+    note:'不得把“亲魔物国家”写成单一国家或政权'},
+  dragon_nation:{g:'human', kw:['邪龙'], unnamed:true, src:['世界国家与政权总索引','区域：邪龙的王国（奉龙旧邦、日常伪装与龙血眷属国度）'],
+    note:'此类王国多半前身本就是将龙奉为神明的人类国家'},
+  elf_forest:{g:'elfdwarf', kw:['精灵'], unnamed:true, src:['世界国家与政权总索引']},
+  dwarf_under:{g:'elfdwarf', kw:['矮人'], unnamed:true, src:['世界国家与政权总索引']},
+  demon_realm:{g:'realm', kw:['魔界'], src:['区域：王魔界（诸魔界中枢）','魔界类型与环境分类','魔界生活·魔界温泉与温泉街'],
+    note:'“魔界”在常识中是世界各地受高浓度魔物魔力浸染而变质土地的总称',
+    subs:[
+      {id:'onsen', n:'温泉街', kw:['魔界温泉','温泉街'], d:'大量魔物与夜魔会聚集到温泉周围'}
+    ]},
+  royal_makai:{g:'realm', loc:'王魔界', kw:['王魔界'], land:'暗黑魔界', src:['区域：王魔界（诸魔界中枢）','王魔界·名所：魔王城（地上地下双层巨城）','王魔界·名所：魅魔的市街（城下大都市与公共地标）'],
+    note:'王魔界并非靠律法与官僚机器统治的集权帝国',
+    subs:[
+      {id:'street', n:'魅魔的市街', kw:['魅魔的市街'], d:'以魔王城为中心向四周延伸开来、在全部人界与魔界中也数一数二的地面超大都市圈'},
+      {id:'residence', n:'伴侣居住区', kw:['居住区'], d:'专为魔物与人类男性共同起居打造的广大住宅区'},
+      {id:'museum', n:'王魔界美术馆', kw:['美术馆'], d:'魔王指示兴建的巨型美术馆'},
+      {id:'arena', n:'王魔界大斗技场', kw:['斗技场'], d:'举办魔物运动竞技的大型场馆'},
+      {id:'castle', n:'魔王城', kw:['魔王城'], d:'建于王魔界深处的魔王居城与魔物最高据点'}
+    ]},
+  polove:{g:'realm', kw:['泊罗维'], side:'魔界国家', src:['区域：泊罗维（魔界学术国·总述）','泊罗维·名所与制度：精灵使协会总部、精灵分体田园与伴侣学堂','区域总索引（蓝灯引导）'],
+    note:'国内外乃至学界内部的争论至今从未停止',
+    subs:[
+      {id:'association', n:'精灵使协会总部', kw:['精灵使协会'], d:'协会遂以魔界学术国泊罗维为根据地设立总部'},
+      {id:'fields', n:'精灵分体田园', kw:['精灵分体'], d:'随处可见小巧玲珑的【精灵分体（拥有意识与行动能力的自律复制体）】忙碌作业'},
+      {id:'school', n:'人魔伴侣学堂', kw:['伴侣学堂'], d:'泊罗维各地设有面向人类男性与魔物开放的教育机构与研习讲堂'}
+    ]},
+  undead_city:{g:'realm', kw:['不死者诸王国'], land:'暗黑魔界', src:['区域：不死者诸王国（常夜贵族艺文都市与赫尔教会）'],
+    note:'并非世界唯一都城',
+    subs:[
+      {id:'capital', n:'某不死者之都', unnamed:true, kw:['不死者之都'], d:'天空永远笼罩在赤红月亮与妖艳魔力灯光之下，白昼永不降临'},
+      {id:'hel', n:'赫尔教会', kw:['赫尔教会'], d:'国内赫尔教会均建成黑色与红色相间的贵族宅邸模样'}
+    ]},
+  dragon_empire:{g:'dragonia', whole:true, loc:'多拉贡尼亚', kw:['多拉贡尼亚','龙皇国'], side:'人龙共存',
+    land:['山脚明绿魔界','山顶暗黑魔界'], src:['区域：龙皇国多拉贡尼亚','龙都篇·索引','区域总索引（蓝灯引导）'],
+    note:'龙皇国官方强烈建议使用散布于山脚的观光导游所'},
+  dg_city:{g:'dragonia', pre:RG_DG, loc:'多拉贡尼亚', kw:['多拉贡尼亚'], land:['山脚明绿魔界','山顶暗黑魔界'],
+    src:['龙都篇·名所：城中（大道·小巷·云上·斗技场）','区域：龙皇国多拉贡尼亚'],
+    subs:[
+      {id:'wing_avenue', n:'龙翼大道', kw:['龙翼大道'], d:'沿街是土产店、餐馆、旅店，还有魔法商店与武器防具店'},
+      {id:'nest_alley', n:'龙巢小巷', kw:['龙巢小巷'], d:'从龙翼大道拐入的背巷，是帝国的第一秘境'},
+      {id:'cloud_city', n:'云上都市', kw:['云上都市'], d:'帝国境内海拔最高的住宅区'},
+      {id:'arena', n:'多拉贡尼亚斗技场', kw:['多拉贡尼亚斗技场'], pos:'伴侣丘陵', d:'几乎每日举办武术竞技'},
+      {id:'immigration', n:'入国管理局', kw:['入国管理局'], d:'国民登录手续极简'}
+    ]},
+  dg_bond:{g:'dragonia', pre:RG_DG, loc:'多拉贡尼亚', kw:['羁绊之谷','龙骑士团'], src:['龙都篇·龙骑士团：制度、训练与待遇','区域：龙皇国多拉贡尼亚']},
+  ryuusen:{g:'dragonia', pre:RG_DG, loc:'多拉贡尼亚', kw:['龙泉乡'], pos:'龙之领地旧“东之荒地”',
+    src:['龙都篇·名所：龙之墓地、地下城与龙泉乡温泉'],
+    note:'建国时由来自东瀛的龍龙泉开辟的巨大温泉乡',
+    subs:[ {id:'ryuusenka', n:'龙泉华', kw:['转生之浴'], d:'初代且最具历史的疗养地、由龙泉本人经营'} ]},
+  dg_land:{g:'dragonia', pre:RG_DG, loc:'多拉贡尼亚', kw:['多拉贡尼亚'], land:'明绿魔界', src:['区域：龙皇国多拉贡尼亚'],
+    note:'单身男性须时刻意识到自己随时被许多魔物盯上'},
+  dg_dungeon:{g:'dragonia', pre:RG_DG, loc:'多拉贡尼亚', kw:['地下城'],
+    src:['龙都篇·名所：领地地下城与秘境档案','龙都篇·名所：龙之墓地、地下城与龙泉乡温泉'],
+    note:'有向导陪同者才可安全探索',
+    subs:[
+      {id:'ruins', n:'旧多拉捷帝国遗迹废墟', kw:['旧多拉捷帝国遗迹废墟'], lv:'★★★', d:'权力者的别墅与贵族馆群，废墟今为群龙之馆'},
+      {id:'waterway', n:'多拉贡尼亚大瀑布地下水道', kw:['多拉贡尼亚大瀑布地下水道'], lv:'★★★', d:'与多拉捷水库遗迹相连，深处的大水车至今转动'},
+      {id:'secret_spring', n:'龙泉秘境', kw:['龙泉秘境'], lv:'★★★', d:'龙泉乡外侧未开发的隐泉'},
+      {id:'pillar', n:'天之柱', kw:['天之柱'], lv:'★★★★', d:'耸入云霄的高塔'},
+      {id:'graveyard', n:'龙之墓地', kw:['龙之墓地'], lv:'★★★★★★', pos:'龙之领地郊外', d:'全境最危险处'},
+      {id:'wyrm_nest', n:'巨大亚龙之巢', kw:['巨大亚龙之巢'], lv:'★★★★', d:'地下深处的迷宫都市'},
+      {id:'castle', n:'多拉古蔺地城堡', kw:['多拉古蔺地城堡'], lv:'★★★★★', d:'四座城堡连成一片的城堡魔界'}
+    ]},
+  desert:{g:'desert', whole:true, kw:['沙漠诸国'], src:['区域：沙漠诸国（远古太阳神遗迹与三类魔物王国）'],
+    note:'沙漠地带并非单一统一王国'},
+  pharaoh_rev:{g:'desert', pre:RG_DS, kw:['法老复兴国','法老'], land:'明绿魔界', src:['区域：沙漠诸国（远古太阳神遗迹与三类魔物王国）'],
+    note:'遗迹随即涌出清泉、绿树成荫，重现蓝天绿草的【明绿魔界】'},
+  apophis_realm:{g:'desert', pre:RG_DS, kw:['月之王国','阿波菲斯'], land:'暗黑魔界', src:['区域：沙漠诸国（远古太阳神遗迹与三类魔物王国）'],
+    note:'现代阿波菲斯不再杀死法老'},
+  khepri_kingdom:{g:'desert', pre:RG_DS, kw:['凯布利王国','凯布利'], src:['区域：沙漠诸国（远古太阳神遗迹与三类魔物王国）'],
+    note:'将误入王寝的人类男性轮番洗礼改造为精力无尽的夜魔新【王】'},
+  desert_ruins:{g:'desert', pre:RG_DS, kw:['遗迹','绿洲'], src:['区域：沙漠诸国（远古太阳神遗迹与三类魔物王国）'],
+    subs:[
+      {id:'ruined_capital', n:'未苏醒的染黑废墟', unnamed:true},
+      {id:'pyramid', n:'无主金字塔', unnamed:true, kw:['金字塔']},
+      {id:'oasis', n:'商队绿洲', unnamed:true}
+    ]},
+  ice_land:{g:'types', kw:['冰之领域'], src:['区域：冰之领域（亲魔雪国、酒爱双神教会与冰之宫殿）'],
+    note:'「冰之领域」是大陆多处终年冰雪覆盖的极寒雪山与雪原地带的统称',
+    subs:[
+      {id:'snow_nation', n:'亲魔雪国', d:'绝大多数人类国家转向与充当“天然暖房”的魔物共居'},
+      {id:'ice_palace', n:'冰之宫殿', kw:['冰之宫殿','冰之女王'], d:'最深处矗立着比满溢魔力更璀璨、由通透坚冰筑成的庄严城堡【冰之宫殿】'},
+      {id:'snowfield', n:'雪原', kw:['雪原']}
+    ]},
+  fire_land:{g:'types', kw:['炎之领域'], src:['区域：炎之领域与魔炎之都市（三圈层火山带与立体炎都）'],
+    note:'「炎之领域」是大陆多处酷热火山地带的统称',
+    subs:[
+      {id:'outer', n:'外层', d:'主神教团势力支配下的常规人类大都市'},
+      {id:'middle', n:'山腹秘境集落', d:'教团印记日渐薄弱，扎根着独特的土著火焰信仰'},
+      {id:'fire_city', n:'魔炎之都市', kw:['魔炎之都市'], d:'火山口附近由大恶魔【巴洛格】坐镇的这类大型立体火山都市'},
+      {id:'fc_center', n:'魔炎之都市·中心街道', kw:['魔炎之都市'], loc:'炎之领域·魔炎之都市·中心街道', d:'中心街道气派辉煌，遍布大胆潮服店（炎魔群体率先引入并改良了游园萨巴斯新潮时装）、首饰铺与零嘴摊'},
+      {id:'fc_outer', n:'魔炎之都市·外轮街道', kw:['魔炎之都市'], loc:'炎之领域·魔炎之都市·外轮街道', d:'外轮街道则是依火山岩壁层叠展开的矿工与匠人混居区，错综背巷中潜伏着伺机火热伏击单身男性的魔物娘'}
+    ]},
+  dragon_kingdom:{g:'types', kw:['邪龙的王国'], land:'暗黑魔界', src:['区域：邪龙的王国（奉龙旧邦、日常伪装与龙血眷属国度）'],
+    note:'「邪龙的王国」是对多座以【邪龙】为绝对顶点、【龙人】与人类男性为国民的【暗黑魔界】王国的统称'},
+  tentacle_forest:{g:'types', kw:['触手之森'], src:['区域：触手之森'],
+    note:'触手首脑、子宝宝树等高智慧/强效生态的栖息地，无人引导不应深入',
+    subs:[
+      {id:'rim', n:'外围', d:'触手密度较低，行为以缠绕、抚摸与黏液接触为主，危险度可管理，魔物与冒险者偶有穿行'},
+      {id:'ruins', n:'讨伐遗迹', d:'是魔界历史冲突的现场之一'}
+    ]},
+  cote_alf:{g:'cote', whole:true, kw:['考特阿尔弗'], side:'人魔共存', src:['区域总索引（蓝灯引导）','考特阿尔弗·区域总述（七岛水都）','考特阿尔弗·七岛速查与内海路线'],
+    note:'首次从外海进入时，原则上先抵达阿尔·玛露'},
+  ca_almar:{g:'cote', pre:RG_CA, tag:'祝福', kw:['阿尔·玛露'], src:['考特阿尔弗·七岛速查与内海路线','歌岛·阿尔·玛露·名所名物'],
+    subs:[
+      {id:'poem_temple', n:'海诗神殿', kw:['海诗神殿'], d:'位于阿尔·玛露上层仪式水域、考特阿尔弗全境最高处，可经大喷泉升降机前往'},
+      {id:'love_bridge', n:'恋之桥', kw:['恋之桥'], d:'海神波塞冬为过去因身份差异而分离的恋人们准备的圣桥，有让恋情开花结果之力，平时沉在水底'},
+      {id:'gondola', n:'贡多拉船店区', kw:['贡多拉船店区'], d:'全国最大的集市，七岛乃至海外的货物都有'},
+      {id:'cathedral', n:'祝福的大圣堂', kw:['祝福的大圣堂'], d:'白色大教堂是全岛最大的婚礼场'}
+    ]},
+  ca_matori:{g:'cote', pre:RG_CA, tag:'喜悦', kw:['玛特利'], src:['考特阿尔弗·七岛速查与内海路线','歌岛·玛特利·名所名物'],
+    subs:[
+      {id:'port', n:'玛特利购物港', kw:['玛特利购物港'], d:'最热闹的船店港区，住宅船移动换位就能开新店'},
+      {id:'maid_cafe', n:'玛特利歌巫女女仆咖啡馆', kw:['歌巫女女仆咖啡馆'], d:'店员全是单身歌巫女，扮成女仆招待客人'},
+      {id:'sunken', n:'沉没区', kw:['沉没区'], d:'玛特利最大的港口，也是歌巫女们主要的活动场所，同时是玛特利最危险的地方'},
+      {id:'hall_ship', n:'音乐厅船', kw:['音乐厅船'], d:'仿初代大海盗旗舰造的最大演艺船，绕岛巡游'}
+    ]},
+  ca_nevia:{g:'cote', pre:RG_CA, tag:'热情', kw:['涅维亚'], src:['考特阿尔弗·七岛速查与内海路线','歌岛·涅维亚·名所名物'],
+    subs:[
+      {id:'amora', n:'阿莫拉·涅维亚', kw:['阿莫拉·涅维亚'], d:'玫瑰园道入口的老铺'},
+      {id:'clock_park', n:'钟塔公园', kw:['钟塔公园'], d:'制表师与梅洛妻子共建的钟楼'},
+      {id:'sculpture', n:'雕刻工作室', kw:['雕刻工作室'], d:'退役剧团演员开的雕塑铺，满屋魔物裸像'},
+      {id:'theater', n:'涅维亚剧院', kw:['涅维亚剧院']},
+      {id:'museum', n:'剧院历史馆', kw:['剧院历史馆'], d:'藏有初代歌姬受赠热情之歌的石碑'},
+      {id:'night_path', n:'夜之绘画小径', kw:['夜之绘画小径'], d:'只在深夜出现的画廊小径，被称为「绘画魔女」的暗魔法师画家把画好的画挂在这里，用魔法引诱人们来当新的题材'}
+    ]},
+  ca_saida:{g:'cote', pre:RG_CA, tag:'勇气', kw:['西达'], src:['考特阿尔弗·七岛速查与内海路线','歌岛·西达·名所名物'],
+    subs:[
+      {id:'neon', n:'西达霓虹街', kw:['西达霓虹街'], d:'招牌丛生的市中心，酒吧、商铺与户外舞台一家挤一家'},
+      {id:'soul', n:'灵魂街', kw:['灵魂街'], d:'立着莱尔与初代歌姬「相遇雕像」的起点之街'},
+      {id:'cave_hall', n:'洞窟·演出·大厅', kw:['洞窟·演出·大厅'], d:'山腹旧穴居改成的演出「盒子」'},
+      {id:'paralyzer', n:'麻痹者工作室', kw:['麻痹者工作室'], d:'地板铺蓄雷石、随曲变色的新锐场子，前歌姬经营，靠手艺说话'},
+      {id:'thunderbird', n:'雷鸟之巢', kw:['雷鸟之巢'], d:'没有舞台的小隔音房，门锁都不装'},
+      {id:'eel_street', n:'雷鱼大街', kw:['雷鱼大街'], d:'山泉汇成的最宽水道，霓虹倒影是全岛一绝'},
+      {id:'shock', n:'震撼购物街', kw:['震撼购物街'], d:'衣装店「理性崩坏」卖「摧毁男性理性」为口号的野性装束'},
+      {id:'gremlin', n:'格雷姆电子研究所', kw:['格雷姆电子研究所'], d:'住宅区里的异形管筒建筑，格烈姆林们在这里研究蓄雷石应用，供养全城霓虹'},
+      {id:'star_stage', n:'星辰霓虹舞台', kw:['星辰霓虹舞台'], d:'山顶由古迹改建的最大舞台，歌姬定期办大师演唱会，以歌操控雷云给全城分配电力'}
+    ]},
+  ca_mira:{g:'cote', pre:RG_CA, tag:'希望', land:'明绿魔界', kw:['米拉'], src:['考特阿尔弗·七岛速查与内海路线','歌岛·米拉·名所名物'],
+    subs:[
+      {id:'waterway', n:'精灵古水道', kw:['精灵古水道'], d:'贡多拉随意搭乘，精灵们推舟照明引路'},
+      {id:'field', n:'精灵田', kw:['精灵田'], d:'临溪的镜面稻田，水车风灵转、地灵固土、火灵晒田'},
+      {id:'spring', n:'精灵温泉', kw:['精灵温泉'], d:'水灵清流与火灵地热天然合成，藏在废墟与林间，分文不取'},
+      {id:'tree_ruins', n:'大树遗迹', kw:['大树遗迹'], d:'占全岛三分之一的古镇废墟，曾是把四元素奉为神明的圣地'},
+      {id:'diner', n:'五花精灵食堂', kw:['五花精灵食堂'], d:'水火冰风土五姐妹兽化元素轮班经营的小馆，冰精灵的冰雕甜点全岛闻名'},
+      {id:'tavern', n:'老酒馆米拉米拉', kw:['米拉米拉'], d:'芙拉菲尔父母的店，魔王夫妇蜜月也住过'},
+      {id:'twilight', n:'黄昏之馆', kw:['黄昏之馆'], d:'古道尽头的纯精灵聚落，全米拉纯精灵聚集的最大秘密居所，也是米拉精灵使们的圣地'}
+    ]},
+  ca_derua:{g:'cote', pre:RG_CA, tag:'爱', land:'暗黑魔界', kw:['德·琉亚'], src:['考特阿尔弗·七岛速查与内海路线','歌岛·德·琉亚·名所名物'],
+    subs:[
+      {id:'joy', n:'欢乐街', kw:['欢乐街'], d:'爱之旅馆、剧场、赌场沿中央水道排开'},
+      {id:'hotel', n:'德·琉亚酒店', kw:['德·琉亚酒店'], d:'占领军总部改建的贝形巨构，赌场、剧场、客房一体'},
+      {id:'church', n:'主神大人的教会', kw:['教堂','忏悔室'], d:'白日正经礼拜，海族修女布道'}
+    ]},
+  ca_tiana:{g:'cote', pre:RG_CA, tag:'安宁', land:'城市在海底', kw:['女王·蒂亚娜'], src:['考特阿尔弗·七岛速查与内海路线','区域：歌岛·女王·蒂亚娜（安宁）','歌岛·女王·蒂亚娜·名所名物'],
+    subs:[
+      {id:'flagship', n:'巨舰 女王·蒂亚娜', kw:['巨舰'], d:'城的核心与行政中枢'},
+      {id:'perina', n:'豪华客船佩里娜·梅尔诺', kw:['佩里娜·梅尔诺'], d:'阿斯拉·米斯拉在西边的海里听见船上奴隶的悲鸣，怜悯他们而将其击沉、拖回来的贵族邮轮，内舱全是情侣套房，只接待成对的住客'},
+      {id:'letinu', n:'奴隶船勒·蒂努', kw:['勒·蒂努'], d:'船头雕成少女形的美丽帆船，当年专门搜罗美丽少女贩运'},
+      {id:'makin', n:'博物船马金', kw:['马金'], d:'陈列着未解读的古代石板与雕像，学者常驻破译'},
+      {id:'ebury', n:'美术船艾布里', kw:['艾布里'], d:'与涅维亚合作展画'},
+      {id:'josefish', n:'深海鱼料理船约瑟菲什', kw:['约瑟菲什'], d:'东入口的地标料理船，深海鱼料理的名店'},
+      {id:'graveyard', n:'船之墓场', kw:['船之墓场'], d:'待修的沉船堆积如山，安静得能听见歌'},
+      {id:'ghost_city', n:'幽都阿斯拉米斯', kw:['幽都'], d:'船之墓场那座船山背后透出光来的另一座城'}
+    ]},
+  eastern:{g:'east', kw:['东瀛'], src:['区域：东瀛（总述·人妖关系与多极格局）','东瀛·名所：城下町市井与常春夜樱游郭','东瀛·制度与聚落：八百万神社、忍之里与退魔师','东瀛·名所：山林歇脚宿、火山温泉与雪山水泽'],
+    note:'东瀛不可整体笼统标为单一“魔界国家”',
+    subs:[
+      {id:'castle_town', n:'城下町', kw:['东瀛城下町'], d:'木造长屋、茶屋、绸缎裁缝铺与商号沿街铺开'},
+      {id:'yukaku', n:'游郭', kw:['游郭'], d:'甚至存在整条街道乃至整座城市全是游郭的大型游郭都市'},
+      {id:'shrine', n:'狐仙（稻荷）神社', kw:['稻荷神社'], d:'东瀛最兴盛的魔物信仰'},
+      {id:'shinobi', n:'忍之里', kw:['忍之里'], d:'深山密林中隐匿着世代修习隐秘体术、分身术与房中术的忍者聚落【忍之里】'},
+      {id:'onsen', n:'温泉观光街', kw:['东瀛温泉'], d:'受密布的火山恩惠，东瀛各地涌出大量富含魔力的天然温泉'},
+      {id:'rest', n:'妖怪歇脚旅馆', kw:['妖怪歇脚旅馆'], d:'妖怪们特意在林间小道与登山山路上建造了雅致的歇脚地（山间茶屋）与孤立旅馆'}
+    ]},
+  dragon_palace:{g:'east', kw:['龙宫城'], src:['区域：龙宫城（复数海底极乐都市总述）','龙宫城·名所：珊瑚宫殿、城下欢场与绵津见神社'],
+    note:'“龙宫城”是东瀛海域多座同类海底娱乐都市的统称，并非只有唯一一座',
+    subs:[
+      {id:'palace', n:'中心珊瑚宫殿', kw:['珊瑚宫殿'], d:'色彩绚丽的中央宫殿对来访宾客全面敞开'},
+      {id:'town', n:'外围城下娱乐都市', kw:['赌场'], d:'环抱珊瑚宫殿的城下街市灯火辉煌'},
+      {id:'garden', n:'海中四季庭院', kw:['四季庭院'], d:'城内还辟有多处可观赏海中一年四季景致的幽静庭院'},
+      {id:'shrine', n:'海神神社', kw:['海神神社'], d:'龙宫城追根溯源是为敬奉上位海神而建的圣都，城内必设庄严气派的海神神社'}
+    ]},
+  mist_continent:{g:'mist', whole:true, kw:['雾之大陆'], src:['区域：雾之大陆（总述·迷雾巨陆与索引）'],
+    note:'不熟悉正确航线者极易被浓雾吞没而无法归来'},
+  four_gods:{g:'mist', pre:RG_MI, kw:['四神国'], side:'人魔平等', land:'明绿魔界', src:['雾之大陆：四神国','世界国家与政权总索引'],
+    note:'四神国毫无侵略另外二国的意图'},
+  four_fiends:{g:'mist', pre:RG_MI, kw:['四凶国'], side:'魔物优位', land:'暗黑魔界', src:['雾之大陆：四凶国','世界国家与政权总索引'],
+    note:'“魔物主导”绝非视男性为消耗品，反而将丈夫当作至宝宠溺'},
+  four_souls:{g:'mist', pre:RG_MI, kw:['四灵国'], side:'人类主导', src:['雾之大陆：四灵国','世界国家与政权总索引'],
+    note:'绝非主神教式的灭魔国度'},
+  mist_small:{g:'mist', pre:RG_MI, kw:['雾之大陆'], unnamed:true, src:['区域：雾之大陆（总述·迷雾巨陆与索引）','区域总索引（蓝灯引导）']},
+  pandemonium:{g:'other', kw:['万魔殿'], src:['区域：万魔殿（堕落之神的时间静止圣域）'],
+    note:'一旦沉溺其中便失去时间概念与外出意愿'},
+  wonderland:{g:'other', kw:['不可思议之国'], src:['区域：不可思议之国（红心女王的魔术异界与茶会）'],
+    note:'不借女王与内部魔物之力无法主动踏入'},
+  fairy:{g:'other', kw:['妖精之国'], src:['区域：妖精之国（复数异次元童话乐园）'],
+    note:'单凭人类自身无法进入，必须获妖精担当向导'},
+  cat_kingdom:{g:'other', kw:['猫之王国'], src:['区域：猫之王国（猫神巴丝提特的立体迷宫乐园）'],
+    note:'入口遍布世界各地“只要有猫存在的地方”'},
+  custom:{g:'free'}
+};
+(function(){
+  if(!RT || !Array.isArray(RT.regions)) return;
+  const byId = new Map(RT.regions.filter(r=>r && r.id).map(r=>[r.id, r]));
+  RG_ADD.forEach(a=>{ if(!byId.has(a.id)) byId.set(a.id, {id:a.id, n:a.n, d:a.d}); });
+  Object.keys(RG_FIX).forEach(id=>{
+    const r = byId.get(id), f = RG_FIX[id], pd = r && Object.getOwnPropertyDescriptor(r, 'd');
+    if(!r) return;
+    if(f.n != null) r.n = f.n;
+    if(f.d != null && !(pd && pd.get)) r.d = f.d;
+  });
+  Object.keys(RG_LEGACY).forEach(id=>byId.delete(id));
+  const list = [];
+  RG_GROUPS.forEach(g=>{
+    Object.keys(RG_META).filter(id=>RG_META[id].g===g.id).forEach(id=>{
+      const r = byId.get(id); if(!r) return;
+      r.g = g.id; r.meta = RG_META[id]; list.push(r); byId.delete(id);
+    });
+    if(g.id==='misc') byId.forEach((r, id)=>{ if(RG_META[id]) return; r.g = 'misc'; r.meta = {}; list.push(r); });
+  });
+  RT.regions = list;
+})();
+const regionOf = id => (RT.regions||[]).find(r=>r.id===id) || null;
+const rgName = r => noEmoji(r.n).replace(/✎/g,'').trim();
+const rgFull = r => { const p = r && r.meta && r.meta.pre; return p ? p + ' · ' + rgName(r) : rgName(r); };
+const rgSubs = r => (r && r.meta && r.meta.subs) || [];
+const subOf = (r, sid) => rgSubs(r).find(x=>x.id===sid) || null;
+const rgArr = x => { x = RG_V(x); return x == null || x === '' ? [] : Array.isArray(x) ? x : [x]; };
+const rgTags = m => [...rgArr(m.tag), ...rgArr(m.side), ...rgArr(m.land)];
+function rgMigrate(id, sid){
+  const lg = RG_LEGACY[id];
+  return lg ? {region:lg[0], sub:lg[1]} : {region:id||null, sub:sid||null};
+}
+function regionLabel(id, sid){
+  const m = rgMigrate(id, sid), r = regionOf(m.region);
+  if(!r) return m.region ? String(m.region) : '';
+  const s = subOf(r, m.sub);
+  return rgFull(r) + (s ? ' · ' + s.n : '');
+}
+const rgKw = (r, s) => [...new Set([...((r.meta&&r.meta.kw)||[]), ...((s&&s.kw)||[])])];
+function rgLoc(r, s){
+  const m = r.meta || {}, big = m.loc || rgName(r);
+  if(s) return s.loc || big + '·' + s.n;
+  return m.pre ? (m.loc || m.pre) + '·' + rgName(r) : '';
+}
+const rgSubD = s => [s.lv ? '危险度 '+s.lv : '', s.pos ? '位置：'+s.pos : '', RG_V(s.d)||''].filter(Boolean).join(' · ');
+const rgSrc = m => (m.src||[]).map(x=>'〈'+x+'〉').join('');
+/* [修改 47] 开场消息里的开局地点：第一行与旧版同口径，后两行只放世界书摘录、出处与地名 */
+function regionMsg(){
+  const r = regionOf(R.region);
+  if(!r) return '开局地点：随机（由 AI 按命运基调与身份选定；世界.地点 按「大区域·小地点」初始化）\n';
+  if(r.id==='custom') return '开局地点：自定义'+(R.regionCustom?'（'+R.regionCustom+'）':'')+'\n';
+  const m = r.meta || {}, s = subOf(r, R.regionSub), subs = rgSubs(r);
+  let t = '开局地点：'+rgFull(r)+(s?' · '+s.n:(subs.length?'（具体落脚处由命运安排）':''))+'\n';
+  const tags = rgTags(m).join(' / ');
+  const bits = [RG_V(r.d), m.pos ? '位置：'+m.pos : '', s ? s.n+(rgSubD(s)?'：'+rgSubD(s):'') : '', RG_V(m.note)].filter(Boolean);
+  t += '地点概况：'+(tags?'〔'+tags+'〕':'')+bits.join('；')+(m.src&&m.src.length?'（摘自'+rgSrc(m)+'）':'')+'\n';
+  const kw = rgKw(r, s), loc = rgLoc(r, s);
+  const how = loc ? '世界.地点 初始化为「'+loc+'」' : '世界.地点 的大区域为「'+(m.loc||rgName(r))+'」，小地点由 AI 选定';
+  const un = (m.unnamed || (s && s.unnamed)) ? '；该地官方未具名，只作临时实体，不得替其固定命名' : '';
+  t += '地点检索：'+(kw.length ? kw.join('、')+'（按这些地名对应的世界书条目展开开局场景；' : '（')+how+un+'）\n';
+  return t;
+}
+function sumRegion(){
+  const r = regionOf(R.region); if(!r) return '';
+  if(r.id==='custom') return '自定义'+(R.regionCustom?' — '+R.regionCustom:'');
+  const s = subOf(r, R.regionSub);
+  return rgFull(r)+(s?' · '+s.n:(rgSubs(r).length?' · 落脚处由命运':''));
+}
+
 /* [修改 30b] 等级→阶段名（按〈等级属性与状态栏体系〉十一阶标尺） */
 const MX_STAGES = ['第一阶·平民阶','第二阶·正规阶','第三阶·精锐阶','第四阶·英杰阶','第五阶·英雄阶','第六阶·传说阶','第七阶·神话阶','第八阶·权柄阶','第九阶·半神阶','第十阶·神阶','第十一阶·神王阶'];
 const mxStage = lv => MX_STAGES[Math.min(10, Math.max(0, Math.ceil((Number(lv)||1)/20)-1))];
@@ -473,7 +849,7 @@ function freshR(){
     pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
     companion:null, customRes: null,
-    bonds:new Map(), customNpcs:[], region:null, regionCustom:'',
+    bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'',
     customNpcForm:false, cnp:{name:'',race:'',desc:''},
     rollSummary:'' };
 }
@@ -942,11 +1318,49 @@ function buildRelBar(npc, entry){
 }
 
 function bodyRegion(){
+  /* [修改 47] 分 12 组列出地点；选中后在该组下方展开详情卡（只放世界书摘录与出处）和「具体落脚处」 */
+  const cur = regionOf(R.region);
+  const tags = m => rgTags(m).map(t=>`<em>${esc(t)}</em>`).join('');
+  const card = o => {
+    const sel = R.region===o.id ? (freshSel==='region:'+o.id ? ' sel fresh' : ' sel') : '';
+    const m = o.meta || {};
+    const t = o.id==='custom' ? '' : tags(m);
+    const badge = m.whole ? '<u class="rg-badge">整体</u>' : m.unnamed ? '<u class="rg-badge">未具名</u>' : '';
+    return `<button class="rit-opt rg-opt${sel}" data-g="region" data-id="${esc(o.id)}">
+    <b>${esc(rgName(o))}${badge}</b>${t?`<span class="rg-tags">${t}</span>`:''}${o.d?`<i>${esc(RG_V(o.d))}</i>`:''}</button>`;
+  };
+  const detail = r => {
+    if(!r || r.id==='custom') return '';
+    const m = r.meta || {}, subs = rgSubs(r), s = subOf(r, R.regionSub), kw = rgKw(r, s);
+    const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '';
+    const chip = x => `<button type="button" class="rchip${s && s.id===x.id ? ' on' : ''}" data-rsub="${esc(x.id)}">${esc(x.n)}${x.lv?`<small>${esc(x.lv)}</small>`:''}</button>`;
+    const hint = s
+      ? (rgSubD(s) || '世界书只给出此地名，细节由 AI 依条目展开') + (s.unnamed ? '（官方未具名，只作临时实体）' : '')
+      : (m.whole ? '整体开局：不指定城镇，AI 在此地内按基调与身份挑一处。' : '落脚处交给命运：AI 在此地内按基调与身份挑一处。');
+    return `<div class="rg-detail">
+    <div class="rg-dt-hd"><b>${esc(rgFull(r))}</b><span class="rg-tags">${tags(m)}</span></div>
+    <dl class="rg-facts">${fact('位置', m.pos)}${fact('世界书要点', RG_V(m.note))}${fact('出处', rgSrc(m))}</dl>
+    ${subs.length ? `<div class="rg-sub-t">具体落脚处</div>
+    <div class="rchip-row"><button type="button" class="rchip${s ? '' : ' on'}" data-rsub="">${m.whole ? '不指定' : '由命运安排'}</button>${subs.map(chip).join('')}</div>
+    <p class="rit-hint">${esc(hint)}</p>` : (m.whole ? `<p class="rit-hint">${esc(hint)}</p>` : '')}
+    ${kw.length ? `<p class="rg-kw">写进开局消息的地名：${kw.map(k=>`<span>${esc(k)}</span>`).join('')}</p>` : ''}
+  </div>`;
+  };
+  const groups = RG_GROUPS.map(g=>{
+    const list = (RT.regions||[]).filter(r=>(r.g||'misc')===g.id);
+    if(!list.length) return '';
+    const hd = g.id==='free' ? '' : `<div class="rg-hd"><b>${esc(g.n)}</b>${g.d?`<span>${esc(g.d)}</span>`:''}</div>`;
+    return hd + `<div class="rit-grid cols-2">${list.map(card).join('')}</div>` + (cur && (cur.g||'misc')===g.id ? detail(cur) : '');
+  }).join('');
   return `
   <div class="sec-title">开局地点 · 你在何处睁开眼</div>
-  <div class="rit-grid cols-2">${(RT.regions||[]).map(o=>optCard('region',o)).join('')}</div>
-  ${R.region==='custom'?`<div class="rit-form cwrap"><label class="wide">自定义开局地点<input data-rc="regionCustom" type="text" value="${esc(R.regionCustom)}" placeholder="写下自定义的开局地点"></label></div>`:''}`;
+  <p class="rit-hint">先选地点，再选具体落脚处（也可交给命运）。说明与地名都取自世界书，会原样写进开局消息，唤起对应条目。</p>
+  <div class="rchip-row"><button type="button" class="rchip" data-rrand="1">命运随机一处</button></div>
+  ${groups}
+  ${R.region==='custom'?`<div class="rit-form cwrap"><label class="wide">自定义开局地点<input data-rc="regionCustom" type="text" value="${esc(R.regionCustom)}" placeholder="写下自定义的开局地点"></label></div>`:''}
+  <p class="rit-hint">深渊（大海最深处）与天界不作开局地点。</p>`;
 }
+
 
 function bodySummary(){
   const mode = (RT.tones||[]).find(m=>m.id===R.tone);
@@ -988,7 +1402,7 @@ function bodySummary(){
     ${row('心界住民', esc(compTxt), 1)}
     ${row('开局女主', heroTxt, 2)}
     ${row('宿命羁绊', bondRows?esc(bondRows).replace(/\n/g,'<br>'):'', 3)}
-    ${row('开局地点', R.region?(esc(region?region.n:'')+(R.region==='custom'&&R.regionCustom?(' — '+esc(R.regionCustom)):'')):'', 4)}
+    ${row('开局地点', R.region?esc(sumRegion()):'', 4)}
     ${pactSign()}
   </div>
   <p class="rit-hint">已填写的维度将原样写进开局设定；留空的维度由命运与 AI 补全。</p>
@@ -1066,9 +1480,7 @@ function buildMsg(){
   }else{
     msg += '心界住民：'+(COMP_SHORT[R.companion]||'')+'（预设，性格/口癖/成长路线严格按其专属条目执行）\n';
   }
-  msg += '开局地点：'+(region?region.n:'随机');
-  if(R.region==='custom' && R.regionCustom) msg += '（'+R.regionCustom+'）';
-  msg += '\n';
+  msg += regionMsg();   // [修改 47] 地点 + 概况 + 世界书地名 + 世界.地点 初始化口径
   const heroPart = heroMsg();
   msg += heroPart;
   let hasRel=false; R.bonds.forEach(e=>{if(e.rel)hasRel=true;});
@@ -1139,7 +1551,7 @@ function collectProfile(){
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
     bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
-    region:R.region,locCustom:R.regionCustom,comps:comps,customNpcs:R.customNpcs,
+    region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,comps:comps,customNpcs:R.customNpcs,
     companion:R.companion,
     customRes:(R.customRes && MCR()) ? MCR().exportable(R.customRes) : null,   // [修改 41] 含五阶段档案，约 6–10KB
     faith:R.faith,faithCustom:R.faithCustom};
@@ -1172,7 +1584,8 @@ function profileApply(d, step){
   nr.hero.name=d.name||''; nr.hero.gender=d.gender||''; nr.hero.age=d.age||''; nr.hero.appearance=d.height||'';
   nr.hero.faction=d.faction||''; nr.hero.bg=d.bg||''; nr.hero.outfit=d.outfit||''; nr.hero.inventory=d.inventory||'';
   nr.pLevel=d.pLevel||''; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
-  nr.region=d.region||null; nr.regionCustom=d.locCustom||'';
+  { const mg = rgMigrate(d.region, d.regionSub); nr.region = mg.region; nr.regionSub = mg.sub; }   // [修改 47] 旧的子级 id 迁成「大区 + 落脚处」
+  nr.regionCustom=d.locCustom||'';
   nr.customNpcs=(d.customNpcs||[]).filter(n=>n && n.id && !isPresetId(n.id));
   nr.companion=d.companion||null;
   /* [修改 34] 自定义住民（含档案）；旧配置里的 compName / compRace 迁过来 */
@@ -1231,7 +1644,7 @@ function profileMenu(){
     return '';
   };
   const race = p => p.race && p.race!=='__custom__' ? p.race : '';
-  const brief = p => [pickName(RT.tones,p.mode), race(p), compLabel(p.companion, p), pickName(RT.regions,p.region)]
+  const brief = p => [pickName(RT.tones,p.mode), race(p), compLabel(p.companion, p), regionLabel(p.region,p.regionSub)]
     .filter(Boolean).map(noEmoji).join(' · ');
   const comps = p => p.comps || [];
   const prog = p => [!!(p.mode||p.identity||p.name), !!p.companion,
@@ -1324,7 +1737,7 @@ function renderRitual(keepScroll){
       R.companion = COMP_IDS[Math.floor(Math.random()*COMP_IDS.length)];
       notify('命运随机 · '+COMP_SHORT[R.companion],'gild',3000);
     }
-    else R[g]=b.dataset.id;
+    else { if(g==='region' && R.region!==b.dataset.id) R.regionSub = null; R[g]=b.dataset.id; }   // [修改 47] 换大区清空落脚处
     /* [修改 32b] 选身份顺手填性别：只在性别为空或仍是「男/女」时改，
        用户自填的（如「扶她」「无性别」）不覆盖；填完照样可以手改 */
     if(g==='identity'){
@@ -1498,6 +1911,21 @@ function renderRitual(keepScroll){
   /* 输入框（不触发重绘） */
   rit.querySelectorAll('[data-hero]').forEach(el=>el.addEventListener('input', ()=>{ R.hero[el.dataset.hero]=el.value; }));
   rit.querySelectorAll('[data-rc]').forEach(el=>el.addEventListener('input', ()=>{ R[el.dataset.rc]=el.value; }));
+  /* [修改 47] 开局地点：落脚处芯片 / 命运随机一处 */
+  rit.querySelectorAll('[data-rsub]').forEach(b=>b.addEventListener('click', ()=>{
+    if(b.disabled) return;
+    R.regionSub = b.dataset.rsub || null;
+    renderRitual(true);
+  }));
+  const rrand = rit.querySelector('[data-rrand]');
+  if(rrand) rrand.addEventListener('click', ()=>{
+    const pool = (RT.regions||[]).filter(r=>r.id!=='custom');
+    const r = pool[Math.floor(Math.random()*pool.length)];
+    if(!r) return;
+    R.region = r.id; R.regionSub = null; freshSel = 'region:'+r.id;
+    notify('命运随机 · '+rgFull(r),'gild',3000);
+    renderRitual(true);
+  });
   /* 搜索框（触发重绘 + 焦点归还）；输入法组词期间不重绘，compositionend 再刷新，避免拼音被打断 */
   const imeBind = (el, set) => {
     if(!el) return;
@@ -1712,6 +2140,43 @@ function injectCssV21(){
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectCssV21);
 else injectCssV21();
+
+/* [修改 47] 开局地点：分组标题 / 卡片标签 / 详情卡 */
+const CSS_V45 = `
+.rg-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:16px 0 7px;padding-bottom:4px;border-bottom:1px dashed rgba(120,88,40,.3)}
+.rg-hd b{color:var(--lapis);font-size:13px;letter-spacing:.14em}
+.rg-hd span{color:var(--ink-faint);font-size:12px;line-height:1.7}
+.rg-opt b u.rg-badge{text-decoration:none;font-weight:400;font-size:10.5px;margin-left:6px;padding:0 5px;border-radius:7px;background:rgba(120,88,40,.12);color:var(--ink-faint);vertical-align:1px}
+.rg-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rg-tags em{font-style:normal;font-weight:400;font-size:11px;line-height:1.6;padding:0 6px;border:1px solid rgba(120,88,40,.32);border-radius:8px;color:var(--ink-soft);white-space:nowrap}
+.rg-detail{margin:4px 0 10px;padding:10px 14px 8px;border:1px solid rgba(120,88,40,.38);border-left:3px solid var(--cinnabar);border-radius:5px;background:rgba(255,252,242,.5)}
+.rg-dt-hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.rg-dt-hd b{font-size:14px;color:var(--ink);letter-spacing:.08em}
+.rg-dt-hd .rg-tags{margin-top:0}
+.rg-facts{margin:6px 0 2px;display:grid;gap:2px}
+.rg-facts div{display:flex;gap:8px;font-size:12.5px;line-height:1.75}
+.rg-facts dt{flex:0 0 auto;color:var(--ink-faint)}
+.rg-facts dd{margin:0;color:var(--ink-soft)}
+.rg-sub-t{margin:8px 0 0;font-size:12.5px;color:var(--lapis);letter-spacing:.12em}
+.rg-detail .rchip small{margin-left:4px;font-size:10px;color:var(--cinnabar);letter-spacing:0}
+.rg-kw{margin:2px 0 0;font-size:11.5px;color:var(--ink-faint)}
+.rg-kw span{display:inline-block;margin:0 0 0 6px;color:var(--ink-soft)}
+html[data-mdx-theme="night"] .rg-hd{border-bottom-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .rg-hd b,html[data-mdx-theme="night"] .rg-sub-t{color:var(--gilt)}
+html[data-mdx-theme="night"] .rg-tags em{border-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .rg-opt b u.rg-badge{background:var(--nt-violet-dim)}
+html[data-mdx-theme="night"] .rg-detail .rchip small{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .rg-detail{background:var(--nt-violet-dim);border-color:var(--nt-hair-strong);border-left-color:var(--gilt)}
+`;
+function injectCssV45(){
+  if(document.getElementById('rit-v45-css')) return;
+  const st = document.createElement('style');
+  st.id = 'rit-v45-css';
+  st.textContent = CSS_V45;
+  document.body.appendChild(st);
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectCssV45);
+else injectCssV45();
 
 document.addEventListener('keydown', e=>{
   if(!R || !rit.classList.contains('open') || e.altKey || e.ctrlKey || e.metaKey) return;

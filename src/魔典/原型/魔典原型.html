@@ -4147,7 +4147,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1213b';   // [修改 46]
+const UI_VER = '1213d';   // [修改 48]（接在 [修改 47] 的 '1213c' 之后）
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -4914,29 +4914,74 @@ const DEX_TABS = [
 ];
 
 /* —— 图鉴第四栏 · 世界风土志（实时读取角色卡世界书地区/名所条目） —— */
-const ATLAS_ENTRY_RE = /^(?:区域[：:]|国家[：:]|雷斯卡特耶[·・]|萨尔瓦里希恩[·・]|王魔界[·・]|东瀛[·・]|雾之大陆[：:·・]|龙宫城[·・]|泊罗维[·・]|龙都篇[·・]|考特阿尔弗[·・]|歌岛[·・])/;
+/* [修改 48] 风土志收录与分组改成看标题形状，不再只认写死的地名名单（作者以后新增地区，前端不用改）：
+   · 收：两张总索引；区域：X / 国家：X / 人类国度：X / 势力：X（X 是已知地区时）；X·名所… / ·名店 / ·名物 / ·制度 / ·区域总述 / ·七岛速查 / ·建国传说；
+         以及已知大区开头的条目（龙都篇·、歌岛·、考特阿尔弗·、东瀛· …）
+   · 不收：器物、装备、歌姬人物卡（「…·歌姬（名）」）、具名强者，以及「…·索引」
+   · 分组：标题开头（去掉 区域：/国家：/势力：/人类国度：）按前缀对上 ATLAS_HEADS 就归那组；「区域：A·B（…）」会把 B 记成 A 的子地区，
+     之后标题以 B 开头的条目（如「B·名所：…」）也归 A 组；都对不上的按开头自动另建一组，不再兜底进「异界与深渊」。
+   · 命名约定（给作者）：新子地区写「区域：东瀛·出云（……）」，它的名所写「出云·名所：……」或「东瀛·出云·名所：……」。
+   · 当前所在：按条目的地名键（开头、对应的大区名、子地区名）是否出现在 世界.地点 里判断，只做「地点包含地名」一个方向。 */
+const ATLAS_TOP_RE  = /^(?:区域总索引|世界国家与政权总索引)/;
+const ATLAS_LEAD_RE = /^(?:区域|国家|势力|人类国度)[：:]\s*/;
+const ATLAS_KIND_RE = /[·・：:](?:名所|名店|名物|制度|区域总述|七岛速查|建国传说)/;
+const ATLAS_SKIP_RE = /[·・：:](?:器物|装备)|[·・]歌姬[（(]|具名强者|[·・]索引$/;
 const ATLAS_GROUPS = [
+  '总览与索引',
   '雷斯卡特耶与萨尔瓦里希恩',
   '王魔界中枢',
   '龙皇国多拉贡尼亚',
   '海洋国考特阿尔弗',
   '学术与魔法四国',
+  '主大陆人类国家',
   '东瀛与海底龙宫城',
   '雾之大陆',
   '大陆复数生境与秘境',
   '异界与深渊',
 ];
-function atlasGroupOf(nm){
-  if(/雷斯卡特耶|萨尔瓦里希恩/.test(nm)) return '雷斯卡特耶与萨尔瓦里希恩';
-  if(/王魔界/.test(nm)) return '王魔界中枢';
-  if(/龙皇国|多拉贡尼亚|龙都篇/.test(nm)) return '龙皇国多拉贡尼亚';
-  if(/考特阿尔弗|歌岛/.test(nm)) return '海洋国考特阿尔弗';
-  if(/泊罗维|维尔斯普|普雷吉亚|普雷西亚|维米那列|维米纳里/.test(nm)) return '学术与魔法四国';
-  if(/东瀛|龙宫城/.test(nm)) return '东瀛与海底龙宫城';
-  if(/雾之大陆/.test(nm)) return '雾之大陆';
-  if(/沙漠|不死者|冰之领域|炎之领域|邪龙的王国|触手之森/.test(nm)) return '大陆复数生境与秘境';
-  return '异界与深渊';
+/* [标题开头, 分组, 世界.地点 里可能出现的其他写法…]；按前缀匹配，长的优先 */
+const ATLAS_HEADS = [
+  ['雷斯卡特耶', '雷斯卡特耶与萨尔瓦里希恩'], ['萨尔瓦里希恩', '雷斯卡特耶与萨尔瓦里希恩'],
+  ['王魔界', '王魔界中枢'],
+  ['龙皇国多拉贡尼亚', '龙皇国多拉贡尼亚', '多拉贡尼亚'], ['多拉贡尼亚', '龙皇国多拉贡尼亚'], ['龙都篇', '龙皇国多拉贡尼亚', '多拉贡尼亚'],
+  ['考特阿尔弗', '海洋国考特阿尔弗'], ['歌岛', '海洋国考特阿尔弗', '考特阿尔弗'],
+  ['泊罗维', '学术与魔法四国'], ['维尔斯普', '学术与魔法四国'], ['普雷吉亚', '学术与魔法四国', '普雷西亚'], ['普雷西亚', '学术与魔法四国', '普雷吉亚'],
+  ['维米那列', '学术与魔法四国', '维米纳里'], ['维米纳里', '学术与魔法四国', '维米那列'],
+  ['反魔物国家', '主大陆人类国家'], ['亲魔物国家', '主大陆人类国家'], ['边境城镇', '主大陆人类国家'],
+  ['东瀛', '东瀛与海底龙宫城'], ['龙宫城', '东瀛与海底龙宫城'],
+  ['雾之大陆', '雾之大陆'],
+  ['沙漠', '大陆复数生境与秘境'], ['不死者', '大陆复数生境与秘境'], ['冰之领域', '大陆复数生境与秘境'], ['炎之领域', '大陆复数生境与秘境'],
+  ['邪龙的王国', '大陆复数生境与秘境'], ['触手之森', '大陆复数生境与秘境'],
+  ['万魔殿', '异界与深渊'], ['不可思议之国', '异界与深渊'], ['猫之王国', '异界与深渊', '猫王国'], ['猫王国', '异界与深渊', '猫之王国'],
+  ['妖精之国', '异界与深渊'], ['深渊', '异界与深渊'], ['天界', '异界与深渊'],
+].sort((a, b) => b[0].length - a[0].length);
+const atlasHeadHit = head => ATLAS_HEADS.find(h => head.startsWith(h[0])) || null;
+function atlasWanted(nm){
+  if(ATLAS_SKIP_RE.test(nm)) return false;
+  if(/^势力[：:]/.test(nm)) return !!atlasHeadHit(atlasHeadOf(nm));   // 只收地区政权的势力条目，主神教团 / 魔王军 / 萨巴斯网络这类组织不收
+  if(ATLAS_TOP_RE.test(nm) || ATLAS_LEAD_RE.test(nm) || ATLAS_KIND_RE.test(nm)) return true;
+  return ATLAS_HEADS.some(h => nm.length > h[0].length && nm.startsWith(h[0]) && /[·・：:]/.test(nm[h[0].length]));
 }
+/* 标题开头：去掉 区域：等前缀后，第一个 （ · ： 之前的部分 */
+function atlasHeadOf(nm){
+  return String(nm || '').replace(ATLAS_LEAD_RE, '').split(/[（(·・：:]/)[0].trim();
+}
+/* 子地区名：开头之后、类别词（名所 / 歌姬 …）或 （ 之前的部分；「歌岛·德·琉亚·名所名物」→ 德·琉亚 */
+function atlasSubOf(nm, head){
+  const s = String(nm || '').replace(ATLAS_LEAD_RE, '').replace(/[（(][\s\S]*$/, '').trim();
+  if(!head || !s.startsWith(head)) return '';
+  return s.slice(head.length).replace(/^[·・：:]/, '')
+    .replace(/(?:^|[·・])(?:名所|名店|名物|制度|聚落|器物|装备|歌姬|区域总述|七岛速查|建国传说)[\s\S]*$/, '')
+    .replace(/[：:][\s\S]*$/, '').trim();
+}
+function atlasInfo(nm, subMap){
+  if(ATLAS_TOP_RE.test(nm)) return { group: '总览与索引', keys: [], head: '', sub: '' };
+  const head = atlasHeadOf(nm), sub = atlasSubOf(nm, head), hit = atlasHeadHit(head);
+  const group = hit ? hit[1] : ((subMap && subMap.get(head)) || head || '其他');
+  const keys = [...new Set([head, ...(hit ? [hit[0], ...hit.slice(2)] : []), sub].filter(k => k && k.length >= 2))];
+  return { group, keys, head, sub, known: !!hit };
+}
+function atlasGroupOf(nm, subMap){ return atlasInfo(nm, subMap).group; }
 function cleanAtlasBody(raw){
   return String(raw ?? '')
     .replace(/\r\n?/g, '\n')
@@ -4967,21 +5012,30 @@ function renderDexAtlas(){
     }
     return `<div class="sec-title">世界风土志</div>` + wbPending('atlas-pending');
   }
-  const entries = [];
+  /* [修改 48] 先扫一遍「区域：A·B」登记子地区 B → A 的分组，再归组；收录与分组规则见 ATLAS_HEADS 上方注释 */
+  const picked = [];
+  const subMap = new Map();
   const seen = new Set();
   for(const e of (__wbIndex.all || [])){
     const nm = String(e && e.name || '').trim();
-    if(!nm || seen.has(nm) || /[·・]索引$/.test(nm) || !ATLAS_ENTRY_RE.test(nm)) continue;
+    if(!nm || seen.has(nm) || !atlasWanted(nm)) continue;
     seen.add(nm);
-    const p = atlasTitleParts(nm);
-    entries.push({ name: nm, title: p.title, sub: p.sub, group: atlasGroupOf(nm), body: cleanAtlasBody(e.content) });
+    picked.push({ nm, e });
+    if(/^区域[：:]/.test(nm)){
+      const inf = atlasInfo(nm);
+      if(inf.known && inf.sub && !subMap.has(inf.sub)) subMap.set(inf.sub, inf.group);
+    }
   }
+  const entries = picked.map(({ nm, e }) => {
+    const p = atlasTitleParts(nm), inf = atlasInfo(nm, subMap);
+    return { name: nm, title: p.title, sub: p.sub, group: inf.group, keys: inf.keys, body: cleanAtlasBody(e.content) };
+  });
   const isOverview = (it)=> /^区域[：:]/.test(it.name) && !/^区域[：:]歌岛/.test(it.name) || /区域总述|总述/.test(it.name);
   entries.sort((a,b)=> (isOverview(b)?1:0) - (isOverview(a)?1:0));
   const hitTag = (it)=>{
-    const core = it.title.split(/[·・：:]/)[0].trim();
-    if(core && curLoc && (curLoc.includes(core) || core.includes(curLoc))) return '当前所在';
-    if(core && regKeys.some(k => k === core || k.startsWith(core+'·') || core.startsWith(k))) return '已建档';
+    const keys = it.keys || [];
+    if(curLoc && keys.some(k => curLoc.includes(k))) return '当前所在';
+    if(regKeys.some(rk => keys.some(k => rk === k || rk.startsWith(k + '·') || rk.startsWith(k + '・')))) return '已建档';
     return '';
   };
   if(window.__atlasDetail){
