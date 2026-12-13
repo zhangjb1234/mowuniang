@@ -666,7 +666,7 @@ body.modian-fs-on .ep-frame{width:82%;height:86%}
    恰好是一条通栏的 .dex-grid，空白与网格不对齐，视觉上就是「缺了一块」。
    现改为 grid 三等分：每格等宽、文字居中，左右边缘与下方卡片网格严格对齐，
    空白被均匀摊进三格，不再偏在一侧。 */
-.dx-subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.dx-subtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
 .dx-subtab{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:7px 10px;
   border:1px solid rgba(120,96,56,.4);border-radius:14px;background:rgba(251,247,235,.42);
   font-family:var(--font-sans);font-size:12px;letter-spacing:.14em;color:var(--ink-soft);cursor:pointer;transition:all .22s}
@@ -678,6 +678,15 @@ body.modian-fs-on .ep-frame{width:82%;height:86%}
 .dx-subtab .dxs-lb{line-height:1.35}
 .dx-subtab.on{background:rgba(150,55,46,.12);border-color:var(--cinnabar);color:var(--cinnabar)}
 .dx-subtab.on .dxs-ic{color:var(--cinnabar)}
+.atlas-list{display:flex;flex-direction:column;gap:6px;padding:4px 0 2px}
+.atlas-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:9px 12px;background:linear-gradient(170deg,rgba(251,247,235,.58),rgba(236,223,196,.42));border:1px solid rgba(169,138,70,.38);border-radius:3px;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;transition:border-color .18s,background .18s}
+.atlas-item:hover,.atlas-item:focus-visible{border-color:var(--cinnabar);outline:none}
+.atlas-item .ai-main{min-width:0;flex:1}
+.atlas-item .ai-nm{font-weight:700;line-height:1.4;word-break:break-word}
+.atlas-item .ai-sub{font-size:11.5px;color:var(--ink-soft);margin-top:2px;line-height:1.35}
+.atlas-item .ai-tag{flex:none;font-size:11px;padding:1px 7px;border:1px solid rgba(150,55,46,.35);border-radius:2px;color:var(--cinnabar);background:rgba(150,55,46,.07)}
+html[data-mdx-theme="night"] .atlas-item{background:rgba(26,22,33,.72);border-color:rgba(182,152,96,.28);color:var(--nt-ink,#EAE2D3)}
+html[data-mdx-theme="night"] .atlas-item .ai-sub{color:var(--nt-soft,#B5AA99)}
 .dx-subpane{animation:mgeDexPane .3s var(--ease-out)}
 @keyframes mgeDexPane{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (max-width:760px){.dx-subtabs{gap:6px;margin:0 0 11px}.dx-subtab{flex-direction:column;gap:4px;padding:7px 4px;font-size:11px;letter-spacing:.04em}.dx-subtab .dxs-ic{width:13px;height:13px}}
@@ -2174,6 +2183,7 @@ const ICON = {
   candle: I('<path d="M12 8c1.6-1.7 1.6-3.4 0-5-1.6 1.6-1.6 3.3 0 5Z"/><path d="M9 21v-9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v9M7 21h10"/>'),
   book: I('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20M9 7.5h7"/>'),
   forge: I('<path d="M12 3v4M6 7h12l-1.5 13h-9L6 7Z"/><path d="M9.5 11v5M12 11v5M14.5 11v5"/><path d="M8 7 6 4M16 7l2-3"/>'),
+  atlas: I('<circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2 5.2-2.4Z"/><circle cx="12" cy="12" r="1"/>'),
 };
 
 /* ---------- 墨签通知 ---------- */
@@ -4137,7 +4147,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1213a';   // [修改 45]
+const UI_VER = '1213b';   // [修改 46]
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -4328,6 +4338,7 @@ function closeInsert(){
      237 条种族名册整个不渲染——用户看到的正是「图鉴点不开」。 */
   window.__heroineDetail = null;
   window.__dexDetail = null;
+  window.__atlasDetail = null;
   window.__dexTab = null;      /* 内分栏也复位：重开图鉴回到默认的魔物娘名册 */
   insertEl.classList.remove('open','from-left');
   insertEl.parentNode.querySelectorAll('.thumb-tab[data-mod]').forEach(b=>b.classList.remove('active'));
@@ -4337,16 +4348,41 @@ function bindInsert(key){
   const m = MODULES.find(x=>x.key===key);
   if(m && typeof m.bind === 'function'){ m.bind(insertEl); }
   if(key!=='dex') return;
-  /* 内分栏切换：住民 / 女主 / 魔物娘。换栏 = 换视图 → 回顶。
+  /* 内分栏切换：住民 / 女主 / 魔物娘 / 风土。换栏 = 换视图 → 回顶。
      同时清掉另一栏的详情态，免得切回来时莫名落在某个详情页上。 */
   insertEl.querySelectorAll('[data-dextab]').forEach(b=>b.addEventListener('click', ()=>{
     const k = b.dataset.dextab;
-    if(window.__dexTab === k && !window.__dexDetail && window.__heroineDetail == null) return;
+    if(window.__dexTab === k && !window.__dexDetail && window.__heroineDetail == null && !window.__atlasDetail) return;
     window.__dexTab = k;
     window.__dexDetail = null;
     window.__heroineDetail = null;
+    window.__atlasDetail = null;
     openInsert('dex', {top:true});
   }));
+  // 风土志（世界书地区实时阅览）：点击条目看详情 / 返回 / 搜索
+  insertEl.querySelectorAll('[data-atlas]').forEach(b=>b.addEventListener('click', ()=>{
+    window.__atlasDetail = b.dataset.atlas;
+    openInsert('dex', {top:true});
+  }));
+  const abk = insertEl.querySelector('[data-aback]');
+  if(abk) abk.addEventListener('click', ()=>{ window.__atlasDetail = null; openInsert('dex', {top:true}); });
+  const aqi = insertEl.querySelector('#atlas-q');
+  if(aqi){
+    const syncAtlasQ = ()=>{
+      const pos = { s: aqi.selectionStart, e: aqi.selectionEnd };
+      const body = insertEl.querySelector('.insert-body');
+      const st = body ? body.scrollTop : 0;
+      openInsert('dex');
+      const i2 = insertEl.querySelector('#atlas-q');
+      if(i2){ i2.focus(); try{ i2.setSelectionRange(pos.s, pos.e); }catch(e){} }
+      const b2 = insertEl.querySelector('.insert-body');
+      if(b2) b2.scrollTop = st;
+    };
+    aqi.addEventListener('input', (e)=>{ window.__atlasQ = aqi.value; if(e.isComposing) return; syncAtlasQ(); });
+    aqi.addEventListener('compositionend', ()=>{ window.__atlasQ = aqi.value; syncAtlasQ(); });
+  }
+  const arf = insertEl.querySelector('[data-atlas-reload]');
+  if(arf) arf.addEventListener('click', ()=>{ loadWbIndex(true); openInsert('dex'); });
   // 女主墙（女主栏内）：点击开详情 / 返回
   insertEl.querySelectorAll('[data-heroine]').forEach(b=>b.addEventListener('click', ()=>{
     /* 每次点开现取世界书（索引是幂等单例，这里只置失效标记，改动即所见） */
@@ -4603,6 +4639,7 @@ const WB_FALLEN_RE = /^(.+?)-堕落版$/;
 const WB_ANIMA_RE  = /^心界住民[：:]/;
 let   __wbIndex     = null;      // {heroes:[{name,base,fallen}], anima:{名:条目}, all:条目[]}
 let   __wbIndexing  = false;
+let   __wbNoHost    = false;
 
 /* 条目名归一：不同接口版本可能给 name 或 comment */
 const wbName = (e)=> String((e && (e.name != null ? e.name : e.comment)) || '').trim();
@@ -4610,13 +4647,13 @@ const wbName = (e)=> String((e && (e.name != null ? e.name : e.comment)) || '').
 /* 拉取角色卡绑定世界书（primary + additional）的全部条目
    force=true 时强制重取（每次点开女主卡都走这条路，做到「改动即所见」） */
 async function loadWbIndex(force){
-  if(force){ __wbIndex = null; __wbIndexing = false; }
+  if(force){ __wbIndex = null; __wbIndexing = false; __wbNoHost = false; }
   if(__wbIndex || __wbIndexing) return __wbIndex;
   __wbIndexing = true;
   try{
     const namesFn = dexApi('getCharWorldbookNames');
     const getFn   = dexApi('getWorldbook');
-    if(!namesFn || !getFn) return null;
+    if(!namesFn || !getFn){ __wbNoHost = true; __wbIndexing = false; return null; }
     const cb = await namesFn('current');
     const books = [];
     if(cb && cb.primary) books.push(cb.primary);
@@ -4873,7 +4910,137 @@ const DEX_TABS = [
   {k:'anima',   label:'心界住民', icon:'anima', render: renderDexAnima},
   {k:'heroine', label:'女主',     icon:'hero',  render: renderDexHeroines},
   {k:'monster', label:'魔物娘',   icon:'dex',   render: renderDexRaces},
+  {k:'atlas',   label:'风土',     icon:'atlas', render: renderDexAtlas},
 ];
+
+/* —— 图鉴第四栏 · 世界风土志（实时读取角色卡世界书地区/名所条目） —— */
+const ATLAS_ENTRY_RE = /^(?:区域[：:]|国家[：:]|雷斯卡特耶[·・]|萨尔瓦里希恩[·・]|王魔界[·・]|东瀛[·・]|雾之大陆[：:·・]|龙宫城[·・]|泊罗维[·・]|龙都篇[·・]|考特阿尔弗[·・]|歌岛[·・])/;
+const ATLAS_GROUPS = [
+  '雷斯卡特耶与萨尔瓦里希恩',
+  '王魔界中枢',
+  '龙皇国多拉贡尼亚',
+  '海洋国考特阿尔弗',
+  '学术与魔法四国',
+  '东瀛与海底龙宫城',
+  '雾之大陆',
+  '大陆复数生境与秘境',
+  '异界与深渊',
+];
+function atlasGroupOf(nm){
+  if(/雷斯卡特耶|萨尔瓦里希恩/.test(nm)) return '雷斯卡特耶与萨尔瓦里希恩';
+  if(/王魔界/.test(nm)) return '王魔界中枢';
+  if(/龙皇国|多拉贡尼亚|龙都篇/.test(nm)) return '龙皇国多拉贡尼亚';
+  if(/考特阿尔弗|歌岛/.test(nm)) return '海洋国考特阿尔弗';
+  if(/泊罗维|维尔斯普|普雷吉亚|普雷西亚|维米那列|维米纳里/.test(nm)) return '学术与魔法四国';
+  if(/东瀛|龙宫城/.test(nm)) return '东瀛与海底龙宫城';
+  if(/雾之大陆/.test(nm)) return '雾之大陆';
+  if(/沙漠|不死者|冰之领域|炎之领域|邪龙的王国|触手之森/.test(nm)) return '大陆复数生境与秘境';
+  return '异界与深渊';
+}
+function cleanAtlasBody(raw){
+  return String(raw ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/^\s*<\/?world_setting>\s*$/gim, '')
+    .split('\n')
+    .filter(l => !/^\s*\[(?:区域设定|区域|国家档案|泊罗维|AI指令)[：: ]/.test(l))
+    .filter(l => !/^\s*【(?:区域状态键名|复数生境与状态键名|复数异界与状态键名|译名与状态键名|异界属性与状态键名)】/.test(l))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+function atlasTitleParts(nm){
+  const clean = String(nm || '').replace(/^(?:区域|国家)[：:]\s*/, '').trim();
+  const m = clean.match(/^(.+?)[（(](.+)[)）]$/);
+  return m ? { title: m[1].trim(), sub: m[2].trim() } : { title: clean, sub: '' };
+}
+function renderDexAtlas(){
+  if(!__wbIndex && !__wbIndexing && !__wbNoHost) loadWbIndex();
+  const wo = Stat.get('世界', g(D,'world', {})) || {};
+  const curLoc = String(wo.地点 || '').trim();
+  const regState = Stat.get('区域状态', {}) || {};
+  const regKeys = (regState && typeof regState === 'object' && !Array.isArray(regState)) ? Object.keys(regState) : [];
+  if(!__wbIndex){
+    if(__wbNoHost){
+      const fallback = cleanAtlasBody(g(D, 'regions', ''));
+      return `<div class="sec-title">世界风土志 · 离线总览</div>`
+        + (fallback ? wbShell(escParas(fallback), 'atlas-fallback') : emptyNote('当前未连接酒馆世界书接口，导入酒馆后可实时翻阅完整地区与名所卷宗。'));
+    }
+    return `<div class="sec-title">世界风土志</div>` + wbPending('atlas-pending');
+  }
+  const entries = [];
+  const seen = new Set();
+  for(const e of (__wbIndex.all || [])){
+    const nm = String(e && e.name || '').trim();
+    if(!nm || seen.has(nm) || /[·・]索引$/.test(nm) || !ATLAS_ENTRY_RE.test(nm)) continue;
+    seen.add(nm);
+    const p = atlasTitleParts(nm);
+    entries.push({ name: nm, title: p.title, sub: p.sub, group: atlasGroupOf(nm), body: cleanAtlasBody(e.content) });
+  }
+  const isOverview = (it)=> /^区域[：:]/.test(it.name) && !/^区域[：:]歌岛/.test(it.name) || /区域总述|总述/.test(it.name);
+  entries.sort((a,b)=> (isOverview(b)?1:0) - (isOverview(a)?1:0));
+  const hitTag = (it)=>{
+    const core = it.title.split(/[·・：:]/)[0].trim();
+    if(core && curLoc && (curLoc.includes(core) || core.includes(curLoc))) return '当前所在';
+    if(core && regKeys.some(k => k === core || k.startsWith(core+'·') || core.startsWith(k))) return '已建档';
+    return '';
+  };
+  if(window.__atlasDetail){
+    const cur = entries.find(x => x.name === window.__atlasDetail);
+    if(cur){
+      const tag = hitTag(cur);
+      return `<div class="dex-detail">
+        <button type="button" class="dd-back" data-aback>${ICON.chevL}<span>返回风土志</span></button>
+        <div class="dd-hero">${cameo(cur.title.slice(0,1), '风土')}
+          <div class="dd-id"><div class="dd-no">${esc(cur.group)}${tag ? ' · '+esc(tag) : ''}</div>
+            <div class="dd-nm">${esc(cur.title)}</div></div></div>
+        ${cur.sub ? `<div class="plaque"><h4>卷题附注<span class="k-latin">Annotatio</span></h4><div class="p-desc">${esc(cur.sub)}</div></div>` : ''}
+        ${wbShell(`<div class="dd-ver on"><div class="dw-cardlabel">风土卷宗<span class="wv-tag on">实时</span><span class="wv-src">${esc(cur.name)}</span></div>${escParas(cur.body || '')}</div>`, 'atlas-wb')}
+      </div>`;
+    }
+    window.__atlasDetail = null;
+  }
+  const q = String(window.__atlasQ || '').trim();
+  const ql = q.toLowerCase();
+  const match = (it)=> !ql || (it.name + ' ' + it.group + ' ' + it.body).toLowerCase().includes(ql);
+  const FOLD = window.__dexFold || (window.__dexFold = {});
+  const grouped = new Map();
+  ATLAS_GROUPS.forEach(gName => grouped.set(gName, []));
+  entries.forEach(it => {
+    if(!grouped.has(it.group)) grouped.set(it.group, []);
+    grouped.get(it.group).push(it);
+  });
+  let shownCount = 0;
+  const blocks = [];
+  for(const [gName, list] of grouped.entries()){
+    if(!list.length) continue;
+    const hit = list.filter(match);
+    if(!hit.length && ql) continue;
+    shownCount += hit.length;
+    const fKey = 'atlas:' + gName;
+    const on = !!ql || (FOLD[fKey] !== undefined ? !!FOLD[fKey] : gName === '雷斯卡特耶与萨尔瓦里希恩');
+    blocks.push(`<div class="dex-cat">
+      <button type="button" class="dw-cat-h${on?' on':''}" data-fold="${esc(fKey)}" aria-expanded="${on}">
+        <span class="dc-caret">${ICON.chevR}</span>${esc(gName)}<span class="dc-n">${hit.length} 卷</span></button>
+      <div class="dw-cat-b${on?' on':''}"><div class="atlas-list">${hit.map(it=>{
+        const tg = hitTag(it);
+        return `<button type="button" class="atlas-item" data-atlas="${esc(it.name)}">
+          <div class="ai-main"><div class="ai-nm">${esc(it.title)}</div>${it.sub ? `<div class="ai-sub">${esc(it.sub)}</div>` : ''}</div>
+          ${tg ? `<span class="ai-tag">${esc(tg)}</span>` : ''}
+        </button>`;
+      }).join('')}</div></div>
+    </div>`);
+  }
+  const activeGroups = [...grouped.values()].filter(l=>l.length).length;
+  return `<div class="sec-title">世界风土志 · ${entries.length} 卷</div>
+    <div class="plaque"><h4>舆图实时卷宗<span class="k-latin"> Chorographia</span></h4>
+      <div class="p-desc">当前位置 · <b>${esc(curLoc || '未知之地')}</b>　｜　直接读取角色卡世界书（后续新增地区条目将自动收录）</div></div>
+    <div class="dw-searchbar"><input id="atlas-q" type="search" autocomplete="off" aria-label="检索风土志" placeholder="搜索国家 / 都市 / 名所 / 风物关键词" value="${esc(q)}"><button type="button" class="dw-tab" data-atlas-reload title="重新读取世界书">刷新</button></div>
+    <div class="dw-foldbar">
+      <span class="dfb-note">${ql ? `检索命中 ${shownCount} 卷` : `共 ${activeGroups} 大区 / ${entries.length} 卷 · 点分区展开`}</span>
+      <button type="button" class="dw-foldbtn" data-foldall="1">全部展开</button>
+      <button type="button" class="dw-foldbtn" data-foldall="0">全部收起</button></div>
+    <div class="dex-list">${blocks.length ? blocks.join('') : emptyNote('没有匹配的风土卷宗。')}</div>`;
+}
 function renderDex(){
   const cur = DEX_TABS.some(t=>t.k===window.__dexTab) ? window.__dexTab : 'monster';
   const t = DEX_TABS.find(x=>x.k===cur);
@@ -5334,11 +5501,56 @@ function renderFiles(){
 
 /* —— 贰 · 佳婿声望 —— */
 function renderFama(){
-  const f = Stat.get('阵营声望', g(D,'schemaDefaults.阵营声望', {佳婿风评:0,魔界友好度:0,教团信任度:0}));
-  const w = Stat.get('主角.通缉', g(D,'schemaDefaults.主角.通缉', {教团:'无',世俗:'无',魔物娘侧:'无'}));
-  const wo = Stat.get('世界', g(D,'world', {}));
+  const f = Stat.get('阵营声望', g(D,'schemaDefaults.阵营声望', {佳婿风评:0,魔界友好度:0,教团信任度:0})) || {};
+  const w = Stat.get('主角.通缉', g(D,'schemaDefaults.主角.通缉', {教团:'无',世俗:'无',魔物娘侧:'无'})) || {};
+  const wo = Stat.get('世界', g(D,'world', {})) || {};
   const local = Stat.get('阵营声望.地方声望', {}) || {};
-  const localKeys = Object.keys(local);
+  const localKeys = (local && typeof local === 'object' && !Array.isArray(local)) ? Object.keys(local) : [];
+  const tr = Stat.get('旅行', g(D,'travel', {})) || {};
+  const trip = (tr && typeof tr.当前行程 === 'object' && tr.当前行程) ? tr.当前行程 : {};
+  const routes = Array.isArray(tr.已知路线) ? tr.已知路线.map(x=>String(x||'').trim()).filter(Boolean) : [];
+  const regsRaw = Stat.get('区域状态', {}) || {};
+  const regs = (regsRaw && typeof regsRaw === 'object' && !Array.isArray(regsRaw)) ? regsRaw : {};
+  const facsRaw = Stat.get('势力', {}) || {};
+  const facs = (facsRaw && typeof facsRaw === 'object' && !Array.isArray(facsRaw)) ? facsRaw : {};
+  const curLoc = String(wo.地点 || '').trim();
+  const isHere = (k)=> !!(curLoc && k && (curLoc === k || curLoc.startsWith(k) || k.startsWith(curLoc.split(/[·・]/)[0]||'__')));
+  const regKeys = Object.keys(regs).sort((a,b)=> (isHere(b)?1:0) - (isHere(a)?1:0));
+  const facKeys = Object.keys(facs);
+  const row = (l,v)=> (v!==undefined && v!==null && String(v).trim()!=='') ? `<span class="bond-line"><b>${l}</b>${esc(String(v))}</span>` : '';
+  const safeMeter = (lbl, rawV, colors)=>{
+    const n = (rawV === null || rawV === undefined || rawV === '') ? NaN : Number(rawV);
+    if(!Number.isFinite(n)) return `<div class="p-desc">${row(lbl, '未记录')}</div>`;
+    return meter(lbl, Math.max(0, Math.min(100, Math.round(n))), 100, colors);
+  };
+  const inTransit = String(trip.状态 || '空闲').trim() === '在途';
+  const travelHtml = (inTransit || routes.length) ? `
+    <div class="plaque"><h4>行旅与路网<span class="k-latin">Itinerarium</span><span class="init-badge">${inTransit ? '在途' : '驻留'}</span></h4>
+      <div class="p-desc">${inTransit
+        ? `${row('行程', `${trip.起点||'未知'} → ${trip.终点||'未知'}`)}${row('路线', trip.路线 && trip.路线!=='无' ? trip.路线 : '')}${row('交通', trip.交通方式 && trip.交通方式!=='无' ? trip.交通方式 : '')}${row('出发', trip.出发时间 && trip.出发时间!=='无' ? trip.出发时间 : '')}${row('预计耗时', trip.预计耗时 && trip.预计耗时!=='无' ? trip.预计耗时 : '')}`
+        : '当前驻留休整中。'}</div>
+      ${routes.length ? `<div class="p-desc" style="margin-top:6px"><b>已探明路线</b></div>${chips(routes)}` : ''}
+    </div>` : '';
+  const regHtml = regKeys.length ? regKeys.map(k=>{
+    const r = (regs[k] && typeof regs[k] === 'object') ? regs[k] : {};
+    const here = isHere(k);
+    const meta = [`商路·${r.商路||'正常'}`, `魔力·${r.魔力环境||'普通'}`].join(' ｜ ');
+    return `<div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(meta)}</span>${here ? '<span class="init-badge">当前所在</span>' : ''}</h4>
+      ${safeMeter('教团控制', r.教团控制, ['#43617A','#2F4A5E'])}
+      ${safeMeter('魔界影响', r.魔界影响, ['#96372E','#B04A3E'])}
+      ${safeMeter('治安', r.治安, ['#A98A46','#C9AE6D'])}
+      <div class="p-desc">${row('当前局势', r.当前局势||'平稳')}${(r.最后更新时间 && r.最后更新时间!=='未记录') ? row('更新', r.最后更新时间) : ''}</div></div>`;
+  }).join('') : emptyNote('尚无区域局势记录（踏足并触发地区结算后自动建档）。');
+  const facHtml = facKeys.length ? facKeys.map(k=>{
+    const fc = (facs[k] && typeof facs[k] === 'object') ? facs[k] : {};
+    const rank = (fc.等级 && fc.等级 !== '未定') ? fc.等级 : '势力';
+    const att = fc.对玩家态度 || '中立';
+    return `<div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(rank)}</span><span class="init-badge">态度 · ${esc(att)}</span></h4>
+      ${safeMeter('军事', fc.军事, ['#96372E','#B04A3E'])}
+      ${safeMeter('经济', fc.经济, ['#A98A46','#C9AE6D'])}
+      ${safeMeter('民心信仰', fc.民心信仰, ['#43617A','#2F4A5E'])}
+      <div class="p-desc">${row('综合局势', fc.综合局势)}${row('当前目标', fc.当前目标)}${(fc.事件进度 && fc.事件进度!=='无') ? row('事件进度', fc.事件进度) : ''}${(fc.最后更新时间 && fc.最后更新时间!=='未记录') ? row('更新', fc.最后更新时间) : ''}</div></div>`;
+  }).join('') : emptyNote('尚无势力动向记录（接触或卷入势力事件后自动建档）。');
   return `
   <div class="sec-title sv-cinnabar">佳婿风评 · 魔物娘侧的口耳相传</div>
   ${meter('佳婿风评', f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
@@ -5355,8 +5567,11 @@ function renderFama(){
     <div class="p-desc">${esc(wo.时间||'尚未记时')} · ${esc(wo.季节||'—')} · ${esc(wo.时段||'—')}<br>
     ${esc(wo.地点||'未知之地')} · 天气${esc(wo.天气||'—')} · 月相${esc(wo.月相||'—')} · 魔力浓度 ${esc(wo.魔力浓度||'普通')}<br>
     雷斯卡特耶 · ${esc(wo.雷斯卡特耶沦陷||'未沦陷')}${wo.世界动态?'<br>'+esc(wo.世界动态):''}</div></div>
-  ${emptyNote('尚无区域局势记录。')}
-  ${emptyNote('尚无势力动向记录。')}`;
+  ${travelHtml}
+  <div class="sec-title">区域局势${regKeys.length ? ` · ${regKeys.length} 地` : ''}</div>
+  ${regHtml}
+  <div class="sec-title">势力动向${facKeys.length ? ` · ${facKeys.length} 方` : ''}</div>
+  ${facHtml}`;
 }
 
 /* —— 叁 · 加护与技能 —— */
