@@ -676,7 +676,7 @@ body.modian-fs-on .ep-frame{width:82%;height:86%}
    恰好是一条通栏的 .dex-grid，空白与网格不对齐，视觉上就是「缺了一块」。
    现改为 grid 三等分：每格等宽、文字居中，左右边缘与下方卡片网格严格对齐，
    空白被均匀摊进三格，不再偏在一侧。 */
-.dx-subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.dx-subtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
 .dx-subtab{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:7px 10px;
   border:1px solid rgba(120,96,56,.4);border-radius:14px;background:rgba(251,247,235,.42);
   font-family:var(--font-sans);font-size:12px;letter-spacing:.14em;color:var(--ink-soft);cursor:pointer;transition:all .22s}
@@ -688,6 +688,15 @@ body.modian-fs-on .ep-frame{width:82%;height:86%}
 .dx-subtab .dxs-lb{line-height:1.35}
 .dx-subtab.on{background:rgba(150,55,46,.12);border-color:var(--cinnabar);color:var(--cinnabar)}
 .dx-subtab.on .dxs-ic{color:var(--cinnabar)}
+.atlas-list{display:flex;flex-direction:column;gap:6px;padding:4px 0 2px}
+.atlas-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:9px 12px;background:linear-gradient(170deg,rgba(251,247,235,.58),rgba(236,223,196,.42));border:1px solid rgba(169,138,70,.38);border-radius:3px;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;transition:border-color .18s,background .18s}
+.atlas-item:hover,.atlas-item:focus-visible{border-color:var(--cinnabar);outline:none}
+.atlas-item .ai-main{min-width:0;flex:1}
+.atlas-item .ai-nm{font-weight:700;line-height:1.4;word-break:break-word}
+.atlas-item .ai-sub{font-size:11.5px;color:var(--ink-soft);margin-top:2px;line-height:1.35}
+.atlas-item .ai-tag{flex:none;font-size:11px;padding:1px 7px;border:1px solid rgba(150,55,46,.35);border-radius:2px;color:var(--cinnabar);background:rgba(150,55,46,.07)}
+html[data-mdx-theme="night"] .atlas-item{background:rgba(26,22,33,.72);border-color:rgba(182,152,96,.28);color:var(--nt-ink,#EAE2D3)}
+html[data-mdx-theme="night"] .atlas-item .ai-sub{color:var(--nt-soft,#B5AA99)}
 .dx-subpane{animation:mgeDexPane .3s var(--ease-out)}
 @keyframes mgeDexPane{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (max-width:760px){.dx-subtabs{gap:6px;margin:0 0 11px}.dx-subtab{flex-direction:column;gap:4px;padding:7px 4px;font-size:11px;letter-spacing:.04em}.dx-subtab .dxs-ic{width:13px;height:13px}}
@@ -1403,7 +1412,7 @@ window.MODIAN_DATA = {
    "intro": "影之部队教官 ⇄ 恶魔。"
   }
  ],
- "regions": "[AI指令: 世界区域与国家总索引]\n\n# 使用原则\nMGE世界不是“教团一个国家 vs 魔界一个国家”。\n主神教团是跨国宗教/文化与政治势力；魔界则是分散于世界各地、性质各异的魔界国家和区域。\n国家、地区、异界、宗教势力必须分开理解。\n\n详细国家清单见〈世界国家与政权总索引〉。\n\n# 已建立详细档案的国家/政权\n## 主大陆\n- 雷斯卡特耶（Lescatie）：原主神教大型神权国家，现为魔界国家。\n- 龙皇国多拉贡尼亚（Dragonia）：龙族主导的人龙共存山岳国家。\n- 泊罗维（Polove）：由贫困荒地魔界化复苏的学术国家，精灵使协会总部所在地。\n- 维尔斯普（Welsple）：主神教阵营学术君主国；圣维尔斯普学院所在地。\n- 普雷西亚（Pressia）：魔物安居的魔法统治国，露喵·露喵的出生地。\n- 维米纳里（Viminarie）：曾面临灭国预言、后被转移至异界避难的神权国。\n- 沙漠诸国：不是单一王国，而是复兴法老国、阿波菲斯暗黑魔界国、凯布利—夜魔王国和无人遗迹并存的碎片化地区。\n- 不死者诸王国：一类由不死者魔力塑造的暗黑魔界国家，不是世界唯一一座“不死者之都”。\n\n## 东方与海外\n- 东瀛（Zipangu）：遥远东方的小型岛国；人类与妖怪长期共存，地方势力多元。\n- 雾之大陆：存在四神国、四凶国、四灵国三大强权，以及受其庇护/控制的众多小国。\n- 考特阿尔弗（Côte Alf）：阿苏拉米斯海七个旧岛国统一后的海洋国家。\n- 深渊（The Abyss）：大海最深处、混沌魔物的封印之地，波塞冬权柄不及的禁区；不作为开局或常规旅行目的地（见〈区域：深渊与混沌魔物〉）。\n- 龙宫城（Ryugujo）：东瀛近海多座由乙姬统治的海底娱乐都市，不视作单一陆地国家。\n- 猫王国：巴丝提创造的异界魔界政权/国度。\n\n# 魔界核心与异界\n- 王魔界（Royal Makai）：魔王城所在地、诸魔界的核心/首都性质区域；不要机械当成普通民族国家。\n- 万魔殿、不可思议之国、妖精之国等：属于异界/精灵领域政治空间，进入条件另行判定。\n\n# 已确认但未具名的政治实体\n官方资料还明确存在：\n- 雷斯卡特耶周边、过去依赖其军事保护的小国；\n- 越来越多公开亲魔物的人类国家；\n- 精灵森林领地；\n- 矮人地下国家；\n- 至少一个崇拜龙的未具名人类国家；\n- 雾之大陆三大强权麾下的多个小国。\n\n这些政权在官方未给名称、国王、首都时不得自行固定命名。\n需要剧情使用时，可按沙盒规则生成“某边境小国/某矮人地下国”等临时实体，并明确其非官方具名国家。\n\n# 旅行与地理边界\nMGE官方从未给出完整世界地图和精确经纬。\n只有明确地理关系可当硬事实，例如：\n- 东瀛在主大陆东方；\n- 雾之大陆位于东瀛北方海域；\n- 考特阿尔弗位于阿苏拉米斯海。\n\n其余国家之间不得凭感觉硬排邻国关系。\n游戏化旅行时间仍由〈旅行路线网络与交通节点〉负责。\n",
+ "regions": "[AI指令: 世界区域与国家总索引]\n\n# 使用原则\nMGE世界不是“教团一个国家 vs 魔界一个国家”。\n主神教团是跨国宗教/文化与政治势力；魔界则是分散于世界各地、性质各异的魔界国家和区域。\n国家、地区、异界、宗教势力必须分开理解。\n\n详细国家清单见〈世界国家与政权总索引〉。\n\n# 已建立详细档案的国家/政权\n## 主大陆\n- 雷斯卡特耶（Lescatie）：原主神教大型神权国家，现为魔界国家。\n- 龙皇国多拉贡尼亚（Dragonia）：龙族主导的人龙共存山岳国家。\n- 泊罗维（Polove）：由贫困荒地魔界化复苏的学术国家，精灵使协会总部所在地。\n- 维尔斯普（Welsple）：主神教阵营学术君主国；圣维尔斯普学院所在地。\n- 普雷吉亚（Pressia，旧译普雷西亚）：魔物安居的魔导国家，露喵·露喵的出生地。\n- 维米那列教国（Viminarie，旧译维米纳里）：曾面临大地之崩坏预言、由魔道萨巴斯举国转移至异界避难的神权教国。\n- 沙漠诸国：不是单一王国，而是复兴法老国、阿波菲斯暗黑魔界国、凯布利—夜魔王国和无人遗迹并存的碎片化地区。\n- 不死者诸王国：一类由不死者魔力塑造的暗黑魔界国家，不是世界唯一一座“不死者之都”。\n\n## 东方与海外\n- 东瀛（Zipangu）：遥远东方的小型岛国；人类与妖怪长期共存，地方势力多元。\n- 雾之大陆：存在四神国、四凶国、四灵国三大强权，以及受其庇护/控制的众多小国。\n- 考特阿尔弗（Côte Alf）：阿苏拉米斯海七个旧岛国统一后的海洋国家。\n- 深渊（The Abyss）：大海最深处、混沌魔物的封印之地，波塞冬权柄不及的禁区；不作为开局或常规旅行目的地（见〈区域：深渊与混沌魔物〉）。\n- 龙宫城（Ryugujo）：东瀛近海多座由乙姬统治的海底娱乐都市，不视作单一陆地国家。\n- 猫之王国（猫王国）：猫神巴丝提特（巴丝提）创造并长居的异界国度。\n\n# 魔界核心与异界\n- 王魔界（Royal Makai）：魔王城所在地、诸魔界的核心/首都性质区域；不要机械当成普通民族国家。\n- 万魔殿、不可思议之国、妖精之国等：属于异界/精灵领域政治空间，进入条件另行判定。\n\n# 已确认但未具名的政治实体\n官方资料还明确存在：\n- 雷斯卡特耶周边、过去依赖其军事保护的小国；\n- 越来越多公开亲魔物的人类国家；\n- 精灵森林领地；\n- 矮人地下国家；\n- 至少一个崇拜龙的未具名人类国家；\n- 雾之大陆三大强权麾下的多个小国。\n\n这些政权在官方未给名称、国王、首都时不得自行固定命名。\n需要剧情使用时，可按沙盒规则生成“某边境小国/某矮人地下国”等临时实体，并明确其非官方具名国家。\n\n# 旅行与地理边界\nMGE官方从未给出完整世界地图和精确经纬。\n只有明确地理关系可当硬事实，例如：\n- 东瀛在主大陆东方；\n- 雾之大陆位于东瀛北方海域；\n- 考特阿尔弗位于阿苏拉米斯海。\n\n其余国家之间不得凭感觉硬排邻国关系。\n游戏化旅行时间仍由〈旅行路线网络与交通节点〉负责。\n",
  "dexGuide": "// 图鉴速览控制器 —— 运行时脚本本体（原样嵌入世界书条目的 EJS 脚本块中）\n// 数据源：同世界书条目「速览：魔物娘种族总览」（关灯数据条目，enabled=false）\n//         本脚本通过 getwi 读取其正文，运行时解析成 大类/科属/种族 三级索引。\n// 产出变量：qvOut（由条目末尾的输出标签打印；无命中时为空串，净占位≈0 token）\n// 本脚本不含任何名册数据 —— 数据全部在数据源条目里，改名/加种族都只改那条，不用动这里。\n// 数据源行格式：  NO.编号｜种族名｜英译｜科属｜栖息地｜别名1/别名2\n// 大类标题格式：  ## 大类名（成员数）〔异写词1/异写词2〕\n// 数据源按「大类」分段是为了人读与手改；运行时索引一律按 NO. 顺序重建，\n// 因此段落怎么排、种族加在哪一段，都不影响注入结果（跨大类的同名科属尤其需要）。\n// 运行时派生：常驻大类索引行 + 总览正文（数据源里不存这两项）\n大类（成员数）—— 括号内为其下辖科属：\n需要某类完整名单 → 直接说出大类名或科属名；需要具体种族的完整资料 → 以种族名检索其 NO. 图鉴条目。\n使用规则：本索引仅提供类型/科属的成员清单与栖息地速查，不得代替具体种族条目作出行为或攻略判定；正文如需展开叙述，以具体种族名检索其 NO. 条目为准。",
  "statusSpec": "[等级属性与状态栏体系]\n- 战力体系总入口与阅读顺序见〈战力准则〉。\n# 权威与适用\n- stat_data是主角持久数值的唯一权威；状态栏/图鉴手帐只读变量，不另算一套。正式较量中的NPC临时战斗数值也必须服从同一十一阶标尺。\n- 等级1~220，每20级一阶：1~20第一阶·平民阶；21~40第二阶·正规阶；41~60第三阶·精锐阶；61~80第四阶·英杰阶；81~100第五阶·英雄阶；101~120第六阶·传说阶；121~140第七阶·神话阶；141~160第八阶·权柄阶；161~180第九阶·半神阶；181~200第十阶·神阶；201~220第十一阶·神王阶。\n# 阶名画像(量级定位,一句话)\n- T1平民阶:凡人常量,村镇居民与新兵冒险者，壮举=挑水负重尚可，遇野生魔物唯有逃跑或呼救。\n- T2正规阶:职业冒险者与正规军的底子,能应对普通魔物，壮举=可独力击退散兵级魔物，披甲列阵能护住一支车队。\n- T3精锐阶:一城一地的顶尖战力,骑士队长级，壮举=可正面对抗小型魔物群，凡刃难伤其身，一人可守一道城门。\n- T4英杰阶:一国知名人物,可影响一场战役的局部，壮举=冲阵可撼动百人军阵，军队愿意围绕其构筑战术。\n- T5英雄阶:区域传奇,战绩足以载入史册，壮举=单骑破城门、万军中斩将夺旗，寻常军械与弩炮对其失效。\n- T6传说阶:无神力者的天花板,大陆档案级,国家战力支柱，壮举=一人抵一支军队，凡俗军阵与攻城器械无效，出手足以左右国战。\n- T7神话阶:触及神话的强大生命,国家级力量重新评估其存在，壮举=战斗余波可夷平街区，须以战略力量而非小队应对。\n- T8权柄阶:掌握权柄/领域的层级,魔王位之前的世界级强者层，壮举=权柄/领域可笼罩一城，域内常规法则为其改写。\n- T9半神阶:神之下顶点=魔王位标准线;有神力/大权柄而未成神格，壮举=一击可夷平大城，其存在本身牵动大陆格局。\n- T10神阶:真正成立神格,诸神所在，壮举=力量以神域与信仰计，凡间军力已无衡量意义。\n- T11神王阶:足以改变世界结构,当前世界=0，壮举=一念可重写世界结构，无法以战争尺度衡量。\n- 用词锚：本条及全生成链所称「魔物」即魔物娘（现代女性形态，含兽人型、魔兽型等兽形种族）；野兽与魔界生物（如魔界马、魔界植物）受魔力浸润仍是野兽，不属魔物、不会魔物化，见〈种族总纲〉术语辨析。\n- 阶内四段：初期(本阶第1~5级)×1.0；中期(第6~10级)×1.2；后期(第11~15级)×1.5；巅峰(第16~20级)×1.8。\n# 基准表(均为本阶初期值)\n- 体力上限:T1 200/T2 700/T3 2400/T4 8000/T5 28000/T6 100000/T7 450000/T8 2000000/T9 4000000/T10 9000000/T11 40000000。\n- 法力上限:T1 120/T2 420/T3 1450/T4 5000/T5 17000/T6 60000/T7 280000/T8 1200000/T9 2400000/T10 5500000/T11 25000000。\n- 战斗力基础:T1 100/T2 400/T3 1600/T4 6400/T5 25000/T6 100000/T7 500000/T8 2500000/T9 5000000/T10 12500000/T11 60000000。\n- 敏捷基础=防御基础:T1 60/T2 220/T3 800/T4 2900/T5 10500/T6 38000/T7 190000/T8 950000/T9 1900000/T10 4750000/T11 23000000。\n# 重算顺序(禁止双重加成)\n1. 由等级确定阶层与小阶段；基础值=本阶基准×小阶段系数，取整。\n2. 体力/法力上限在基础值上再应用当前魔化段位的既有上限乘区；魔化段位下降导致上限降低时只夹紧当前值，不凭空治疗。\n3. 战斗力/敏捷/防御“有效值”=对应基础+对应加成。加成字段已经包含装备、Buff与魔化四维增幅，读取时严禁再次乘一次魔化。装备+Buff部分合计≤基础50%；魔化50~79段额外+15%，80~99段额外+30%，按变量规则写入“加成”。\n4. 幸运1~20独立，不随等级自动增长。\n# 升级原子事务\n- 历练值达到100且不处于跨阶锁时，同一轮UpdateVariable内必须一起完成：历练清零→等级+1→阶层同步→五项基础/两项上限重算→三项加成按当前装备/Buff/魔化重算→当前体力/法力回满。禁止只升等级不更新数值。\n- 每阶第20级为跨阶锁：历练最多99，必须完成与当前身份/路线相符的“晋升试炼”标志事件后才允许跨入下一阶。\n- 高阶额外锁：Lv120→121必须完成神话级质变；Lv140→141必须形成真实可叙事的权柄/领域；Lv160→161必须达成半神门槛（大权柄圆满+神力萌芽）；Lv180→181必须同时具备神性、稳定权柄、神格与完整成神事件；Lv200→201必须发生足以改变世界结构的“神王诞生”终局事件。详见〈高阶生命·权柄与神格法则〉。\n- Lv220为数据结构绝对上限；到达后历练值不再推动等级。\n# NPC与面板\n- NPC档案若只给阶层而无等级，不得虚构持久等级；正式较量时可依据其已写明的“初/中/后/巅峰”信息投影临时数值，未写明则用该阶中期×1.2作中性投影，仅用于当场面板，不写回NPC档案。\n- 魔王位是神之下战力顶点的标准线，落在第九阶·半神档；【魔王是身份，不是等级】。现任魔王常态基础量级可参考T9半神档，弱魔王可低至T8巅峰，强魔王逼近神阶但未成立神格不进T10，并另有魔王权柄/魔界主场/世界身份。若其未来真实成立神格，可以进入T10且仍然是魔王；普通T9也不会因等级自动成为魔王。第十阶必须有神格，第十一阶必须有神王资格；无神力凡种的战力天花板是T6（见〈高阶生命·权柄与神格法则〉）。\n- 面板显示的战力/体力/法力必须来自当前变量或上述一次性投影，同一回合不得前后漂移。",
  "tagFormats": {
@@ -6304,6 +6313,7 @@ const ICON = {
   candle: I('<path d="M12 8c1.6-1.7 1.6-3.4 0-5-1.6 1.6-1.6 3.3 0 5Z"/><path d="M9 21v-9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v9M7 21h10"/>'),
   book: I('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20M9 7.5h7"/>'),
   forge: I('<path d="M12 3v4M6 7h12l-1.5 13h-9L6 7Z"/><path d="M9.5 11v5M12 11v5M14.5 11v5"/><path d="M8 7 6 4M16 7l2-3"/>'),
+  atlas: I('<circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2 5.2-2.4Z"/><circle cx="12" cy="12" r="1"/>'),
 };
 
 /* ---------- 墨签通知 ---------- */
@@ -8432,7 +8442,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1213a';   // [修改 45]
+const UI_VER = '1213b';   // [修改 46]
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -8623,6 +8633,7 @@ function closeInsert(){
      237 条种族名册整个不渲染——用户看到的正是「图鉴点不开」。 */
   window.__heroineDetail = null;
   window.__dexDetail = null;
+  window.__atlasDetail = null;
   window.__dexTab = null;      /* 内分栏也复位：重开图鉴回到默认的魔物娘名册 */
   insertEl.classList.remove('open','from-left');
   insertEl.parentNode.querySelectorAll('.thumb-tab[data-mod]').forEach(b=>b.classList.remove('active'));
@@ -8632,16 +8643,41 @@ function bindInsert(key){
   const m = MODULES.find(x=>x.key===key);
   if(m && typeof m.bind === 'function'){ m.bind(insertEl); }
   if(key!=='dex') return;
-  /* 内分栏切换：住民 / 女主 / 魔物娘。换栏 = 换视图 → 回顶。
+  /* 内分栏切换：住民 / 女主 / 魔物娘 / 风土。换栏 = 换视图 → 回顶。
      同时清掉另一栏的详情态，免得切回来时莫名落在某个详情页上。 */
   insertEl.querySelectorAll('[data-dextab]').forEach(b=>b.addEventListener('click', ()=>{
     const k = b.dataset.dextab;
-    if(window.__dexTab === k && !window.__dexDetail && window.__heroineDetail == null) return;
+    if(window.__dexTab === k && !window.__dexDetail && window.__heroineDetail == null && !window.__atlasDetail) return;
     window.__dexTab = k;
     window.__dexDetail = null;
     window.__heroineDetail = null;
+    window.__atlasDetail = null;
     openInsert('dex', {top:true});
   }));
+  // 风土志（世界书地区实时阅览）：点击条目看详情 / 返回 / 搜索
+  insertEl.querySelectorAll('[data-atlas]').forEach(b=>b.addEventListener('click', ()=>{
+    window.__atlasDetail = b.dataset.atlas;
+    openInsert('dex', {top:true});
+  }));
+  const abk = insertEl.querySelector('[data-aback]');
+  if(abk) abk.addEventListener('click', ()=>{ window.__atlasDetail = null; openInsert('dex', {top:true}); });
+  const aqi = insertEl.querySelector('#atlas-q');
+  if(aqi){
+    const syncAtlasQ = ()=>{
+      const pos = { s: aqi.selectionStart, e: aqi.selectionEnd };
+      const body = insertEl.querySelector('.insert-body');
+      const st = body ? body.scrollTop : 0;
+      openInsert('dex');
+      const i2 = insertEl.querySelector('#atlas-q');
+      if(i2){ i2.focus(); try{ i2.setSelectionRange(pos.s, pos.e); }catch(e){} }
+      const b2 = insertEl.querySelector('.insert-body');
+      if(b2) b2.scrollTop = st;
+    };
+    aqi.addEventListener('input', (e)=>{ window.__atlasQ = aqi.value; if(e.isComposing) return; syncAtlasQ(); });
+    aqi.addEventListener('compositionend', ()=>{ window.__atlasQ = aqi.value; syncAtlasQ(); });
+  }
+  const arf = insertEl.querySelector('[data-atlas-reload]');
+  if(arf) arf.addEventListener('click', ()=>{ loadWbIndex(true); openInsert('dex'); });
   // 女主墙（女主栏内）：点击开详情 / 返回
   insertEl.querySelectorAll('[data-heroine]').forEach(b=>b.addEventListener('click', ()=>{
     /* 每次点开现取世界书（索引是幂等单例，这里只置失效标记，改动即所见） */
@@ -8898,6 +8934,7 @@ const WB_FALLEN_RE = /^(.+?)-堕落版$/;
 const WB_ANIMA_RE  = /^心界住民[：:]/;
 let   __wbIndex     = null;      // {heroes:[{name,base,fallen}], anima:{名:条目}, all:条目[]}
 let   __wbIndexing  = false;
+let   __wbNoHost    = false;
 
 /* 条目名归一：不同接口版本可能给 name 或 comment */
 const wbName = (e)=> String((e && (e.name != null ? e.name : e.comment)) || '').trim();
@@ -8905,13 +8942,13 @@ const wbName = (e)=> String((e && (e.name != null ? e.name : e.comment)) || '').
 /* 拉取角色卡绑定世界书（primary + additional）的全部条目
    force=true 时强制重取（每次点开女主卡都走这条路，做到「改动即所见」） */
 async function loadWbIndex(force){
-  if(force){ __wbIndex = null; __wbIndexing = false; }
+  if(force){ __wbIndex = null; __wbIndexing = false; __wbNoHost = false; }
   if(__wbIndex || __wbIndexing) return __wbIndex;
   __wbIndexing = true;
   try{
     const namesFn = dexApi('getCharWorldbookNames');
     const getFn   = dexApi('getWorldbook');
-    if(!namesFn || !getFn) return null;
+    if(!namesFn || !getFn){ __wbNoHost = true; __wbIndexing = false; return null; }
     const cb = await namesFn('current');
     const books = [];
     if(cb && cb.primary) books.push(cb.primary);
@@ -9168,7 +9205,137 @@ const DEX_TABS = [
   {k:'anima',   label:'心界住民', icon:'anima', render: renderDexAnima},
   {k:'heroine', label:'女主',     icon:'hero',  render: renderDexHeroines},
   {k:'monster', label:'魔物娘',   icon:'dex',   render: renderDexRaces},
+  {k:'atlas',   label:'风土',     icon:'atlas', render: renderDexAtlas},
 ];
+
+/* —— 图鉴第四栏 · 世界风土志（实时读取角色卡世界书地区/名所条目） —— */
+const ATLAS_ENTRY_RE = /^(?:区域[：:]|国家[：:]|雷斯卡特耶[·・]|萨尔瓦里希恩[·・]|王魔界[·・]|东瀛[·・]|雾之大陆[：:·・]|龙宫城[·・]|泊罗维[·・]|龙都篇[·・]|考特阿尔弗[·・]|歌岛[·・])/;
+const ATLAS_GROUPS = [
+  '雷斯卡特耶与萨尔瓦里希恩',
+  '王魔界中枢',
+  '龙皇国多拉贡尼亚',
+  '海洋国考特阿尔弗',
+  '学术与魔法四国',
+  '东瀛与海底龙宫城',
+  '雾之大陆',
+  '大陆复数生境与秘境',
+  '异界与深渊',
+];
+function atlasGroupOf(nm){
+  if(/雷斯卡特耶|萨尔瓦里希恩/.test(nm)) return '雷斯卡特耶与萨尔瓦里希恩';
+  if(/王魔界/.test(nm)) return '王魔界中枢';
+  if(/龙皇国|多拉贡尼亚|龙都篇/.test(nm)) return '龙皇国多拉贡尼亚';
+  if(/考特阿尔弗|歌岛/.test(nm)) return '海洋国考特阿尔弗';
+  if(/泊罗维|维尔斯普|普雷吉亚|普雷西亚|维米那列|维米纳里/.test(nm)) return '学术与魔法四国';
+  if(/东瀛|龙宫城/.test(nm)) return '东瀛与海底龙宫城';
+  if(/雾之大陆/.test(nm)) return '雾之大陆';
+  if(/沙漠|不死者|冰之领域|炎之领域|邪龙的王国|触手之森/.test(nm)) return '大陆复数生境与秘境';
+  return '异界与深渊';
+}
+function cleanAtlasBody(raw){
+  return String(raw ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/^\s*<\/?world_setting>\s*$/gim, '')
+    .split('\n')
+    .filter(l => !/^\s*\[(?:区域设定|区域|国家档案|泊罗维|AI指令)[：: ]/.test(l))
+    .filter(l => !/^\s*【(?:区域状态键名|复数生境与状态键名|复数异界与状态键名|译名与状态键名|异界属性与状态键名)】/.test(l))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+function atlasTitleParts(nm){
+  const clean = String(nm || '').replace(/^(?:区域|国家)[：:]\s*/, '').trim();
+  const m = clean.match(/^(.+?)[（(](.+)[)）]$/);
+  return m ? { title: m[1].trim(), sub: m[2].trim() } : { title: clean, sub: '' };
+}
+function renderDexAtlas(){
+  if(!__wbIndex && !__wbIndexing && !__wbNoHost) loadWbIndex();
+  const wo = Stat.get('世界', g(D,'world', {})) || {};
+  const curLoc = String(wo.地点 || '').trim();
+  const regState = Stat.get('区域状态', {}) || {};
+  const regKeys = (regState && typeof regState === 'object' && !Array.isArray(regState)) ? Object.keys(regState) : [];
+  if(!__wbIndex){
+    if(__wbNoHost){
+      const fallback = cleanAtlasBody(g(D, 'regions', ''));
+      return `<div class="sec-title">世界风土志 · 离线总览</div>`
+        + (fallback ? wbShell(escParas(fallback), 'atlas-fallback') : emptyNote('当前未连接酒馆世界书接口，导入酒馆后可实时翻阅完整地区与名所卷宗。'));
+    }
+    return `<div class="sec-title">世界风土志</div>` + wbPending('atlas-pending');
+  }
+  const entries = [];
+  const seen = new Set();
+  for(const e of (__wbIndex.all || [])){
+    const nm = String(e && e.name || '').trim();
+    if(!nm || seen.has(nm) || /[·・]索引$/.test(nm) || !ATLAS_ENTRY_RE.test(nm)) continue;
+    seen.add(nm);
+    const p = atlasTitleParts(nm);
+    entries.push({ name: nm, title: p.title, sub: p.sub, group: atlasGroupOf(nm), body: cleanAtlasBody(e.content) });
+  }
+  const isOverview = (it)=> /^区域[：:]/.test(it.name) && !/^区域[：:]歌岛/.test(it.name) || /区域总述|总述/.test(it.name);
+  entries.sort((a,b)=> (isOverview(b)?1:0) - (isOverview(a)?1:0));
+  const hitTag = (it)=>{
+    const core = it.title.split(/[·・：:]/)[0].trim();
+    if(core && curLoc && (curLoc.includes(core) || core.includes(curLoc))) return '当前所在';
+    if(core && regKeys.some(k => k === core || k.startsWith(core+'·') || core.startsWith(k))) return '已建档';
+    return '';
+  };
+  if(window.__atlasDetail){
+    const cur = entries.find(x => x.name === window.__atlasDetail);
+    if(cur){
+      const tag = hitTag(cur);
+      return `<div class="dex-detail">
+        <button type="button" class="dd-back" data-aback>${ICON.chevL}<span>返回风土志</span></button>
+        <div class="dd-hero">${cameo(cur.title.slice(0,1), '风土')}
+          <div class="dd-id"><div class="dd-no">${esc(cur.group)}${tag ? ' · '+esc(tag) : ''}</div>
+            <div class="dd-nm">${esc(cur.title)}</div></div></div>
+        ${cur.sub ? `<div class="plaque"><h4>卷题附注<span class="k-latin">Annotatio</span></h4><div class="p-desc">${esc(cur.sub)}</div></div>` : ''}
+        ${wbShell(`<div class="dd-ver on"><div class="dw-cardlabel">风土卷宗<span class="wv-tag on">实时</span><span class="wv-src">${esc(cur.name)}</span></div>${escParas(cur.body || '')}</div>`, 'atlas-wb')}
+      </div>`;
+    }
+    window.__atlasDetail = null;
+  }
+  const q = String(window.__atlasQ || '').trim();
+  const ql = q.toLowerCase();
+  const match = (it)=> !ql || (it.name + ' ' + it.group + ' ' + it.body).toLowerCase().includes(ql);
+  const FOLD = window.__dexFold || (window.__dexFold = {});
+  const grouped = new Map();
+  ATLAS_GROUPS.forEach(gName => grouped.set(gName, []));
+  entries.forEach(it => {
+    if(!grouped.has(it.group)) grouped.set(it.group, []);
+    grouped.get(it.group).push(it);
+  });
+  let shownCount = 0;
+  const blocks = [];
+  for(const [gName, list] of grouped.entries()){
+    if(!list.length) continue;
+    const hit = list.filter(match);
+    if(!hit.length && ql) continue;
+    shownCount += hit.length;
+    const fKey = 'atlas:' + gName;
+    const on = !!ql || (FOLD[fKey] !== undefined ? !!FOLD[fKey] : gName === '雷斯卡特耶与萨尔瓦里希恩');
+    blocks.push(`<div class="dex-cat">
+      <button type="button" class="dw-cat-h${on?' on':''}" data-fold="${esc(fKey)}" aria-expanded="${on}">
+        <span class="dc-caret">${ICON.chevR}</span>${esc(gName)}<span class="dc-n">${hit.length} 卷</span></button>
+      <div class="dw-cat-b${on?' on':''}"><div class="atlas-list">${hit.map(it=>{
+        const tg = hitTag(it);
+        return `<button type="button" class="atlas-item" data-atlas="${esc(it.name)}">
+          <div class="ai-main"><div class="ai-nm">${esc(it.title)}</div>${it.sub ? `<div class="ai-sub">${esc(it.sub)}</div>` : ''}</div>
+          ${tg ? `<span class="ai-tag">${esc(tg)}</span>` : ''}
+        </button>`;
+      }).join('')}</div></div>
+    </div>`);
+  }
+  const activeGroups = [...grouped.values()].filter(l=>l.length).length;
+  return `<div class="sec-title">世界风土志 · ${entries.length} 卷</div>
+    <div class="plaque"><h4>舆图实时卷宗<span class="k-latin"> Chorographia</span></h4>
+      <div class="p-desc">当前位置 · <b>${esc(curLoc || '未知之地')}</b>　｜　直接读取角色卡世界书（后续新增地区条目将自动收录）</div></div>
+    <div class="dw-searchbar"><input id="atlas-q" type="search" autocomplete="off" aria-label="检索风土志" placeholder="搜索国家 / 都市 / 名所 / 风物关键词" value="${esc(q)}"><button type="button" class="dw-tab" data-atlas-reload title="重新读取世界书">刷新</button></div>
+    <div class="dw-foldbar">
+      <span class="dfb-note">${ql ? `检索命中 ${shownCount} 卷` : `共 ${activeGroups} 大区 / ${entries.length} 卷 · 点分区展开`}</span>
+      <button type="button" class="dw-foldbtn" data-foldall="1">全部展开</button>
+      <button type="button" class="dw-foldbtn" data-foldall="0">全部收起</button></div>
+    <div class="dex-list">${blocks.length ? blocks.join('') : emptyNote('没有匹配的风土卷宗。')}</div>`;
+}
 function renderDex(){
   const cur = DEX_TABS.some(t=>t.k===window.__dexTab) ? window.__dexTab : 'monster';
   const t = DEX_TABS.find(x=>x.k===cur);
@@ -9629,11 +9796,56 @@ function renderFiles(){
 
 /* —— 贰 · 佳婿声望 —— */
 function renderFama(){
-  const f = Stat.get('阵营声望', g(D,'schemaDefaults.阵营声望', {佳婿风评:0,魔界友好度:0,教团信任度:0}));
-  const w = Stat.get('主角.通缉', g(D,'schemaDefaults.主角.通缉', {教团:'无',世俗:'无',魔物娘侧:'无'}));
-  const wo = Stat.get('世界', g(D,'world', {}));
+  const f = Stat.get('阵营声望', g(D,'schemaDefaults.阵营声望', {佳婿风评:0,魔界友好度:0,教团信任度:0})) || {};
+  const w = Stat.get('主角.通缉', g(D,'schemaDefaults.主角.通缉', {教团:'无',世俗:'无',魔物娘侧:'无'})) || {};
+  const wo = Stat.get('世界', g(D,'world', {})) || {};
   const local = Stat.get('阵营声望.地方声望', {}) || {};
-  const localKeys = Object.keys(local);
+  const localKeys = (local && typeof local === 'object' && !Array.isArray(local)) ? Object.keys(local) : [];
+  const tr = Stat.get('旅行', g(D,'travel', {})) || {};
+  const trip = (tr && typeof tr.当前行程 === 'object' && tr.当前行程) ? tr.当前行程 : {};
+  const routes = Array.isArray(tr.已知路线) ? tr.已知路线.map(x=>String(x||'').trim()).filter(Boolean) : [];
+  const regsRaw = Stat.get('区域状态', {}) || {};
+  const regs = (regsRaw && typeof regsRaw === 'object' && !Array.isArray(regsRaw)) ? regsRaw : {};
+  const facsRaw = Stat.get('势力', {}) || {};
+  const facs = (facsRaw && typeof facsRaw === 'object' && !Array.isArray(facsRaw)) ? facsRaw : {};
+  const curLoc = String(wo.地点 || '').trim();
+  const isHere = (k)=> !!(curLoc && k && (curLoc === k || curLoc.startsWith(k) || k.startsWith(curLoc.split(/[·・]/)[0]||'__')));
+  const regKeys = Object.keys(regs).sort((a,b)=> (isHere(b)?1:0) - (isHere(a)?1:0));
+  const facKeys = Object.keys(facs);
+  const row = (l,v)=> (v!==undefined && v!==null && String(v).trim()!=='') ? `<span class="bond-line"><b>${l}</b>${esc(String(v))}</span>` : '';
+  const safeMeter = (lbl, rawV, colors)=>{
+    const n = (rawV === null || rawV === undefined || rawV === '') ? NaN : Number(rawV);
+    if(!Number.isFinite(n)) return `<div class="p-desc">${row(lbl, '未记录')}</div>`;
+    return meter(lbl, Math.max(0, Math.min(100, Math.round(n))), 100, colors);
+  };
+  const inTransit = String(trip.状态 || '空闲').trim() === '在途';
+  const travelHtml = (inTransit || routes.length) ? `
+    <div class="plaque"><h4>行旅与路网<span class="k-latin">Itinerarium</span><span class="init-badge">${inTransit ? '在途' : '驻留'}</span></h4>
+      <div class="p-desc">${inTransit
+        ? `${row('行程', `${trip.起点||'未知'} → ${trip.终点||'未知'}`)}${row('路线', trip.路线 && trip.路线!=='无' ? trip.路线 : '')}${row('交通', trip.交通方式 && trip.交通方式!=='无' ? trip.交通方式 : '')}${row('出发', trip.出发时间 && trip.出发时间!=='无' ? trip.出发时间 : '')}${row('预计耗时', trip.预计耗时 && trip.预计耗时!=='无' ? trip.预计耗时 : '')}`
+        : '当前驻留休整中。'}</div>
+      ${routes.length ? `<div class="p-desc" style="margin-top:6px"><b>已探明路线</b></div>${chips(routes)}` : ''}
+    </div>` : '';
+  const regHtml = regKeys.length ? regKeys.map(k=>{
+    const r = (regs[k] && typeof regs[k] === 'object') ? regs[k] : {};
+    const here = isHere(k);
+    const meta = [`商路·${r.商路||'正常'}`, `魔力·${r.魔力环境||'普通'}`].join(' ｜ ');
+    return `<div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(meta)}</span>${here ? '<span class="init-badge">当前所在</span>' : ''}</h4>
+      ${safeMeter('教团控制', r.教团控制, ['#43617A','#2F4A5E'])}
+      ${safeMeter('魔界影响', r.魔界影响, ['#96372E','#B04A3E'])}
+      ${safeMeter('治安', r.治安, ['#A98A46','#C9AE6D'])}
+      <div class="p-desc">${row('当前局势', r.当前局势||'平稳')}${(r.最后更新时间 && r.最后更新时间!=='未记录') ? row('更新', r.最后更新时间) : ''}</div></div>`;
+  }).join('') : emptyNote('尚无区域局势记录（踏足并触发地区结算后自动建档）。');
+  const facHtml = facKeys.length ? facKeys.map(k=>{
+    const fc = (facs[k] && typeof facs[k] === 'object') ? facs[k] : {};
+    const rank = (fc.等级 && fc.等级 !== '未定') ? fc.等级 : '势力';
+    const att = fc.对玩家态度 || '中立';
+    return `<div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(rank)}</span><span class="init-badge">态度 · ${esc(att)}</span></h4>
+      ${safeMeter('军事', fc.军事, ['#96372E','#B04A3E'])}
+      ${safeMeter('经济', fc.经济, ['#A98A46','#C9AE6D'])}
+      ${safeMeter('民心信仰', fc.民心信仰, ['#43617A','#2F4A5E'])}
+      <div class="p-desc">${row('综合局势', fc.综合局势)}${row('当前目标', fc.当前目标)}${(fc.事件进度 && fc.事件进度!=='无') ? row('事件进度', fc.事件进度) : ''}${(fc.最后更新时间 && fc.最后更新时间!=='未记录') ? row('更新', fc.最后更新时间) : ''}</div></div>`;
+  }).join('') : emptyNote('尚无势力动向记录（接触或卷入势力事件后自动建档）。');
   return `
   <div class="sec-title sv-cinnabar">佳婿风评 · 魔物娘侧的口耳相传</div>
   ${meter('佳婿风评', f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
@@ -9650,8 +9862,11 @@ function renderFama(){
     <div class="p-desc">${esc(wo.时间||'尚未记时')} · ${esc(wo.季节||'—')} · ${esc(wo.时段||'—')}<br>
     ${esc(wo.地点||'未知之地')} · 天气${esc(wo.天气||'—')} · 月相${esc(wo.月相||'—')} · 魔力浓度 ${esc(wo.魔力浓度||'普通')}<br>
     雷斯卡特耶 · ${esc(wo.雷斯卡特耶沦陷||'未沦陷')}${wo.世界动态?'<br>'+esc(wo.世界动态):''}</div></div>
-  ${emptyNote('尚无区域局势记录。')}
-  ${emptyNote('尚无势力动向记录。')}`;
+  ${travelHtml}
+  <div class="sec-title">区域局势${regKeys.length ? ` · ${regKeys.length} 地` : ''}</div>
+  ${regHtml}
+  <div class="sec-title">势力动向${facKeys.length ? ` · ${facKeys.length} 方` : ''}</div>
+  ${facHtml}`;
 }
 
 /* —— 叁 · 加护与技能 —— */
@@ -10069,8 +10284,8 @@ window.MODIAN_RITUAL = {
   },
   {
    "id": "bastet",
-   "n": "猫之女神巴丝提",
-   "d": "猫之国的创造者。既有部分人类信徒，也受猫系魔物爱戴，天界位置不明。"
+   "n": "猫之女神巴丝提特",
+   "d": "猫之王国的创造者，半魔半神并长居国中（被猫族敬称「猫老大」）。受猫系魔物与少数爱猫民族崇拜，被主神教视为邪教。"
   },
   {
    "id": "eros",
@@ -10133,6 +10348,11 @@ window.MODIAN_RITUAL = {
    "id": "demon_realm",
    "n": "魔界",
    "d": "被高浓度魔物魔力浸染的土地，长期逗留者会逐渐魔物化/夜魔化"
+  },
+  {
+   "id": "royal_makai",
+   "n": "王魔界 · 魅魔的市街",
+   "d": "魔王城脚下的诸魔界中枢与不夜商业欢场，人魔混居，美术馆与竞卖会云集"
   },
   {
    "id": "desert",
@@ -10202,12 +10422,17 @@ window.MODIAN_RITUAL = {
   {
    "id": "wonderland",
    "n": "不可思议之国",
-   "d": "逻辑颠倒的魔法异位面，红心女王以永恒游戏支配，入口随机出现在森林古井镜中"
+   "d": "玩具盒翻倒般的错位魔术异界，魔王三女红心女王支配，遍地变身茶点与疯帽子茶会"
   },
   {
    "id": "lescatie",
    "n": "雷斯卡特耶",
-   "d": "原主神教强国魔界化的典范，魔界骑士文化中心"
+   "d": "原主神教强国魔界化的典范，魔界骑士文化与堤露陨铁贸易中心"
+  },
+  {
+   "id": "salvarision",
+   "n": "萨尔瓦里希恩",
+   "d": "雷斯卡特耶北境重镇与冰华骑士团驻地，城下商业街繁盛（随时间线呈现教国要塞或魔界骑士驻城）"
   },
   {
    "id": "polove",
@@ -10221,13 +10446,13 @@ window.MODIAN_RITUAL = {
   },
   {
    "id": "pressia",
-   "n": "普雷西亚",
-   "d": "魔物安居的魔法统治国，图书馆萨巴斯代表露喵·露喵的出生地，魔法文教之邦"
+   "n": "普雷吉亚",
+   "d": "魔物安居的魔导国家（旧译普雷西亚），图书馆萨巴斯代表露喵·露喵的出生地，书肆与魔导文教之邦"
   },
   {
    "id": "viminarie",
-   "n": "维米纳里",
-   "d": "曾遭灭国预言、被整体转移到异界的神权国，访问需特殊途径"
+   "n": "维米那列教国",
+   "d": "曾遭大地崩坏预言、由魔道萨巴斯举国传送至异界避难的神权教国（旧译维米纳里），造访须特殊途径"
   },
   {
    "id": "eastern",
@@ -10237,7 +10462,7 @@ window.MODIAN_RITUAL = {
   {
    "id": "dragon_palace",
    "n": "龙宫城",
-   "d": "东瀛近海由乙姬统治的海底娱乐都市群"
+   "d": "东瀛近海多座由乙姬统治的海底结界极乐都市（结界内无需水下呼吸，四季佳肴齐备）"
   },
   {
    "id": "cote_alf",
@@ -10246,8 +10471,8 @@ window.MODIAN_RITUAL = {
   },
   {
    "id": "cat_kingdom",
-   "n": "猫王国",
-   "d": "猫女神巴丝提创造、凯西统治的圣地，入口遍布世界各地（需居民引导）"
+   "n": "猫之王国",
+   "d": "猫神巴丝提特创造并长居的立体迷宫异界（旧称猫王国），凡有猫处皆潜藏入口，优待爱猫丈夫"
   },
   {
    "id": "dragon_kingdom",
