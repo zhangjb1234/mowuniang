@@ -3793,38 +3793,18 @@ function bodyRegion(){
   </div>
   ${(window.MGE_WORLD_MAP && R.rmapOpen) ? (function(){
     const WM = window.MGE_WORLD_MAP, ly = R.rmapLayer || 'surface';
-    const vw = WM.VW || 3932.2, vh = WM.VH || 1501.4;
     const fk = (ly === 'surface' && R.rmapFocus) ? R.rmapFocus : 'all';
-    const fp = (WM.MAPPA_FOCUS_PRESETS && WM.MAPPA_FOCUS_PRESETS[fk]) || { z:1, cx:vw/2, cy:vh/2 };
-    const z = fp.z || 1;
-    const tx = z > 1.02 ? Math.max(-46, Math.min(46, ((vw/2 - fp.cx)/vw)*100)) : 0;
-    const ty = z > 1.02 ? Math.max(-46, Math.min(46, ((vh/2 - fp.cy)/vh)*100)) : 0;
-    const tf = `scale(${z.toFixed(3)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`;
-    const ps = Math.pow(Math.max(1, z), -0.56).toFixed(3);
-    const fallenStr = R.tOff != null && R.tOff < 0 ? '未沦陷' : '已沦陷';
-    const nodes = WM.REGIONS.filter(x => x.layer === ly);
-    const pins = nodes.map(n => {
-      const canPick = !!n.ritualId && !n.restricted;
-      const isSel = canPick && R.region === n.ritualId && (!n.ritualSub || R.regionSub === n.ritualSub);
-      const catKey = ((n.id==='lescatie'||n.id==='salvarision') && R.tOff!=null && R.tOff<0) ? 'order' : (n.cat||'wild');
-      const col = (WM.MAPPA_CATS[catKey] || WM.MAPPA_CATS.wild).fill;
-      const upCls = WM.MAPPA_UPPER_IDS.has(n.id) ? ' up' : '';
-      const isCompact = ly === 'surface' && z < 1.55 && !isSel && !(WM.MAPPA_MAJOR_IDS && WM.MAPPA_MAJOR_IDS.has(n.id));
-      const lp = (n.x / vw * 100).toFixed(3), tp = (n.y / vh * 100).toFixed(3);
-      return `<button type="button" class="mdx-mpin${upCls}${isCompact?' is-compact':''}${isSel?' is-sel':''}${canPick?'':' is-dim'}" data-rmap-pick="${esc(n.id)}" ${canPick?'':'disabled title="深渊与天界不作开局地点"'} style="left:${lp}%;top:${tp}%;--pin-c:${col};--mpin-s:${ps}"><span class="mdx-mpin-bb"><span class="mdx-mpin-dot">${canPick?(isSel?'●':'★'):'禁'}</span><span class="mdx-mpin-tag">${esc(n.mapLabel||n.name)}</span></span></button>`;
-    }).join('');
+    const isPreFall = !!(R.tOff != null && R.tOff < 0);
     const stageCls = 'rit-map-stage mdx-map-wrap' + (ly==='under'?' is-under':(ly==='astral'?' is-astral':''));
+    const presets = Object.entries(WM.MAPPA_FOCUS_PRESETS || {}).filter(([,v]) => v.bar);
     return `<div class="rit-map-box">
       <div class="rchip-row" style="margin:0;gap:5px">
         ${[['surface','现世七洲·170'],['under','地下迷宫·52'],['astral','异界神域·7']].map(([k,lb])=>`<button type="button" class="rchip${ly===k?' on':''}" data-rmap-layer="${k}">${lb}</button>`).join('')}
         <span class="rchip-hint" style="margin-left:auto">点选国境或地标即择定大区，下方详情卡可继续挑落脚处</span>
       </div>
-      ${ly === 'surface' && WM.MAPPA_FOCUS_PRESETS ? `<div class="rchip-row" style="margin:6px 0 0;gap:4px">${Object.entries(WM.MAPPA_FOCUS_PRESETS).map(([k,v])=>`<button type="button" class="mdx-mumb${fk===k?' on':''}" data-rmap-focus="${k}">${esc(v.label)}</button>`).join('')}</div>` : ''}
+      ${ly === 'surface' && presets.length ? `<div class="rchip-row" style="margin:6px 0 0;gap:4px">${presets.map(([k,v])=>`<button type="button" class="mdx-mumb${fk===k?' on':''}" data-rmap-focus="${k}">${esc(v.label)}</button>`).join('')}</div>` : ''}
       <div class="${stageCls}">
-        <div class="mdx-map-world${z>=1.55?' is-zoomed':''}" style="transform:${tf}">
-          <svg class="mdx-map-svg" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none" aria-hidden="true">${WM.renderSvgBg(ly, null, {vmode:'political', fallen:fallenStr, forRitual:true})}${WM.renderSvgRoutes(ly, '', true)}</svg>
-          <div class="mdx-map-pins">${pins}</div>
-        </div>
+        <div class="mdx-map-world">${WM.renderRitualVectorSvg(ly, fk, R.region, R.regionSub || '', isPreFall)}</div>
       </div>
     </div>`;
   })() : ''}
@@ -4484,7 +4464,8 @@ function renderRitual(keepScroll){
     renderRitual(true);
   });
   rit.querySelectorAll('[data-rmap-pick]').forEach(b=>b.addEventListener('click', ()=>{
-    const WM = window.MGE_WORLD_MAP, nd = WM && WM.byId.get(b.dataset.rmapPick);
+    if(b.getAttribute('data-disabled')==='1') return;
+    const WM = window.MGE_WORLD_MAP, nd = WM && WM.byId.get(b.getAttribute('data-rmap-pick'));
     if(!nd || !nd.ritualId || nd.restricted) return;
     R.region = nd.ritualId; R.regionSub = nd.ritualSub || null; freshSel = 'region:'+nd.ritualId;
     const rCard = regionOf(nd.ritualId);
