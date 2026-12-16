@@ -4147,7 +4147,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1216h';   // [修改 61] 布巴斯提猫人[NO.047]编号修正与区域迷宫NPC位阶688标准同步454世界书
+const UI_VER = '1216i';   // [修改 62] 三界山海舆图正式升级艾尔登法环交界地古羊皮铜版画风与赐福星芒矢量配色
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -5778,7 +5778,7 @@ function renderMandata(){
 }
 
 /* ══════════════════════════════════════════════════════════
-   [修改 61] 七洲四洋三层高精矢量山海舆图 · 布巴斯提猫人编号修正与688位阶名同步定本（Mappa Mundi v26 · UI v1216h）
+   [修改 62] 七洲四洋三层高精矢量山海舆图 · 艾尔登法环交界地古羊皮铜版画风定本（Mappa Mundi v26 · UI v1216i）
    241 具名节点（170 现世海陆政权 + 64 地下城遗迹/天然溶洞大空洞/无光深渊 + 7 异次元神域）
    · 237 / 237 全图鉴魔物娘（NO.001~NO.237）100% 栖息地覆盖、跨七洲天然溶洞/深渊蛛窟/太岁洞天生态网、种族直选、中英别名搜索与地表入口金色信标高亮
    · 原生 SVG <g id="mappa-vp" transform="translate(...) scale(...)"> 4K 无损矢量深缩（零位图糊化、零黑框遮挡、60fps 原地刷新）
@@ -5789,9 +5789,9 @@ const MAPPA_STORAGE_BG = 'mge_custom_worldmap_v1';
 const MAPPA_VW = 3932.2;
 const MAPPA_VH = 1501.4;
 const MAPPA_TERRAIN_MIRRORS = [
-  'https://cdn.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26',
-  'https://fastly.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26',
-  'https://testingcf.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26'
+  'https://cdn.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er',
+  'https://fastly.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er',
+  'https://testingcf.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er'
 ];
 let __mappaTerrainUrl = (typeof location !== 'undefined' && location.protocol === 'file:')
   ? (String(location.pathname || '').includes('/dist/') ? '../../素材候选/mappa-terrain-v26.webp' : '../素材候选/mappa-terrain-v26.webp')
@@ -6151,9 +6151,9 @@ const MGE_WORLD_MAP = (function(){
       <ellipse cx="0" cy="-5.8" rx="2.4" ry="1.15" fill="#ff551a" stroke="#ffd166" stroke-width="0.5"/>
     </g>
     <g id="mm-sym-oasis">
-      <ellipse cx="0.4" cy="1.8" rx="4.2" ry="1.9" fill="#2b9eb3" stroke="#4f9e46" stroke-width="0.85"/>
-      <path d="M -1.5,1.8 Q -2.2,-1.0 -1.2,-3.2" fill="none" stroke="#6e4927" stroke-width="0.9"/>
-      <path d="M -1.2,-3.2 Q -4.2,-3.8 -4.6,-1.6 M -1.2,-3.2 Q 1.5,-4.0 2.2,-1.8 M -1.2,-3.2 Q -2.5,-5.2 -0.3,-5.0" fill="none" stroke="#2e8f3c" stroke-width="1.0" stroke-linecap="round"/>
+      <ellipse cx="0.4" cy="1.8" rx="4.2" ry="1.9" fill="#4a756d" stroke="#5e6e3e" stroke-width="0.85"/>
+      <path d="M -1.5,1.8 Q -2.2,-1.0 -1.2,-3.2" fill="none" stroke="#54381e" stroke-width="0.9"/>
+      <path d="M -1.2,-3.2 Q -4.2,-3.8 -4.6,-1.6 M -1.2,-3.2 Q 1.5,-4.0 2.2,-1.8 M -1.2,-3.2 Q -2.5,-5.2 -0.3,-5.0" fill="none" stroke="#5e6e3e" stroke-width="1.0" stroke-linecap="round"/>
     </g>
   </defs>`;
 
@@ -6222,7 +6222,7 @@ const MGE_WORLD_MAP = (function(){
     const ty = z > 1.01 ? (MAPPA_VH / 2 - fp.cy * z) : 0;
     const inv = (1 / Math.pow(Math.max(1, z), 0.38)).toFixed(3);
     const nodes = REGIONS.filter(x => x.layer === layer);
-    const oceanBg = layer === 'under' ? '#0e131d' : (layer === 'astral' ? '#150f24' : '#26445e');
+    const oceanBg = layer === 'under' ? '#0e131d' : (layer === 'astral' ? '#150f24' : '#443f35');
 
     let layerContent = '';
     if(layer === 'surface'){
@@ -6239,11 +6239,14 @@ const MGE_WORLD_MAP = (function(){
         const canPick = !!n.ritualId && !n.restricted;
         const isSel = canPick && n.ritualId === selRitId && (!n.ritualSub || n.ritualSub === selRitSub);
         const cx = n.cap_x != null ? n.cap_x : n.x, cy = n.cap_y != null ? n.cap_y : n.y;
-        const rad = isSel ? 6.8 : (n.tierClass === 'empire' ? 4.6 : (n.tierClass === 'racial_kingdom' ? 3.8 : 2.5));
-        const fill = isSel ? '#ef4444' : (n.tierClass === 'empire' ? '#fbbf24' : (n.tierClass === 'racial_kingdom' ? '#38bdf8' : '#fff9e6'));
+        const rad = isSel ? 6.2 : (n.tierClass === 'empire' ? 4.4 : (n.tierClass === 'racial_kingdom' ? 3.7 : 2.4));
+        const fill = isSel ? '#fef08a' : (n.tierClass === 'empire' ? '#f5c451' : (n.tierClass === 'racial_kingdom' ? '#bae6fd' : '#f3dfa8'));
+        const isGrace = isSel || n.tierClass === 'empire';
         return `<g class="mm-pin${isSel?' is-sel':''}${canPick?'':' is-dim'}" data-rmap-pick="${n.id}" ${canPick?'':'data-disabled="1"'}>
-          ${n.id === 'ryugujo' ? `<circle cx="${cx}" cy="${cy}" r="20" fill="rgba(125,211,252,.22)" stroke="#e0f2fe" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
-          <circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" stroke="${isSel?'#fef08a':'#2b1208'}" stroke-width="${isSel?'2.2':'1.25'}"/>
+          ${n.id === 'ryugujo' ? `<circle cx="${cx}" cy="${cy}" r="20" fill="rgba(186,206,218,.18)" stroke="#dfd2b2" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
+          <circle cx="${cx}" cy="${cy}" r="${(rad + 3.4).toFixed(1)}" fill="${isSel?'rgba(250,204,21,.34)':'rgba(242,196,88,.22)'}" pointer-events="none"/>
+          ${isGrace ? `<line x1="${(cx - rad - 4.2).toFixed(1)}" y1="${cy}" x2="${(cx + rad + 4.2).toFixed(1)}" y2="${cy}" stroke="#fde68a" stroke-width="1.05" opacity=".88" pointer-events="none"/><line x1="${cx}" y1="${(cy - rad - 5.4).toFixed(1)}" x2="${cx}" y2="${(cy + rad + 3.6).toFixed(1)}" stroke="#fde68a" stroke-width="1.05" opacity=".92" pointer-events="none"/>` : ''}
+          <circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" stroke="${isSel?'#991b1b':'#24170b'}" stroke-width="${isSel?'2.1':'1.25'}"/>
         </g>`;
       }).join('');
 
@@ -6301,7 +6304,7 @@ const MGE_WORLD_MAP = (function(){
       ${STATIC_DEFS_SVG}
       <g transform="translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) scale(${z.toFixed(3)})">
         <g id="mappa-bg-grp">
-          <rect x="-6000" y="-4000" width="16000" height="10000" fill="#26445e"/>
+          <rect x="-6000" y="-4000" width="16000" height="10000" fill="#443f35"/>
           <image id="mappa-terrain-img" class="mm-terrain-img" href="${esc(__mappaTerrainUrl)}" x="0" y="0" width="${MAPPA_VW}" height="${MAPPA_VH}" preserveAspectRatio="none" pointer-events="none"/>
         </g>
         ${layerContent}
@@ -6572,8 +6575,9 @@ function mappaBuildActivePinsSvg(ctx, isPostFall){
       const qlist = ctx.questsByReg.get(p.id) || [];
       const hasHold = ctx.holdRegId === p.id;
       const hasSub = !!MAPPA_SUBS[p.id];
-      const rad = isSel ? 5.8 : (p.tierClass === 'empire' ? 4.6 : (p.tierClass === 'racial_kingdom' ? 3.8 : 2.5));
-      const fill = isSel ? '#ef4444' : (p.tierClass === 'empire' ? '#fbbf24' : (p.tierClass === 'racial_kingdom' ? '#38bdf8' : '#fff9e6'));
+      const rad = isSel ? 5.6 : (p.tierClass === 'empire' ? 4.4 : (p.tierClass === 'racial_kingdom' ? 3.7 : 2.4));
+      const fill = isSel ? '#fef08a' : (p.tierClass === 'empire' ? '#f5c451' : (p.tierClass === 'racial_kingdom' ? '#bae6fd' : '#f3dfa8'));
+      const isGrace = isSel || p.tierClass === 'empire';
 
       /* 实时 MVU 矢量微型角标（驻留羁绊♥ / 委托! / 据点⌂） */
       const livePills = [];
@@ -6592,8 +6596,10 @@ function mappaBuildActivePinsSvg(ctx, isPostFall){
 
       return `<g class="mm-pin${isSel?' is-sel':''}${isHere?' is-here':''}${hit?'':' is-dim'}" data-mpin="${esc(p.id)}" data-has-sub="${hasSub?'1':''}">
         ${isHere ? `<circle class="mm-here-ring" cx="${cx}" cy="${cy}" r="12.5"/><circle cx="${cx}" cy="${cy}" r="8.2" fill="rgba(225,29,72,.22)" stroke="#fb7185" stroke-width="1.2"/>` : ''}
-        ${hasSub ? `<circle cx="${cx}" cy="${cy}" r="${(rad + 2.4).toFixed(1)}" fill="none" stroke="#fde047" stroke-width="1.1" stroke-dasharray="2.2 1.8"/>` : ''}
-        <circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" stroke="${isSel?'#fef08a':'#2b1208'}" stroke-width="${isSel?'2.0':'1.25'}"/>
+        ${hasSub ? `<circle cx="${cx}" cy="${cy}" r="${(rad + 2.6).toFixed(1)}" fill="none" stroke="#fde047" stroke-width="1.1" stroke-dasharray="2.2 1.8"/>` : ''}
+        <circle cx="${cx}" cy="${cy}" r="${(rad + 3.4).toFixed(1)}" fill="${isSel?'rgba(250,204,21,.34)':'rgba(242,196,88,.22)'}" pointer-events="none"/>
+        ${isGrace ? `<line x1="${(cx - rad - 4.2).toFixed(1)}" y1="${cy}" x2="${(cx + rad + 4.2).toFixed(1)}" y2="${cy}" stroke="#fde68a" stroke-width="1.05" opacity=".88" pointer-events="none"/><line x1="${cx}" y1="${(cy - rad - 5.4).toFixed(1)}" x2="${cx}" y2="${(cy + rad + 3.6).toFixed(1)}" stroke="#fde68a" stroke-width="1.05" opacity=".92" pointer-events="none"/>` : ''}
+        <circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" stroke="${isSel?'#991b1b':'#24170b'}" stroke-width="${isSel?'2.0':'1.25'}"/>
         ${livePills.join('')}
       </g>`;
     }).join('');
@@ -6980,9 +6986,9 @@ function mappaBuildLegendItemsHtml(){
     ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('');
   }
   return [
-    ['#f5faff','雪山&冰原'],['#4a7258','极北永冻苔原'],['#386842','常夜黑森林'],
-    ['#ecc67e','风纹大漠'],['#be7046','赤岩峡谷'],['#247434','赤道雨林'],['#0e182e','深渊无光海沟']
-  ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('') + '<span>🐇 随机兔子洞</span>';
+    ['#ded7c7','雪峰&冻原'],['#9c8b5e','暗金平原'],['#656846','古树林海'],
+    ['#b4996c','风纹砂海'],['#864637','魔界猩红土'],['#443834','焦黑火山'],['#586468','常夜幽雾林'],['#1e1c18','无光深渊沟']
+  ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('') + '<span>✦ 赐福都城 ｜ 🐇 随机兔子洞</span>';
 }
 
 function mappaBuildQuickStripHtml(isPostFall){
@@ -7085,20 +7091,20 @@ function renderMappa(){
     const nmap = new Map(subObj.nodes.map(n => [n.id, n]));
     const lines = (subObj.routes || []).map(([aId, bId]) => {
       const a = nmap.get(aId), b = nmap.get(bId);
-      return (a && b) ? `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--mm-rland)" stroke-width="3.0" stroke-dasharray="8 6"/>` : '';
+      return (a && b) ? `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--mm-sub-route)" stroke-width="3.0" stroke-dasharray="8 6"/>` : '';
     }).join('');
     svgInner = `<g id="mappa-vp" transform="translate(${S.tx.toFixed(1)}, ${S.ty.toFixed(1)}) scale(${S.z.toFixed(3)})">
       <rect x="-3000" y="-2000" width="8000" height="5500" fill="var(--mm-land)"/>
       <rect x="110" y="88" width="1580" height="884" rx="28" fill="var(--mm-land)" stroke="var(--mm-coast)" stroke-width="3"/>
       <rect x="132" y="110" width="1536" height="840" rx="20" fill="none" stroke="var(--mm-coast)" stroke-dasharray="6 6" stroke-width="1.3" opacity=".55"/>
       <circle cx="900" cy="530" r="350" fill="var(--mm-mist-f)" stroke="var(--mm-mist-s)" stroke-dasharray="8 6" stroke-width="1.8" opacity=".68"/>
-      <text x="900" y="156" text-anchor="middle" fill="var(--mm-lbl-fill)" font-size="24" font-weight="700" letter-spacing="4">${esc(subObj.title)}</text>
+      <text x="900" y="156" text-anchor="middle" fill="var(--mm-sub-ink)" font-size="24" font-weight="700" letter-spacing="4">${esc(subObj.title)}</text>
       <g id="mappa-routes">${lines}</g>
       <g id="mappa-active-pins">${mappaBuildActivePinsSvg(ctx, isPostFall)}</g>
     </g>`;
   } else {
     const isSurf = S.layer === 'surface';
-    const oceanBg = S.layer === 'under' ? '#0e131d' : (S.layer === 'astral' ? '#150f24' : '#26445e');
+    const oceanBg = S.layer === 'under' ? '#0e131d' : (S.layer === 'astral' ? '#150f24' : '#443f35');
     const bgHref = customBg || WM.TERRAIN_URL;
     const polysSvg = Object.entries(WM.REALM_PATHS).map(([rid, d]) => {
       const p = WM.byId.get(rid);
@@ -7121,13 +7127,13 @@ function renderMappa(){
 
     const ryu = WM.byId.get('ryugujo');
     const ryuSvg = ryu
-      ? `<g id="mappa-ryugujo" data-mpoly="ryugujo" style="cursor:pointer;display:${isSurf?'block':'none'}"><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="22" fill="rgba(125,211,252,.24)" stroke="#e0f2fe" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="11" fill="rgba(165,180,252,.36)" stroke="#fff" stroke-width="1.1"/></g>`
+      ? `<g id="mappa-ryugujo" data-mpoly="ryugujo" style="cursor:pointer;display:${isSurf?'block':'none'}"><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="22" fill="rgba(186,206,218,.18)" stroke="#dfd2b2" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="11" fill="rgba(222,206,168,.28)" stroke="#f5ebd2" stroke-width="1.1"/></g>`
       : '';
 
     svgInner = `${WM.STATIC_DEFS_SVG}
     <g id="mappa-vp" transform="translate(${S.tx.toFixed(1)}, ${S.ty.toFixed(1)}) scale(${S.z.toFixed(3)})">
       <g id="mappa-bg-grp">
-        <rect id="mappa-ocean-bg" x="-8000" y="-5000" width="22000" height="13000" fill="#26445e"/>
+        <rect id="mappa-ocean-bg" x="-8000" y="-5000" width="22000" height="13000" fill="#443f35"/>
         <image id="mappa-terrain-img" class="mm-terrain-img" ${customBg?'data-custom="1"':''} href="${esc(bgHref)}" x="0" y="0" width="${MAPPA_VW}" height="${MAPPA_VH}" preserveAspectRatio="none" pointer-events="none"/>
       </g>
       <g id="mappa-rivers" style="display:${isSurf?'block':'none'}">${WM.STATIC_RIVERS_SVG}</g>
@@ -7181,7 +7187,7 @@ function renderMappa(){
     ${!subObj ? `<div class="mdx-map-fbar">
       <div class="mdx-mf-row" id="mappa-surf-row" style="display:${S.layer==='surface'?'flex':'none'}">
         <span class="mdx-mf-lbl">地表视图叠层：</span>
-        <button type="button" class="mdx-mbtn${S.vmode==='terrain'?' on':''}" data-mvmode="terrain">高精度自然地形</button>
+        <button type="button" class="mdx-mbtn${S.vmode==='terrain'?' on':''}" data-mvmode="terrain">交界地古卷地形</button>
         <button type="button" class="mdx-mbtn${S.vmode==='political'?' on':''}" data-mvmode="political">列国政权水彩</button>
         <button type="button" class="mdx-mbtn${S.vmode==='policy_tint'?' on':''}" data-mvmode="policy_tint">双轨政策水彩</button>
         <button type="button" class="mdx-mbtn${S.vmode==='faith_tint'?' on':''}" data-mvmode="faith_tint">十大信仰水彩</button>
@@ -9106,12 +9112,13 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 .mdx-map-jump:hover{border-color:var(--cinnabar);transform:translateY(-1px);box-shadow:0 3px 8px rgba(150,55,46,.18)}
 
 .mdx-map-wrap{
-  --mm-sea:#26445e;--mm-land:#efe5cd;--mm-coast:#5c4526;
+  --mm-sea:#443f35;--mm-land:#efe5cd;--mm-coast:#5c4526;
   --mm-mist-f:rgba(145,108,175,.18);--mm-mist-s:rgba(109,71,145,.48);
-  --mm-rland:rgba(92,62,26,.68);--mm-rsea:rgba(196,232,255,.72);--mm-portal:#c084fc;
-  --mm-wm:rgba(242,248,252,.78);--mm-wm-stroke:rgba(20,44,64,.62);
-  --mm-lbl-fill:#231407;--mm-lbl-halo:rgba(255,250,236,.94);
-  --mm-emp-fill:#5c1111;--mm-rac-fill:#172554;--mm-subcap-fill:#4c1d95;
+  --mm-rland:rgba(232,196,114,.86);--mm-rsea:rgba(212,192,148,.76);--mm-portal:#d8b4fe;
+  --mm-wm:rgba(226,204,154,.86);--mm-wm-stroke:rgba(20,15,10,.9);
+  --mm-lbl-fill:#f0e4c8;--mm-lbl-halo:rgba(18,13,8,.95);
+  --mm-emp-fill:#fcd980;--mm-rac-fill:#cde2f8;--mm-subcap-fill:#ebd9ff;
+  --mm-sub-ink:#231407;--mm-sub-route:rgba(128,88,34,.75);
   --mm-panel:rgba(251,247,236,.9);--mm-panel-alt:rgba(240,231,211,.78);
   --mm-pol-m-bg:rgba(190,24,93,.075);--mm-pol-m-bd:rgba(190,24,93,.34);
   --mm-pol-h-bg:rgba(29,78,216,.075);--mm-pol-h-bd:rgba(29,78,216,.34);
@@ -9199,7 +9206,7 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 
 .mdx-map-stage{
   position:relative;width:100%;height:clamp(320px,45vh,500px);
-  overflow:hidden;background:#26445e;
+  overflow:hidden;background:#443f35;
   user-select:none;touch-action:none;cursor:grab
 }
 @media (min-width:1020px){
@@ -9226,23 +9233,23 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 .mdx-map-stage.is-under #mappa-bg-grp{filter:brightness(.32) contrast(1.22) saturate(.48) hue-rotate(15deg)}
 .mdx-map-stage.is-astral #mappa-bg-grp{filter:brightness(.36) contrast(1.12) saturate(.65) hue-rotate(235deg)}
 
-/* SVG 矢量水系、国界、地名、迷宫与异界星图样式（全程矢量光晕渲染，零矩形黑框） */
-.mm-riv-1{fill:none;stroke:#2c6d94;stroke-width:calc(.95px * var(--mm-inv,1));stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.mm-riv-2{fill:none;stroke:#25648a;stroke-width:calc(1.5px * var(--mm-inv,1));stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.mm-riv-3{fill:none;stroke:#1d5678;stroke-width:calc(2.2px * var(--mm-inv,1));stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* SVG 矢量水系、国界、地名、迷宫与异界星图样式（交界地古羊皮铜版墨线与暗金赐福配色） */
+.mm-riv-1{fill:none;stroke:#3d423b;stroke-width:calc(.95px * var(--mm-inv,1));stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.mm-riv-2{fill:none;stroke:#323731;stroke-width:calc(1.5px * var(--mm-inv,1));stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.mm-riv-3{fill:none;stroke:#262a25;stroke-width:calc(2.2px * var(--mm-inv,1));stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 
 .mm-poly{
   fill:transparent;fill-opacity:0;
-  stroke:rgba(82,28,16,.58);stroke-width:calc(1.0px * var(--mm-inv,1));stroke-dasharray:3.6 2.2;
+  stroke:rgba(38,28,17,.64);stroke-width:calc(1.0px * var(--mm-inv,1));stroke-dasharray:3.6 2.2;
   stroke-linejoin:round;cursor:pointer;transition:fill-opacity .14s,stroke .14s
 }
-.mm-poly.tier-empire{stroke:rgba(128,20,20,.8);stroke-width:calc(1.48px * var(--mm-inv,1));stroke-dasharray:5.2 2.4}
-.mm-poly:hover{fill:#fff3c4!important;fill-opacity:.22!important;stroke:#b91c1c;stroke-width:calc(1.85px * var(--mm-inv,1))}
+.mm-poly.tier-empire{stroke:rgba(216,180,100,.82);stroke-width:calc(1.48px * var(--mm-inv,1));stroke-dasharray:5.2 2.4}
+.mm-poly:hover{fill:#fde68a!important;fill-opacity:.19!important;stroke:#f59e0b;stroke-width:calc(1.85px * var(--mm-inv,1))}
 .mm-poly.is-sel{
-  stroke:#ffd966!important;stroke-width:calc(2.6px * var(--mm-inv,1))!important;
+  stroke:#fcd34d!important;stroke-width:calc(2.6px * var(--mm-inv,1))!important;
   stroke-dasharray:none!important
 }
-.mm-poly.is-dim{fill:#0f172a!important;fill-opacity:.56!important}
+.mm-poly.is-dim{fill:#0e0c0a!important;fill-opacity:.6!important}
 
 .mm-sea-lbl{
   font-size:calc(11.2px * var(--mm-inv,1));font-family:var(--font-serif);font-style:italic;letter-spacing:.18em;
@@ -9257,7 +9264,7 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 }
 .mm-lbl.empire-lbl{font-size:calc(12.8px * var(--mm-inv,1));letter-spacing:.05em;fill:var(--mm-emp-fill);stroke-width:calc(3.3px * var(--mm-inv,1))}
 .mm-lbl.racial-lbl{font-size:calc(10.4px * var(--mm-inv,1));fill:var(--mm-rac-fill);stroke-width:calc(2.9px * var(--mm-inv,1))}
-.mm-lbl.is-sel{fill:#991b1b!important;stroke:#fef9c3!important;stroke-width:calc(3.5px * var(--mm-inv,1))!important}
+.mm-lbl.is-sel{fill:#fef08a!important;stroke:#7f1d1d!important;stroke-width:calc(3.5px * var(--mm-inv,1))!important}
 .mm-subcap-lbl{
   font-size:calc(7.9px * var(--mm-inv,1));font-family:var(--font-sans);font-weight:700;
   fill:var(--mm-subcap-fill);paint-order:stroke;stroke:var(--mm-lbl-halo);
@@ -9265,7 +9272,7 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 }
 .mm-city-lbl{
   font-size:calc(7.0px * var(--mm-inv,1));font-family:var(--font-sans);font-weight:600;
-  fill:var(--mm-lbl-fill);paint-order:stroke;stroke:var(--mm-lbl-halo);
+  fill:#e7d9b9;paint-order:stroke;stroke:var(--mm-lbl-halo);
   stroke-width:calc(2.1px * var(--mm-inv,1));pointer-events:none
 }
 .mm-ug-lbl{
@@ -9280,12 +9287,12 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 }
 .mm-portal-lbl{
   font-size:calc(8.3px * var(--mm-inv,1));font-family:var(--font-sans);font-weight:700;
-  fill:#9d174d;paint-order:stroke;stroke:rgba(255,250,245,.96);stroke-width:calc(2.5px * var(--mm-inv,1));
+  fill:#fbcfe8;paint-order:stroke;stroke:rgba(20,12,24,.94);stroke-width:calc(2.5px * var(--mm-inv,1));
   text-anchor:middle;pointer-events:none
 }
 .mm-sub-lbl{
   font-size:calc(19px * var(--mm-inv,1));font-family:var(--font-serif);font-weight:700;
-  fill:var(--mm-lbl-fill);paint-order:stroke;stroke:var(--mm-lbl-halo);
+  fill:#231407;paint-order:stroke;stroke:rgba(255,250,236,.94);
   stroke-width:calc(4.5px * var(--mm-inv,1));text-anchor:middle;pointer-events:none
 }
 .mm-pin{cursor:pointer;transition:opacity .15s}
@@ -9490,7 +9497,7 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 .rit-map-stage{
   position:relative;width:100%;height:clamp(250px,38vh,410px);
   border:1px solid rgba(120,88,40,.45);border-radius:5px;overflow:hidden;
-  background:#26445e;margin-top:7px
+  background:#443f35;margin-top:7px
 }
 .rit-map-stage.is-under{background:#0e131d}
 .rit-map-stage.is-astral{background:#150f24}
@@ -9510,17 +9517,19 @@ html[data-mdx-theme="night"] .mdx-map-jump{
   background:rgba(36,20,56,.82);border-color:var(--nt-hair-strong);color:var(--nt-rose)
 }
 html[data-mdx-theme="night"] .mdx-map-wrap{
-  --mm-sea:#1c3348;--mm-land:#1f1930;--mm-coast:#8b7350;
-  --mm-rland:rgba(226,204,166,.52);--mm-rsea:rgba(125,211,252,.65);--mm-portal:#d8b4fe;
-  --mm-wm:rgba(226,236,248,.76);--mm-wm-stroke:rgba(10,18,30,.78);
-  --mm-lbl-fill:#f5efe2;--mm-lbl-halo:rgba(16,12,26,.92);
-  --mm-emp-fill:#fde68a;--mm-rac-fill:#93c5fd;--mm-subcap-fill:#e9d5ff;
+  --mm-sea:#2c2822;--mm-land:#1f1930;--mm-coast:#8b7350;
+  --mm-rland:rgba(236,202,124,.84);--mm-rsea:rgba(212,192,148,.74);--mm-portal:#d8b4fe;
+  --mm-wm:rgba(226,204,154,.84);--mm-wm-stroke:rgba(14,11,8,.9);
+  --mm-lbl-fill:#f5efe2;--mm-lbl-halo:rgba(14,11,8,.95);
+  --mm-emp-fill:#fde68a;--mm-rac-fill:#cde2f8;--mm-subcap-fill:#e9d5ff;
+  --mm-sub-ink:#f5efe2;--mm-sub-route:rgba(236,202,124,.78);
   --mm-panel:rgba(22,14,36,.9);--mm-panel-alt:rgba(31,20,50,.84);
   --mm-pol-m-bg:rgba(244,114,182,.12);--mm-pol-m-bd:rgba(244,114,182,.42);
   --mm-pol-h-bg:rgba(96,165,250,.12);--mm-pol-h-bd:rgba(96,165,250,.42)
 }
+html[data-mdx-theme="night"] .mm-sub-lbl{fill:#f5efe2;stroke:rgba(16,12,26,.92)}
 html[data-mdx-theme="night"] #mappa-bg-grp{
-  filter:brightness(.8) contrast(1.08) saturate(.92)
+  filter:brightness(.92) contrast(1.06) saturate(.96)
 }
 html[data-mdx-theme="night"] .mdx-map-stage.is-under #mappa-bg-grp{
   filter:brightness(.3) contrast(1.24) saturate(.46) hue-rotate(15deg)
@@ -9568,7 +9577,7 @@ html[data-mdx-theme="night"] .mdx-msel{
 }
 html[data-mdx-theme="night"] .mdx-map-stage,
 html[data-mdx-theme="night"] .rit-map-stage{
-  background:#1c3348;border-color:var(--nt-hair-strong)
+  background:#2c2822;border-color:var(--nt-hair-strong)
 }
 html[data-mdx-theme="night"] .mdx-map-stage.is-under,
 html[data-mdx-theme="night"] .rit-map-stage.is-under{background:#0c1018}
@@ -9622,6 +9631,7 @@ html[data-mdx-theme="night"] .mdx-mact{
 html[data-mdx-theme="night"] .mdx-mact.pri{
   background:linear-gradient(165deg,#9f2b48,#6b1830);border-color:rgba(232,195,133,.55);color:#fff5e4
 }
+
 
 </style>
 
