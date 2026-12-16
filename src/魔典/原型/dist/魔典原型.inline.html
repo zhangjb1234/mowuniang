@@ -8441,7 +8441,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1216i';   // [修改 62] 三界山海舆图正式升级艾尔登法环交界地古羊皮铜版画风与赐福星芒矢量配色
+const UI_VER = '1216j';   // [修改 63] 舆图升级5K精绘艾尔登法环14级铜版断崖排线·多树种沙丘芦苇阡陌肌理与70处手绘微缩地标
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -10072,7 +10072,7 @@ function renderMandata(){
 }
 
 /* ══════════════════════════════════════════════════════════
-   [修改 62] 七洲四洋三层高精矢量山海舆图 · 艾尔登法环交界地古羊皮铜版画风定本（Mappa Mundi v26 · UI v1216i）
+   [修改 63] 七洲四洋三层高精矢量山海舆图 · 5K精绘艾尔登法环铜版断崖排线与70处手绘微缩地标定本（Mappa Mundi v26 · UI v1216j）
    241 具名节点（170 现世海陆政权 + 64 地下城遗迹/天然溶洞大空洞/无光深渊 + 7 异次元神域）
    · 237 / 237 全图鉴魔物娘（NO.001~NO.237）100% 栖息地覆盖、跨七洲天然溶洞/深渊蛛窟/太岁洞天生态网、种族直选、中英别名搜索与地表入口金色信标高亮
    · 原生 SVG <g id="mappa-vp" transform="translate(...) scale(...)"> 4K 无损矢量深缩（零位图糊化、零黑框遮挡、60fps 原地刷新）
@@ -10083,9 +10083,9 @@ const MAPPA_STORAGE_BG = 'mge_custom_worldmap_v1';
 const MAPPA_VW = 3932.2;
 const MAPPA_VH = 1501.4;
 const MAPPA_TERRAIN_MIRRORS = [
-  'https://cdn.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er',
-  'https://fastly.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er',
-  'https://testingcf.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er'
+  'https://cdn.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er2',
+  'https://fastly.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er2',
+  'https://testingcf.jsdelivr.net/gh/zhangjb1234/mowuniang@exp/src/%E9%AD%94%E5%85%B8/%E7%B4%A0%E6%9D%90%E5%80%99%E9%80%89/mappa-terrain-v26.webp?v=26er2'
 ];
 let __mappaTerrainUrl = (typeof location !== 'undefined' && location.protocol === 'file:')
   ? (String(location.pathname || '').includes('/dist/') ? '../../素材候选/mappa-terrain-v26.webp' : '../素材候选/mappa-terrain-v26.webp')
@@ -20903,6 +20903,7 @@ html[data-mdx-theme="night"] .mdx-mact{
 html[data-mdx-theme="night"] .mdx-mact.pri{
   background:linear-gradient(165deg,#9f2b48,#6b1830);border-color:rgba(232,195,133,.55);color:#fff5e4
 }
+
 
 
 </style>
