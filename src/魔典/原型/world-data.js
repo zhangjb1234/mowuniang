@@ -12,6 +12,7 @@ window.MODIAN_DATA.world = {
  "世界动态": ""
 };
 window.MODIAN_DATA.travel = {
+ "已探知区域": [],
  "已知路线": [],
  "当前行程": {
   "状态": "空闲",

@@ -697,6 +697,15 @@ body.modian-fs-on .ep-frame{width:82%;height:86%}
 .atlas-item .ai-tag{flex:none;font-size:11px;padding:1px 7px;border:1px solid rgba(150,55,46,.35);border-radius:2px;color:var(--cinnabar);background:rgba(150,55,46,.07)}
 html[data-mdx-theme="night"] .atlas-item{background:rgba(26,22,33,.72);border-color:rgba(182,152,96,.28);color:var(--nt-ink,#EAE2D3)}
 html[data-mdx-theme="night"] .atlas-item .ai-sub{color:var(--nt-soft,#B5AA99)}
+.atlas-item.locked{opacity:.58;cursor:default;border-style:dashed;border-color:rgba(120,96,56,.34);background:rgba(241,234,218,.36)}
+.atlas-item.locked:hover{border-color:rgba(120,96,56,.34)}
+.atlas-item.locked .ai-nm{color:var(--ink-faint);letter-spacing:.12em}
+.atlas-item .ai-tag.fog{color:var(--ink-faint);border-color:rgba(120,96,56,.34);background:rgba(120,96,56,.08)}
+.atlas-item .ai-tag.map{color:var(--lapis);border-color:rgba(47,74,94,.42);background:rgba(47,74,94,.08)}
+html[data-mdx-theme="night"] .atlas-item.locked{background:rgba(20,14,32,.48);border-color:rgba(200,160,255,.18)}
+html[data-mdx-theme="night"] .atlas-item .ai-tag.fog{color:var(--ink-faint);border-color:var(--nt-hair);background:rgba(255,255,255,.04)}
+html[data-mdx-theme="night"] .atlas-item .ai-tag.map{color:var(--lapis);border-color:rgba(201,164,255,.35);background:rgba(180,120,255,.12)}
+.sec-title .mdx-map-jump{order:3;margin-left:8px}
 .dx-subpane{animation:mgeDexPane .3s var(--ease-out)}
 @keyframes mgeDexPane{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (max-width:760px){.dx-subtabs{gap:6px;margin:0 0 11px}.dx-subtab{flex-direction:column;gap:4px;padding:7px 4px;font-size:11px;letter-spacing:.04em}.dx-subtab .dxs-ic{width:13px;height:13px}}
@@ -1562,6 +1571,7 @@ window.MODIAN_DATA.world = {
  "世界动态": ""
 };
 window.MODIAN_DATA.travel = {
+ "已探知区域": [],
  "已知路线": [],
  "当前行程": {
   "状态": "空闲",
@@ -1573,7 +1583,6 @@ window.MODIAN_DATA.travel = {
   "预计耗时": "无"
  }
 };
-
 </script>
 <script data-modian-inline="demo-floors.js">
 // 演示楼层 · 全部由卡内素材拼装（开场白文本/官方标签模板/女主名/雷斯卡特耶与教团魔王设定）
@@ -6865,6 +6874,69 @@ function dexToggleLock(){
 }
 
 /* ══════════════════════════════════════════════════════════
+   风土志 & 三界山海舆图 · CK3 战争迷雾封印锁（[修改 70]）
+   · 与种族图鉴同构同密语（DEX_PASS = '爱丽'），状态挂宿主 window（会话级，切楼/刷新 iframe 不丢，关浏览器复原）
+   · 未验印时：仅「亲身去过（足迹/区域状态/地方声望/据点）」或「获得地图（行囊/仓储地图道具、旅行.已探知区域）」的疆域驱散迷雾
+   · 在「图鉴 → 风土」验印通过后，本会话内同步驱散「风土志」与「三界山海舆图」全境战争迷雾；再点锁徽即重新覆上迷雾
+   ══════════════════════════════════════════════════════════ */
+const ATLAS_PREVIEW_KEY = '__modian_atlas_preview';
+function atlasPreviewOn(){ try{ dexHost()[ATLAS_PREVIEW_KEY] = true; }catch(e){} window.__mappaExpCache = null; }
+function atlasPreviewOff(){ try{ dexHost()[ATLAS_PREVIEW_KEY] = false; }catch(e){} window.__mappaExpCache = null; }
+function atlasUnlocked(){ try{ return dexHost()[ATLAS_PREVIEW_KEY] === true; }catch(e){ return false; } }
+function atlasLockBadge(){
+  const on = atlasUnlocked();
+  return `<span class="dl-badge${on?' on':''}" data-atlas-lock="1" role="button" tabindex="0"
+    title="${on?'迷雾已散 · 点击重新覆上战争迷雾（去过或已得地图的区域不受影响）':'密码一键驱散风土志与山海舆图战争迷雾'}">${on?'印 迷雾已散':'封 迷雾未启'}</span>`;
+}
+function atlasLockPanel(){
+  return `
+  <div class="dex-lock" id="atlas-lock-panel">
+    <div class="dl-seal">${ICON.seal}</div>
+    <div class="dl-text">未探知风土与舆图笼罩于战争迷雾 · 验印可一键全境显影</div>
+    <div class="dl-form"><input id="atlas-pass" type="password" placeholder="密语" autocomplete="off" maxlength="16"><button type="button" id="atlas-verify">验印</button></div>
+    <div class="dl-note">本会话内同步驱散「风土志」与「三界山海舆图」战争迷雾 · 重新上锁只收回未探知疆域，去过或已得地图的区域不受影响</div>
+  </div>`;
+}
+function atlasTryUnlock(){
+  const inp = insertEl.querySelector('#atlas-pass');
+  const panel = insertEl.querySelector('#atlas-lock-panel');
+  if(!inp) return;
+  if(inp.value.trim() === DEX_PASS){
+    atlasPreviewOn();
+    notify('印鉴吻合——战争迷雾暂散，七洲风土与山海舆图本次会话内全境显影','gild');
+    openInsert('dex');
+  }else{
+    if(panel){ panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake'); }
+    inp.value='';
+    try{ inp.focus(); }catch(e){}
+    notify('印鉴不合，战争迷雾未应。','warn');
+  }
+}
+function atlasToggleLock(){
+  if(atlasUnlocked()){
+    atlasPreviewOff();
+    notify('迷雾已复——未探知疆域重归战争迷雾，已踏足或已获舆图进度不受影响','gild');
+    openInsert('dex');
+    return;
+  }
+  const panel = insertEl.querySelector('#atlas-lock-panel');
+  if(panel) panel.scrollIntoView({block:'center'});
+  const inp = insertEl.querySelector('#atlas-pass');
+  if(inp){ try{ inp.focus(); }catch(e){} }
+}
+function jumpToAtlasLockFromMappa(){
+  window.__dexTab = 'atlas';
+  window.__atlasDetail = null;
+  openInsert('dex', {top:true});
+  setTimeout(()=>{
+    const panel = insertEl && insertEl.querySelector('#atlas-lock-panel');
+    if(panel) panel.scrollIntoView({block:'center'});
+    const inp = insertEl && insertEl.querySelector('#atlas-pass');
+    if(inp){ try{ inp.focus(); }catch(e){} }
+  }, 35);
+}
+
+/* ══════════════════════════════════════════════════════════
    一次性输入 · 不留痕
    用户定：NPC 生成表单与信笺输入框都是「用过即抛」，一律不跨会话保留。
    ══════════════════════════════════════════════════════════ */
@@ -8441,7 +8513,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1221b';   // [修改 69] 舆图滚轮/拖拽60fps合成层管线·2K/5K双档底图·零实时滤镜·懒挂载与紧凑顶栏
+const UI_VER = '1221c';   // [修改 70] CK3战争迷雾(踏足/获图双轨点亮+风土志「爱丽」一键验印)与60fps合成层舆图
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -8699,6 +8771,16 @@ function bindInsert(key){
   if(badge){
     badge.addEventListener('click', dexToggleLock);
     badge.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); dexToggleLock(); } });
+  }
+  /* 风土志战争迷雾锁：验印（密码同为「爱丽」）+ 锁徽一键开关 */
+  const abtn = insertEl.querySelector('#atlas-verify');
+  const ainp = insertEl.querySelector('#atlas-pass');
+  if(abtn) abtn.addEventListener('click', atlasTryUnlock);
+  if(ainp) ainp.addEventListener('keydown', e=>{ if(e.key==='Enter') atlasTryUnlock(); });
+  const abadge = insertEl.querySelector('[data-atlas-lock]');
+  if(abadge){
+    abadge.addEventListener('click', atlasToggleLock);
+    abadge.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); atlasToggleLock(); } });
   }
   // 名册交互：搜索 / 排法 / 详情 / 返回
   // 搜索框输入法守卫：组词期间（isComposing）只记值不重绘，否则 IME 组词被 DOM 重建掐断，拼音永远变不成汉字
@@ -9290,15 +9372,23 @@ function renderDexAtlas(){
   const curLoc = String(wo.地点 || '').trim();
   const regState = Stat.get('区域状态', {}) || {};
   const regKeys = (regState && typeof regState === 'object' && !Array.isArray(regState)) ? Object.keys(regState) : [];
+  const EXP = (typeof mappaExplorationState === 'function') ? mappaExplorationState() : null;
+  const unlocked = EXP ? EXP.unlocked : atlasUnlocked();
+  const WM = window.MGE_WORLD_MAP || null;
+
   if(!__wbIndex){
     if(__wbNoHost){
       const fallback = cleanAtlasBody(g(D, 'regions', ''));
-      return `<div class="sec-title">世界风土志 · 离线总览</div>`
-        + (fallback ? wbShell(escParas(fallback), 'atlas-fallback') : emptyNote('当前未连接酒馆世界书接口，导入酒馆后可实时翻阅完整地区与名所卷宗。'));
+      return `<div class="sec-title">世界风土志 · 离线总览${atlasLockBadge()}<button type="button" class="mdx-map-jump" data-open-mappa="${esc(curLoc)}">${ICON.atlas}<span>展开山海舆图</span></button></div>`
+        + (unlocked ? '' : atlasLockPanel())
+        + (unlocked
+            ? (fallback ? wbShell(escParas(fallback), 'atlas-fallback') : emptyNote('当前未连接酒馆世界书接口，导入酒馆后可实时翻阅完整地区与名所卷宗。'))
+            : emptyNote('离线预览模式下风土总卷受战争迷雾遮蔽；于上方输入密语验印或展开山海舆图即可预览。'));
     }
-    return `<div class="sec-title">世界风土志</div>` + wbPending('atlas-pending');
+    return `<div class="sec-title">世界风土志${atlasLockBadge()}</div>` + (unlocked ? '' : atlasLockPanel()) + wbPending('atlas-pending');
   }
-  /* [修改 48] 先扫一遍「区域：A·B」登记子地区 B → A 的分组，再归组；收录与分组规则见 ATLAS_HEADS 上方注释 */
+
+  /* [修改 48 + 修改 70] 扫描世界书地区与名所卷宗，并按战争迷雾探知态（亲历 / 购图 / 验印）裁定显隐 */
   const picked = [];
   const subMap = new Map();
   const seen = new Set();
@@ -9314,34 +9404,76 @@ function renderDexAtlas(){
   }
   const entries = picked.map(({ nm, e }) => {
     const p = atlasTitleParts(nm), inf = atlasInfo(nm, subMap);
-    return { name: nm, title: p.title, sub: p.sub, group: inf.group, keys: inf.keys, body: cleanAtlasBody(e.content) };
+    return { name: nm, title: p.title, sub: p.sub, group: inf.group, keys: inf.keys, head: inf.head, body: cleanAtlasBody(e.content) };
   });
   const isOverview = (it)=> /^区域[：:]/.test(it.name) && !/^区域[：:]歌岛/.test(it.name) || /区域总述|总述/.test(it.name);
   entries.sort((a,b)=> (isOverview(b)?1:0) - (isOverview(a)?1:0));
-  const hitTag = (it)=>{
+
+  const statusOfEntry = (it)=>{
     const keys = it.keys || [];
-    if(curLoc && keys.some(k => curLoc.includes(k))) return '当前所在';
-    if(regKeys.some(rk => keys.some(k => rk === k || rk.startsWith(k + '·') || rk.startsWith(k + '・')))) return '已建档';
-    return '';
+    if(curLoc && curLoc !== '未知之地' && keys.some(k => curLoc.includes(k))) return 'here';
+    if(ATLAS_TOP_RE.test(it.name)){
+      return (EXP && EXP.exploredRegionCount >= 220) ? 'mapped' : 'fog';
+    }
+    if(EXP && WM){
+      const byWb = WM.byWbTitle && WM.byWbTitle.get(it.name);
+      if(byWb && EXP.rawStatusOf(byWb.id) !== 'fog') return EXP.rawStatusOf(byWb.id);
+      const probeList = [it.name, it.head, it.title, ...keys].filter(x => x && x.length >= 2);
+      for(const pr of probeList){
+        const nd = WM.matchLocToNode(pr);
+        if(nd && EXP.rawStatusOf(nd.id) !== 'fog') return EXP.rawStatusOf(nd.id);
+      }
+      for(const kw of keys){
+        if(EXP.exploredNameSet && EXP.exploredNameSet.has(kw)) return 'visited';
+      }
+    }
+    if(regKeys.some(rk => keys.some(k => rk === k || rk.startsWith(k + '·') || rk.startsWith(k + '・')))) return 'visited';
+    return 'fog';
   };
+
+  const tagInfoOf = (st)=>{
+    if(st === 'here')    return { text:'当前所在', cls:'' };
+    if(st === 'visited') return { text:'已亲历',   cls:'' };
+    if(st === 'mapped')  return { text:'已获舆图', cls:' map' };
+    return { text:'迷雾', cls:' fog' };
+  };
+
   if(window.__atlasDetail){
     const cur = entries.find(x => x.name === window.__atlasDetail);
     if(cur){
-      const tag = hitTag(cur);
-      return `<div class="dex-detail">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><button type="button" class="dd-back" style="margin-bottom:0" data-aback>${ICON.chevL}<span>返回风土志</span></button><button type="button" class="mdx-map-jump" data-open-mappa="${esc(cur.name)}">${ICON.atlas}<span>在舆图定位</span></button></div>
-        <div class="dd-hero">${cameo(cur.title.slice(0,1), '风土')}
-          <div class="dd-id"><div class="dd-no">${esc(cur.group)}${tag ? ' · '+esc(tag) : ''}</div>
-            <div class="dd-nm">${esc(cur.title)}</div></div></div>
-        ${cur.sub ? `<div class="plaque"><h4>卷题附注<span class="k-latin">Annotatio</span></h4><div class="p-desc">${esc(cur.sub)}</div></div>` : ''}
-        ${wbShell(`<div class="dd-ver on"><div class="dw-cardlabel">风土卷宗<span class="wv-tag on">实时</span><span class="wv-src">${esc(cur.name)}</span></div>${escParas(cur.body || '')}</div>`, 'atlas-wb')}
-      </div>`;
+      const st = statusOfEntry(cur);
+      if(unlocked || st !== 'fog'){
+        const tg = tagInfoOf(st);
+        return `<div class="dex-detail">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><button type="button" class="dd-back" style="margin-bottom:0" data-aback>${ICON.chevL}<span>返回风土志</span></button><button type="button" class="mdx-map-jump" data-open-mappa="${esc(cur.name)}">${ICON.atlas}<span>在舆图定位</span></button></div>
+          <div class="dd-hero">${cameo(cur.title.slice(0,1), '风土')}
+            <div class="dd-id"><div class="dd-no">${esc(cur.group)}${tg.text ? ' · '+esc(tg.text) : ''}</div>
+              <div class="dd-nm">${esc(cur.title)}</div></div></div>
+          ${cur.sub ? `<div class="plaque"><h4>卷题附注<span class="k-latin">Annotatio</span></h4><div class="p-desc">${esc(cur.sub)}</div></div>` : ''}
+          ${wbShell(`<div class="dd-ver on"><div class="dw-cardlabel">风土卷宗<span class="wv-tag on">${st==='fog'?'验印预览':'实时'}</span><span class="wv-src">${esc(cur.name)}</span></div>${escParas(cur.body || '')}</div>`, 'atlas-wb')}
+        </div>`;
+      }
     }
     window.__atlasDetail = null;
   }
+
   const q = String(window.__atlasQ || '').trim();
   const ql = q.toLowerCase();
-  const match = (it)=> !ql || (it.name + ' ' + it.group + ' ' + it.body).toLowerCase().includes(ql);
+  const statusMap = new Map();
+  let realExploredScrolls = 0;
+  entries.forEach(it => {
+    const st = statusOfEntry(it);
+    statusMap.set(it.name, st);
+    if(st !== 'fog') realExploredScrolls++;
+  });
+
+  const match = (it)=>{
+    const st = statusMap.get(it.name) || 'fog';
+    if(!ql) return true;
+    if(!unlocked && st === 'fog') return false;
+    return (it.name + ' ' + it.group + ' ' + it.body).toLowerCase().includes(ql);
+  };
+
   const FOLD = window.__dexFold || (window.__dexFold = {});
   const grouped = new Map();
   ATLAS_GROUPS.forEach(gName => grouped.set(gName, []));
@@ -9356,30 +9488,49 @@ function renderDexAtlas(){
     const hit = list.filter(match);
     if(!hit.length && ql) continue;
     shownCount += hit.length;
+    const openInGroup = list.filter(it => (statusMap.get(it.name) || 'fog') !== 'fog').length;
     const fKey = 'atlas:' + gName;
-    const on = !!ql || (FOLD[fKey] !== undefined ? !!FOLD[fKey] : gName === '雷斯卡特耶与萨尔瓦里希恩');
+    const defaultOpen = unlocked ? (gName === '雷斯卡特耶与萨尔瓦里希恩') : (openInGroup > 0);
+    const on = !!ql || (FOLD[fKey] !== undefined ? !!FOLD[fKey] : defaultOpen);
+    const metaTxt = unlocked
+      ? `${hit.length} 卷（已探 ${openInGroup}）`
+      : (ql ? `命中 ${hit.length} 卷` : `${openInGroup} / ${list.length} 卷已探`);
     blocks.push(`<div class="dex-cat">
       <button type="button" class="dw-cat-h${on?' on':''}" data-fold="${esc(fKey)}" aria-expanded="${on}">
-        <span class="dc-caret">${ICON.chevR}</span>${esc(gName)}<span class="dc-n">${hit.length} 卷</span></button>
+        <span class="dc-caret">${ICON.chevR}</span>${esc(gName)}<span class="dc-n">${esc(metaTxt)}</span></button>
       <div class="dw-cat-b${on?' on':''}"><div class="atlas-list">${hit.map(it=>{
-        const tg = hitTag(it);
+        const st = statusMap.get(it.name) || 'fog';
+        const isOpen = unlocked || st !== 'fog';
+        const tg = tagInfoOf(st);
+        if(!isOpen){
+          return `<div class="atlas-item locked" title="尚未踏足或获得当地地图 · 亲历/购图或于上方输入密语验印后可阅览">
+            <div class="ai-main"><div class="ai-nm">??? · 迷雾笼罩之卷</div><div class="ai-sub">未知风土 · 亲身踏足或取得当地舆图后显影</div></div>
+            <span class="ai-tag fog">迷雾</span>
+          </div>`;
+        }
         return `<button type="button" class="atlas-item" data-atlas="${esc(it.name)}">
           <div class="ai-main"><div class="ai-nm">${esc(it.title)}</div>${it.sub ? `<div class="ai-sub">${esc(it.sub)}</div>` : ''}</div>
-          ${tg ? `<span class="ai-tag">${esc(tg)}</span>` : ''}
+          ${st !== 'fog' ? `<span class="ai-tag${tg.cls}">${esc(tg.text)}</span>` : `<span class="ai-tag fog">预览</span>`}
         </button>`;
       }).join('')}</div></div>
     </div>`);
   }
   const activeGroups = [...grouped.values()].filter(l=>l.length).length;
-  return `<div class="sec-title">世界风土志 · ${entries.length} 卷<button type="button" class="mdx-map-jump" data-open-mappa="${esc(curLoc)}">${ICON.atlas}<span>展开山海舆图</span></button></div>
-    <div class="plaque"><h4>舆图实时卷宗<span class="k-latin"> Chorographia</span></h4>
-      <div class="p-desc">当前位置 · <b>${esc(curLoc || '未知之地')}</b>　｜　直接读取角色卡世界书（后续新增地区条目将自动收录）</div></div>
-    <div class="dw-searchbar"><input id="atlas-q" type="search" autocomplete="off" aria-label="检索风土志" placeholder="搜索国家 / 都市 / 名所 / 风物关键词" value="${esc(q)}"><button type="button" class="dw-tab" data-atlas-reload title="重新读取世界书">刷新</button></div>
+  const regTotal = WM ? WM.REGIONS.length : 275;
+  const regExp = EXP ? EXP.exploredRegionCount : 0;
+  const regVis = EXP ? EXP.visitedRegionCount : 0;
+  const regMap = EXP ? EXP.mappedRegionCount : 0;
+
+  return `<div class="sec-title">世界风土志 · ${entries.length} 卷${atlasLockBadge()}<button type="button" class="mdx-map-jump" data-open-mappa="${esc(curLoc)}">${ICON.atlas}<span>展开山海舆图</span></button></div>
+    <div class="plaque"><h4>探知进度<span class="k-latin">Exploratio</span></h4>
+      <div class="p-desc">已探知风土 <b>${realExploredScrolls}</b> / ${entries.length} 卷　｜　舆图疆域 <b>${regExp}</b> / ${regTotal} 处（亲历 ${regVis} · 舆图 ${regMap}）　｜　当前位置 · <b>${esc(curLoc || '未知之地')}</b></div></div>
+    ${unlocked ? '' : atlasLockPanel()}
+    <div class="dw-searchbar"><input id="atlas-q" type="search" autocomplete="off" aria-label="检索风土志" placeholder="${unlocked ? '搜索全部七洲国家 / 都市 / 名所 / 风物关键词' : '在已探知风土卷宗中检索（未探知卷宗需踏足、购图或验印后显影）'}" value="${esc(q)}"><button type="button" class="dw-tab" data-atlas-reload title="重新读取世界书">刷新</button></div>
     <div class="dw-foldbar">
-      <span class="dfb-note">${ql ? `检索命中 ${shownCount} 卷` : `共 ${activeGroups} 大区 / ${entries.length} 卷 · 点分区展开`}</span>
+      <span class="dfb-note">${ql ? `检索命中 ${shownCount} 卷` : `共 ${activeGroups} 大区 / 已探 ${realExploredScrolls} 卷 · 点分区展开`}</span>
       <button type="button" class="dw-foldbtn" data-foldall="1">全部展开</button>
       <button type="button" class="dw-foldbtn" data-foldall="0">全部收起</button></div>
-    <div class="dex-list">${blocks.length ? blocks.join('') : emptyNote('没有匹配的风土卷宗。')}</div>`;
+    <div class="dex-list">${blocks.length ? blocks.join('') : emptyNote(ql && !unlocked ? '已探知卷宗中没有匹配项（未探知疆域仍笼罩于战争迷雾中）。' : '没有匹配的风土卷宗。')}</div>`;
 }
 function renderDex(){
   const cur = DEX_TABS.some(t=>t.k===window.__dexTab) ? window.__dexTab : 'monster';
@@ -10072,11 +10223,11 @@ function renderMandata(){
 }
 
 /* ══════════════════════════════════════════════════════════
-   [修改 69] 七洲双层诸侯舆图 · 滚轮/拖拽 60fps 渲染管线重构·2K/5K 双档底图·零实时滤镜·紧凑顶栏版（Mappa Mundi v29.7 · UI v1221b）
-   · 手势期外层 #mappa-world CSS translate3d(...) scale(...) 合成层直驱（0 SVG 重栅格、0 getScreenCTM 回流、停顿 135ms 无跳变一次性写回 SVG）
-   · 彻底剥离缩放期 --mm-inv 连续重排：全路径改用 vector-effect: non-scaling-stroke，文字字号仅在停顿后按 6 档离散步进更新
-   · 彻底移除 #mappa-bg-grp 实时 CSS filter（夜间/地底/异界改用零开销纯色叠层遮罩，夜间拖拽与白天同速），并启用 2K 概览 / 5K 深缩双档底图无感切换
-   · 二级诸侯分省(307)与微城村落(777)按缩放阈值懒挂载（初始 SVG 节点由 4,080 降至 ~1,040），紧凑双排顶栏释放 +130px 地图可视高度
+   [修改 70] 七洲双层诸侯舆图 · CK3 战争迷雾(踏足/获图双轨显影 + 风土志「爱丽」一键验印) & 60fps 合成层管线（Mappa Mundi v29.8 · UI v1221c）
+   · CK3 式战争迷雾(Terra Incognita)：仅去过（世界.地点/历史足迹/区域状态/地方声望/据点）或得到地图（背包/仓储地图道具、旅行.已探知区域）才驱散迷雾
+   · 严密防剧透：迷雾区无缝合并古海图暗褐/夜紫雾障与 TERRA INCOGNITA 水印，自动隐去内部国界、诸侯省界、图钉、地名、微城与迷宫入口，封锁搜索/筛选/目录剧透
+   · 与「图鉴 → 风土」共享会话级「爱丽」验印封印锁：验印后风土志与山海舆图同步全境显影，重新上锁即恢复迷雾且保留真实探知进度
+   · 完整保留 [修改 69] 60fps 外层 translate3d/scale3d 手势合成层、2K/5K 双 <image> 常驻切换、零实时 CSS filter 与紧凑双排顶栏
    ══════════════════════════════════════════════════════════ */
 const MAPPA_STORAGE_BG = 'mge_custom_worldmap_v1';
 const MAPPA_VW = 4646.4;
@@ -10443,7 +10594,77 @@ const MGE_WORLD_MAP = (function(){
     ...SUB_FIEFS
   ];
 
-  /* 预构建全节点全文检索串（避免在滚轮或筛选时重复拼接数组） */
+  /* 预构建全节点全文检索串、宗主←→诸侯树、陆路边界邻接表与世界书标题反查索引 */
+  const ALL_NODES = [...REGIONS, ...SUB_FIEFS];
+  const byWbTitle = new Map();
+  const childrenByParent = new Map();
+  ALL_NODES.forEach(n => {
+    if(n.wbTitle && !byWbTitle.has(n.wbTitle)) byWbTitle.set(n.wbTitle, n);
+    if(n.parentId){
+      if(!childrenByParent.has(n.parentId)) childrenByParent.set(n.parentId, []);
+      childrenByParent.get(n.parentId).push(n);
+    }
+  });
+
+  const groupIdsMap = new Map();
+  MAPPA_GROUPS.forEach(g => groupIdsMap.set(g.key, g.ids.slice()));
+
+  /* 基于 REALM_PATHS 共享顶点网格 + ROUTES 商路预构建主权邻接图（用于 CK3 战争迷雾边缘探路判定） */
+  const neighborsByReg = new Map();
+  const addNeighborEdge = (a, b) => {
+    if(!a || !b || a === b) return;
+    if(!neighborsByReg.has(a)) neighborsByReg.set(a, new Set());
+    if(!neighborsByReg.has(b)) neighborsByReg.set(b, new Set());
+    neighborsByReg.get(a).add(b);
+    neighborsByReg.get(b).add(a);
+  };
+  (function buildLandAndRouteAdjacency(){
+    const cellOwners = new Map();
+    const numRe = /-?\d+(?:\.\d+)?/g;
+    for(const [rid, d] of Object.entries(REALM_PATHS)){
+      const nums = d.match(numRe);
+      if(!nums) continue;
+      const seenCells = new Set();
+      for(let i = 0; i + 1 < nums.length; i += 2){
+        const ck = Math.round(parseFloat(nums[i]) / 4) + ',' + Math.round(parseFloat(nums[i+1]) / 4);
+        if(seenCells.has(ck)) continue;
+        seenCells.add(ck);
+        let arr = cellOwners.get(ck);
+        if(!arr){ arr = []; cellOwners.set(ck, arr); }
+        arr.push(rid);
+      }
+    }
+    const pairShared = new Map();
+    for(const arr of cellOwners.values()){
+      if(arr.length < 2) continue;
+      for(let i = 0; i < arr.length; i++){
+        for(let j = i + 1; j < arr.length; j++){
+          const k = arr[i] < arr[j] ? (arr[i] + '|' + arr[j]) : (arr[j] + '|' + arr[i]);
+          const c = (pairShared.get(k) || 0) + 1;
+          pairShared.set(k, c);
+          if(c === 2) addNeighborEdge(arr[i], arr[j]);
+        }
+      }
+    }
+    ROUTES.forEach(rt => {
+      if(rt.portal) return;
+      const a = byId.get(rt.from), b = byId.get(rt.to);
+      if(!a || !b) return;
+      addNeighborEdge(a.parentId || a.id, b.parentId || b.id);
+      addNeighborEdge(a.id, b.id);
+    });
+  })();
+
+  const FOG_WATERMARKS = [
+    { id:'wm_c_west', x:1150, y:660, lat:'TERRA INCOGNITA', cn:'维斯帕拉未知西境', anchors:['valoisia','aurelia','castilia','vestaria','ordalia'] },
+    { id:'wm_c_east', x:2120, y:420, lat:'TERRA INCOGNITA', cn:'常夜北荒迷雾', anchors:['nocturna','salvia','dragonia','royal_makai'] },
+    { id:'wm_north',  x:1820, y:142, lat:'TERRA INCOGNITA', cn:'极北永冻迷雾', anchors:['glacia','borealis','svartalf','hyperborea_ruin'] },
+    { id:'wm_south',  x:1950, y:1355,lat:'TERRA INCOGNITA', cn:'索拉利亚南陆迷雾', anchors:['menuphis','apophis','karaman','amazora','solaria_eq'] },
+    { id:'wm_east',   x:3685, y:605, lat:'TERRA INCOGNITA', cn:'东方迷雾巨陆', anchors:['fog_siling','fog_sishen','fog_sixiong','canglang','dongying_ashihara'] },
+    { id:'wm_ocean',  x:3340, y:1320,lat:'TERRA INCOGNITA', cn:'婆罗多与南溟雾海', anchors:['magadha','maharatha','nanming_spice','cote_alf'] },
+    { id:'wm_west',   x:430,  y:880, lat:'TERRA INCOGNITA', cn:'远西未知新大陆', anchors:['mictlan','intisuyo','new_arcadia','lorien_west'] }
+  ];
+
   const searchHayByReg = new Map();
   const buildSearchHay = (n) => {
     const rAlias = raceSearchByReg.get(n.id) || '';
@@ -10466,6 +10687,9 @@ const MGE_WORLD_MAP = (function(){
     : '';
   const STATIC_SEAS_SVG = SEA_LABELS.map(([x, y, txt]) =>
     `<text class="mm-sea-lbl" x="${x}" y="${y}">${esc(txt)}</text>`
+  ).join('');
+  const STATIC_FOG_WM_SVG = FOG_WATERMARKS.map(w =>
+    `<g class="mm-fog-wm-grp" id="${w.id}"><text class="mm-fog-wm-lat" x="${w.x}" y="${w.y}">${esc(w.lat)}</text><text class="mm-fog-wm-cn" x="${w.x}" y="${w.y + 18}">${esc(w.cn)}</text></g>`
   ).join('');
 
   /* 777 处去重城镇与过渡村落锚点（仅在 z >= 2.05 时按需懒挂载，初始不占 DOM） */
@@ -10509,7 +10733,7 @@ const MGE_WORLD_MAP = (function(){
       _cachedNatBordersSvg = Object.entries(REALM_PATHS).map(([rid, d]) => {
         const p = byId.get(rid);
         const col = (p && p.color) || '#fcd34d';
-        return `<path class="mm-nat-halo" d="${d}" stroke="${col}"/><path class="mm-nat-core" d="${d}"/>`;
+        return `<path class="mm-nat-halo" data-nat-id="${rid}" d="${d}" stroke="${col}"/><path class="mm-nat-core" data-nat-id="${rid}" d="${d}"/>`;
       }).join('');
     }
     return _cachedNatBordersSvg;
@@ -10523,7 +10747,7 @@ const MGE_WORLD_MAP = (function(){
     return [lo, hi];
   }
 
-  function renderSvgRoutes(layer, selId, showRoutes){
+  function renderSvgRoutes(layer, selId, showRoutes, exp){
     if(!showRoutes) return '';
     const selNode = byId.get(selId);
     const selRoot = (selNode && selNode.parentId) ? selNode.parentId : selId;
@@ -10531,6 +10755,12 @@ const MGE_WORLD_MAP = (function(){
     return list.map(rt => {
       const a = byId.get(rt.from), b = byId.get(rt.to);
       if(!a || !b) return '';
+      if(exp && !exp.unlocked){
+        const ea = exp.isExplored(a.id), eb = exp.isExplored(b.id);
+        if(!ea && !eb) return '';
+        if(rt.portal && (!ea || !eb)) return '';
+      }
+      const bothOpen = !exp || exp.unlocked || (exp.isExplored(a.id) && exp.isExplored(b.id));
       const ax = a.cap_x != null ? a.cap_x : a.x, ay = a.cap_y != null ? a.cap_y : a.y;
       const bx = b.cap_x != null ? b.cap_x : b.x, by = b.cap_y != null ? b.cap_y : b.y;
       const hi = selId === a.id || selId === b.id || selRoot === a.id || selRoot === b.id;
@@ -10539,10 +10769,11 @@ const MGE_WORLD_MAP = (function(){
         return `<path d="M ${ax},${ay} Q ${mx},${my} ${bx},${by}" fill="none" stroke="var(--mm-portal)" stroke-width="${hi?2.8:1.8}" vector-effect="non-scaling-stroke" stroke-dasharray="10 7" opacity="${hi?.98:.78}"/>`;
       }
       const st = rt.sea ? 'var(--mm-rsea)' : 'var(--mm-rland)';
-      return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${hi?'#fbbf24':st}" stroke-width="${hi?2.5:1.45}" vector-effect="non-scaling-stroke" stroke-dasharray="${rt.sea?'7 5':'none'}"/>`;
+      return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${hi?'#fbbf24':st}" stroke-width="${hi?2.5:(bothOpen?1.45:1.15)}" vector-effect="non-scaling-stroke" stroke-dasharray="${(!bothOpen)?'3 5':(rt.sea?'7 5':'none')}" opacity="${bothOpen?1:.55}"/>`;
     }).join('');
   }
 
+  /* 启封仪典出生地选择器保持全图可见（创角选出生地不受游玩期战争迷雾遮蔽） */
   function renderRitualVectorSvg(layer, focusKey, selRitId, selRitSub, isPreFall){
     const fp = (layer === 'surface' && MAPPA_FOCUS_PRESETS[focusKey]) || MAPPA_FOCUS_PRESETS.all;
     const z = fp.z || 1;
@@ -10591,7 +10822,7 @@ const MGE_WORLD_MAP = (function(){
         return `<text class="${cls}" x="${lb.x}" y="${lb.y}">${esc(lb.text)}</text>`;
       }).join('');
 
-      layerContent = `<g>${macroPolys}${foldedVassals}</g><g pointer-events="none">${STATIC_LAKES_SVG}</g><g>${STATIC_SEAS_SVG}</g><g>${pins}</g><g>${lbls}</g>`;
+      layerContent = `<g pointer-events="none">${STATIC_LAKES_SVG}</g><g>${macroPolys}${foldedVassals}</g><g>${STATIC_SEAS_SVG}</g><g>${pins}</g><g>${lbls}</g>`;
     } else if(layer === 'under'){
       const boxes = [];
       const ugPins = nodes.map(u => {
@@ -10650,20 +10881,21 @@ const MGE_WORLD_MAP = (function(){
     </svg>`;
   }
 
-  function matchLocToRegion(locStr){
+  function matchNodeFromPool(locStr, pool){
     const s = String(locStr || '').trim();
-    if(!s || s === '未知之地') return null;
+    if(!s || s === '未知之地' || s === '无' || s === '未知') return null;
     if(byId.has(s)) return byId.get(s);
+    if(byWbTitle.has(s)) return byWbTitle.get(s);
     let best = null, bestLen = 0;
     const consider = (r, kw, bonus) => {
-      const k = String(kw || '').replace(/^(?:区域|迷宫)[：:]\s*/, '').replace(/[（(][\s\S]*$/, '').trim();
+      const k = String(kw || '').replace(/^(?:区域|迷宫|国家|势力|人类国度)[：:]\s*/, '').replace(/[（(][\s\S]*$/, '').trim();
       if(k.length < 2) return;
       if(s.includes(k) || (s.length >= 2 && k.includes(s))){
         const sc = k.length * 10 + (bonus || 0);
         if(sc > bestLen){ bestLen = sc; best = r; }
       }
     };
-    for(const r of REGIONS){
+    for(const r of pool){
       if(r.wbTitle && s === r.wbTitle) return r;
       consider(r, r.wbTitle, 10);
       consider(r, r.name, 9);
@@ -10678,23 +10910,319 @@ const MGE_WORLD_MAP = (function(){
     return best;
   }
 
+  function matchLocToRegion(locStr){
+    return matchNodeFromPool(locStr, REGIONS);
+  }
+
+  function matchLocToNode(locStr){
+    return matchNodeFromPool(locStr, ALL_NODES);
+  }
+
+  /* 解析地图道具名称/描述或「旅行.已探知区域」条目所覆盖的全部区域节点（支持单地/迷宫地图、洲域总图、世界全图） */
+  function matchMapTextToNodes(rawText){
+    const txt = String(rawText || '').trim();
+    if(!txt || txt === '无') return [];
+    const hits = new Map();
+    const addNode = nd => { if(nd) hits.set(nd.id, nd); };
+    const addGroup = gk => {
+      (groupIdsMap.get(gk) || []).forEach(id => { const r = byId.get(id); if(r) addNode(r); });
+    };
+
+    if(/世界山海全图|世界全图|七洲全图|七大洲全图|天下舆图|三界全图/.test(txt)){
+      REGIONS.filter(r => r.layer === 'surface').forEach(addNode);
+      if(/三界全图/.test(txt)) REGIONS.forEach(addNode);
+    }
+    if(/维斯帕拉|中央巨陆|主大陆(?:全|总)?(?:地图|舆图)/.test(txt)) addGroup('central');
+    if(/许珀耳玻瑞亚(?:极北|冻陆|全|洲)|极北冻陆/.test(txt)) addGroup('north');
+    if(/索拉利亚(?:南大陆|全|洲)|南大陆(?:全|总|诸国)?(?:地图|舆图)?/.test(txt) && /索拉利亚|南大陆/.test(txt)){
+      if(!/索拉利亚赤道雪峰/.test(txt)) addGroup('south');
+    }
+    if(/雾之大陆(?:全|总|广域|东洲)?|广域东洲/.test(txt) && !/雾之大陆[·・]四/.test(txt)) addGroup('east_main');
+    if(/婆罗多(?:次大陆)?|南溟(?:万岛|诸海|全)?(?:海图|地图|舆图)/.test(txt)) addGroup('sub_ocean');
+    if(/东瀛(?:列岛|诸藩|全)?/.test(txt) && !/东瀛[·・]/.test(txt)){
+      REGIONS.filter(r => r.id.startsWith('dongying_') || r.id === 'higan_isle').forEach(addNode);
+    }
+    if(/考特[·・]?阿尔弗|七歌岛/.test(txt)){
+      addNode(byId.get('cote_alf'));
+      (childrenByParent.get('cote_alf') || []).forEach(addNode);
+    }
+    if(/赫斯珀里亚|远西新大陆|新大陆(?:东岸|全|总)(?:地图|舆图|海图)/.test(txt)) addGroup('west');
+
+    for(const nd of ALL_NODES){
+      const cands = [
+        String(nd.wbTitle || '').replace(/^(?:区域|迷宫|国家)[：:]\s*/, '').replace(/[（(][\s\S]*$/, '').trim(),
+        String(nd.name || '').replace(/[（(][\s\S]*$/, '').trim(),
+        String(nd.short || '').trim(),
+        String(nd.mapLabel || '').trim(),
+        ...(nd.aliases || [])
+      ];
+      for(const kw of cands){
+        if(kw && kw.length >= 2 && txt.includes(kw)){
+          addNode(nd);
+          break;
+        }
+      }
+    }
+    if(!hits.size){
+      const single = matchLocToNode(txt);
+      if(single) addNode(single);
+    }
+    return [...hits.values()];
+  }
+
   return {
     VW: MAPPA_VW, VH: MAPPA_VH,
     get TERRAIN_URL(){ return __mappaTerrain2kUrl; },
     get TERRAIN_5K_URL(){ return __mappaTerrain5kUrl; },
-    REGIONS, SUB_FIEFS, SUB_ENTITIES, ROUTES, REALM_PATHS, SUB_PATHS, TAPERED_RIVERS, SYMBOLS, SEA_LABELS,
+    REGIONS, SUB_FIEFS, SUB_ENTITIES, ALL_NODES, ROUTES, REALM_PATHS, SUB_PATHS, TAPERED_RIVERS, SYMBOLS, SEA_LABELS,
     WONDER_SPOTS, OW_PORTALS, POLICY_LABELS, CONT_TONES, HABITAT_OVERVIEW, SPECIES_CATALOG, spByNo, raceSearchByReg, searchHayByReg,
-    SURFACE_SORTED, SURFACE_ALL_POLITIES, SURFACE_LABELS, SUB_LABELS,
-    STATIC_DEFS_SVG, STATIC_RIVERS_SVG, STATIC_LAKES_SVG, STATIC_SYMBOLS_SVG, STATIC_SEAS_SVG,
+    SURFACE_SORTED, SURFACE_ALL_POLITIES, SURFACE_LABELS, SUB_LABELS, FOG_WATERMARKS,
+    STATIC_DEFS_SVG, STATIC_RIVERS_SVG, STATIC_LAKES_SVG, STATIC_SYMBOLS_SVG, STATIC_SEAS_SVG, STATIC_FOG_WM_SVG,
     STATIC_SUBCAPS_SVG, STATIC_LABELS_SVG,
     getStaticCitiesSvg, getStaticSublabelsSvg, getStaticNatBordersSvg,
     MAPPA_CATS, MAPPA_FAITH_COLORS, MAPPA_POLICY_COLORS,
     MAPPA_FAITH_OPTIONS, MAPPA_POLICY_OPTIONS, MAPPA_CLUSTER_OPTIONS, MAPPA_UMB_OPTIONS,
     MAPPA_LESCATIE_PREFALL, MAPPA_GROUPS, MAPPA_SUBS, MAPPA_FOCUS_PRESETS, MAPPA_UG_TYPES,
-    byId, parseTierRange, renderSvgRoutes, renderRitualVectorSvg, matchLocToRegion
+    byId, byWbTitle, childrenByParent, neighborsByReg,
+    parseTierRange, renderSvgRoutes, renderRitualVectorSvg, matchLocToRegion, matchLocToNode, matchMapTextToNodes
   };
 })();
 window.MGE_WORLD_MAP = MGE_WORLD_MAP;
+
+/* ══════════════════════════════════════════════════════════
+   CK3 战争迷雾多源探知判定引擎（只读派生 + 指纹缓存，不污染 MVU）
+   · 已亲历(visited)：世界.地点、旅行.当前行程起点、区域状态键、地方声望键、据点所在地、历史楼层场景标头与遭遇地点
+   · 已获舆图(mapped)：旅行.已探知区域、旅行.已知路线端点、行囊.背包 / 据点.仓储 / <获得物品> 中的地图/海图/舆图/迷宫图
+   · 验印显影(unlocked)：于「图鉴 → 风土」输入密语「爱丽」开启会话级全境预览
+   ══════════════════════════════════════════════════════════ */
+const __MAPPA_ITEM_MAP_RE = /(?:地图|舆图|海图|星图|航路图|航线图|迷宫图|堪舆图|导览图|地形图|疆域图|山海图|全图|残图)/;
+const __MAPPA_DESC_MAP_RE = /(?:绘有|绘制|记载|标注|拓印)[^。；\n]{0,28}(?:地图|舆图|海图|迷宫路线|地形疆域)/;
+
+function __extractFloorExplorationSignals(raw){
+  const t = String(raw || '');
+  if(!t || /<\s*start\s*>/i.test(t)) return { locs:[], mapTexts:[] };
+  const locs = [], mapTexts = [];
+  const headMatch = t.match(/^([\s\S]*?)<\s*正文\s*>/);
+  if(headMatch){
+    const hd = headMatch[1].split(/\r?\n/).map(s => s.trim()).filter(Boolean).pop() || '';
+    if(hd && !/^<魔典折叠>/.test(hd)) locs.push(hd);
+  }
+  const encRe = /<\s*魔物生成\s*>([\s\S]*?)<\/\s*魔物生成\s*>/gi;
+  let m;
+  while((m = encRe.exec(t))){
+    m[1].split(/\r?\n/).forEach(l => {
+      const mm = l.match(/^[ \t*]*(?:\*\*)?[ \t]*遭遇地点[ \t]*[:：][ \t]*(.*)$/);
+      if(mm){ const v = mm[1].replace(/\*\*/g, '').trim(); if(v) locs.push(v); }
+    });
+  }
+  const itemRe = /<\s*获得物品\s*>([\s\S]*?)<\/\s*获得物品\s*>/gi;
+  while((m = itemRe.exec(t))){
+    let inm = '', idesc = '';
+    m[1].split(/\r?\n/).forEach(l => {
+      const mn = l.match(/^[ \t*]*(?:\*\*)?[ \t]*(?:物品名称|名称)[ \t]*[:：][ \t]*(.*)$/);
+      if(mn) inm = mn[1].replace(/\*\*/g, '').trim();
+      const md = l.match(/^[ \t*]*(?:\*\*)?[ \t]*(?:效果|描述|说明|简介)[ \t]*[:：][ \t]*(.*)$/);
+      if(md) idesc = md[1].replace(/\*\*/g, '').trim();
+    });
+    if(inm && (__MAPPA_ITEM_MAP_RE.test(inm) || __MAPPA_DESC_MAP_RE.test(idesc))){
+      mapTexts.push(inm + ' ' + idesc);
+    }
+  }
+  return { locs, mapTexts };
+}
+
+function mappaExplorationState(){
+  const WM = MGE_WORLD_MAP;
+  const unlocked = (typeof atlasUnlocked === 'function') ? atlasUnlocked() : false;
+  const wo = Stat.get('世界', g(D,'world', {})) || {};
+  const curLoc = String(wo.地点 || '').trim();
+  const trav = Stat.get('旅行', g(D,'travel', {})) || {};
+  const expArr = Array.isArray(trav.已探知区域) ? trav.已探知区域 : [];
+  const routeArr = Array.isArray(trav.已知路线) ? trav.已知路线 : [];
+  const trip = (trav.当前行程 && typeof trav.当前行程 === 'object') ? trav.当前行程 : {};
+  const regsRaw = Stat.get('区域状态', {}) || {};
+  const localRep = Stat.get('阵营声望.地方声望', {}) || {};
+  const holdRaw = Stat.get('据点', null) || {};
+  const bagRaw = Stat.get('行囊.背包', {}) || {};
+  const depotRaw = (holdRaw && holdRaw.仓储 && typeof holdRaw.仓储 === 'object') ? holdRaw.仓储 : {};
+  const floorsArr = (typeof FLOORS !== 'undefined' && Array.isArray(FLOORS)) ? FLOORS : [];
+
+  const regKeys = Object.keys(regsRaw);
+  const repKeys = Object.keys(localRep);
+  const bagEntries = Object.entries(bagRaw);
+  const depotEntries = Object.entries(depotRaw);
+
+  const fp = [
+    unlocked ? '1' : '0',
+    curLoc,
+    expArr.join(','),
+    routeArr.join(','),
+    String(trip.起点 || '') + '>' + String(trip.状态 || '') + '>' + String(trip.终点 || ''),
+    regKeys.join(','),
+    repKeys.join(','),
+    String(holdRaw.状态 || '') + '@' + String(holdRaw.所在地 || ''),
+    bagEntries.map(([k,v]) => k + ':' + String((v && v.效果) || '').slice(0,24)).join('|'),
+    depotEntries.map(([k,v]) => k + ':' + String((v && v.效果) || '').slice(0,24)).join('|'),
+    floorsArr.map(f => (f.idx ?? '') + ':' + (f.raw ? f.raw.length : 0)).join(',')
+  ].join('§');
+
+  if(window.__mappaExpCache && window.__mappaExpCache.fp === fp) return window.__mappaExpCache;
+
+  const visitedIds = new Set();
+  const mappedIds = new Set();
+
+  const markVisited = nd => {
+    if(!nd) return;
+    visitedIds.add(nd.id);
+    if(nd.parentId) visitedIds.add(nd.parentId);
+  };
+  const markMapped = nd => {
+    if(!nd) return;
+    if(!visitedIds.has(nd.id)) mappedIds.add(nd.id);
+    if(nd.parentId && !visitedIds.has(nd.parentId)) mappedIds.add(nd.parentId);
+  };
+
+  /* ① 亲身踏足证据（当前地点、行程起点、区域状态、地方声望、自有据点、历史楼层场景标头） */
+  if(curLoc && curLoc !== '未知之地') markVisited(WM.matchLocToNode(curLoc));
+  if(trip.起点 && trip.起点 !== '无') markVisited(WM.matchLocToNode(trip.起点));
+  if(trip.状态 === '空闲' && trip.终点 && trip.终点 !== '无') markVisited(WM.matchLocToNode(trip.终点));
+  regKeys.forEach(k => markVisited(WM.matchLocToNode(k)));
+  repKeys.forEach(k => markVisited(WM.matchLocToNode(k)));
+  if(holdRaw && holdRaw.状态 && holdRaw.状态 !== '无'){
+    markVisited(WM.matchLocToNode(holdRaw.所在地 || holdRaw.名称 || ''));
+  }
+
+  const hasLiveNonDemoEvidence = visitedIds.size > 0 || expArr.length > 0 || floorsArr.some(f => !f.demo && !f.isUser && f.idx !== 0);
+  floorsArr.forEach(f => {
+    if(!f || f.isUser || f.cover || f.idx === 0 || typeof f.raw !== 'string') return;
+    if(hasLiveNonDemoEvidence && f.demo) return;
+    const sig = __extractFloorExplorationSignals(f.raw);
+    sig.locs.forEach(l => markVisited(WM.matchLocToNode(l)));
+    sig.mapTexts.forEach(mt => WM.matchMapTextToNodes(mt).forEach(markMapped));
+  });
+
+  /* ② 舆图与地图道具证据（旅行.已探知区域 + 背包/仓储中的地图/海图/舆图 + 已知路线端点） */
+  expArr.forEach(item => {
+    const s = String(item || '').trim();
+    if(!s) return;
+    if(/^亲历[：:]/.test(s)) WM.matchMapTextToNodes(s.replace(/^亲历[：:]\s*/, '')).forEach(markVisited);
+    else WM.matchMapTextToNodes(s).forEach(markMapped);
+  });
+
+  const scanInventoryMaps = entries => {
+    for(const [inm, info] of entries){
+      const nm = String(inm || '').trim();
+      const ef = String((info && info.效果) || '').trim();
+      if(!nm) continue;
+      if(__MAPPA_ITEM_MAP_RE.test(nm) || __MAPPA_DESC_MAP_RE.test(ef)){
+        WM.matchMapTextToNodes(nm + ' ' + ef).forEach(markMapped);
+      }
+    }
+  };
+  scanInventoryMaps(bagEntries);
+  scanInventoryMaps(depotEntries);
+
+  routeArr.forEach(rtStr => {
+    const s = String(rtStr || '').trim();
+    if(!s) return;
+    WM.ROUTES.forEach(rt => {
+      if(!rt.portal && (s === rt.code || (rt.name && s.includes(rt.name)))){
+        markMapped(WM.byId.get(rt.from));
+        markMapped(WM.byId.get(rt.to));
+      }
+    });
+    WM.matchMapTextToNodes(s).filter(n => n.layer === 'surface').forEach(markMapped);
+  });
+
+  /* ③ CK3 宗主←→下辖二级分省地理一致性传播（独立妖精秘境/小魔界/66迷宫/7异界无 parentId，绝不串亮） */
+  const seedVisited = [...visitedIds];
+  const seedMapped = [...mappedIds];
+  seedVisited.forEach(id => {
+    const nd = WM.byId.get(id);
+    if(!nd) return;
+    const sovId = nd.parentId || (nd.layer === 'surface' ? nd.id : '');
+    if(sovId){
+      (WM.childrenByParent.get(sovId) || []).forEach(ch => {
+        if(!visitedIds.has(ch.id)) mappedIds.add(ch.id);
+      });
+    }
+  });
+  seedMapped.forEach(id => {
+    const nd = WM.byId.get(id);
+    if(!nd) return;
+    const sovId = nd.parentId || (nd.layer === 'surface' ? nd.id : '');
+    if(sovId){
+      if(!visitedIds.has(sovId)) mappedIds.add(sovId);
+      (WM.childrenByParent.get(sovId) || []).forEach(ch => {
+        if(!visitedIds.has(ch.id)) mappedIds.add(ch.id);
+      });
+    }
+  });
+
+  const exploredIds = new Set([...visitedIds, ...mappedIds]);
+  const frontierIds = new Set();
+  exploredIds.forEach(eid => {
+    const nd = WM.byId.get(eid);
+    const macroId = (nd && nd.parentId) ? nd.parentId : eid;
+    const nbSet = WM.neighborsByReg.get(macroId);
+    if(nbSet){
+      nbSet.forEach(nbId => {
+        if(!exploredIds.has(nbId)) frontierIds.add(nbId);
+      });
+    }
+  });
+
+  const exploredNameSet = new Set();
+  let visitedRegionCount = 0, mappedRegionCount = 0, exploredRegionCount = 0;
+  WM.REGIONS.forEach(r => {
+    if(visitedIds.has(r.id)){ visitedRegionCount++; exploredRegionCount++; }
+    else if(mappedIds.has(r.id)){ mappedRegionCount++; exploredRegionCount++; }
+  });
+  exploredIds.forEach(id => {
+    const n = WM.byId.get(id);
+    if(!n) return;
+    [n.name, n.short, n.mapLabel, String(n.wbTitle||'').replace(/^(?:区域|迷宫|国家)[：:]\s*/,'').split(/[（(]/)[0].trim(), ...(n.aliases||[]), ...(n.cities||[]).map(c=>c.split(/[（(]/)[0].trim())]
+      .filter(x => x && x.length >= 2)
+      .forEach(x => exploredNameSet.add(x));
+  });
+
+  const stateObj = {
+    fp,
+    unlocked,
+    visitedIds,
+    mappedIds,
+    exploredIds,
+    frontierIds,
+    exploredNameSet,
+    visitedRegionCount,
+    mappedRegionCount,
+    exploredRegionCount,
+    isExplored: id => unlocked || exploredIds.has(id),
+    rawStatusOf: id => visitedIds.has(id) ? 'visited' : (mappedIds.has(id) ? 'mapped' : 'fog'),
+    isFrontier: id => {
+      if(exploredIds.has(id)) return false;
+      const nd = WM.byId.get(id);
+      const macroId = (nd && nd.parentId) ? nd.parentId : id;
+      return frontierIds.has(id) || frontierIds.has(macroId);
+    },
+    exploredNeighborsOf: id => {
+      const nd = WM.byId.get(id);
+      const macroId = (nd && nd.parentId) ? nd.parentId : id;
+      const nbSet = WM.neighborsByReg.get(macroId);
+      if(!nbSet) return [];
+      const out = [];
+      nbSet.forEach(nbId => {
+        if(exploredIds.has(nbId)){
+          const r = WM.byId.get(nbId);
+          if(r) out.push(r);
+        }
+      });
+      return out;
+    }
+  };
+  window.__mappaExpCache = stateObj;
+  return stateObj;
+}
 
 const __mappaState = {
   inited: false,
@@ -10704,6 +11232,7 @@ const __mappaState = {
   focus: 'all',
   subHub: null,
   selId: 'lescatie',
+  selFogId: '',
   selCity: '',
   cardOpen: true,
   wide: true,
@@ -10785,7 +11314,12 @@ function mappaLiveContext(){
   const fallen = String(wo.雷斯卡特耶沦陷 || '').trim();
   const lv = Number(p.等级) || 1;
   const pTier = Math.min(11, Math.max(1, Math.ceil(lv / 20)));
-  const hereReg = MGE_WORLD_MAP.matchLocToRegion(curLoc);
+  let hereReg = MGE_WORLD_MAP.matchLocToRegion(curLoc);
+  if(!hereReg && (!curLoc || curLoc === '未知之地')){
+    const exp = mappaExplorationState();
+    const firstVis = [...exp.visitedIds].map(id => MGE_WORLD_MAP.byId.get(id)).find(r => r && !r.parentId) || [...exp.visitedIds].map(id => MGE_WORLD_MAP.byId.get(id)).find(Boolean);
+    if(firstVis) hereReg = firstVis.parentId ? (MGE_WORLD_MAP.byId.get(firstVis.parentId) || firstVis) : firstVis;
+  }
 
   const bondsRaw = Stat.get('羁绊', {}) || {};
   const questsRaw = Stat.get('任务', {}) || {};
@@ -10872,8 +11406,10 @@ function mappaHasAnyFilter(){
   return mappaHasGlobalFilter() || __mappaState.ugType !== 'all';
 }
 
-function mappaMatchesFilter(n, isPostFall){
+function mappaMatchesFilter(n, isPostFall, exp){
   if(!n) return false;
+  const E = exp || mappaExplorationState();
+  if(!E.isExplored(n.id)) return false;
   const S = __mappaState;
   if(S.layer === 'under' && S.ugType !== 'all' && n.layer === 'under' && n.subType !== S.ugType) return false;
   if(S.race !== 'all'){
@@ -10897,24 +11433,54 @@ function mappaMatchesFilter(n, isPostFall){
   return true;
 }
 
-function mappaBuildSubPolysSvg(isPostFall){
+function mappaEnsureValidSelection(ctx, exp){
   const S = __mappaState;
   const WM = MGE_WORLD_MAP;
+  if(S.subHub){
+    if(!exp.isExplored(MAPPA_SUBS[S.subHub]?.parentId || S.subHub)) S.subHub = null;
+    else return;
+  }
+  if(S.selFogId && !exp.isExplored(S.selFogId)) return;
+  if(S.selFogId && exp.isExplored(S.selFogId)){ S.selId = S.selFogId; S.selFogId = ''; }
+  const cur = WM.byId.get(S.selId);
+  if(cur && exp.isExplored(cur.id)) return;
+  if(ctx.hereReg && exp.isExplored(ctx.hereReg.id)){
+    S.selId = ctx.hereReg.id;
+    return;
+  }
+  const sameLayerOpen = WM.REGIONS.find(r => r.layer === S.layer && exp.isExplored(r.id));
+  if(sameLayerOpen){ S.selId = sameLayerOpen.id; return; }
+  const anyOpen = WM.REGIONS.find(r => exp.isExplored(r.id));
+  if(anyOpen){ S.selId = anyOpen.id; return; }
+  S.selFogId = S.selId || 'lescatie';
+}
+
+function mappaBuildSubPolysSvg(isPostFall, exp){
+  const S = __mappaState;
+  const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
   const hasF = mappaHasGlobalFilter();
   return Object.entries(WM.SUB_PATHS).map(([sid, d]) => {
     const p = WM.byId.get(sid);
     const par = p && p.parentId ? WM.byId.get(p.parentId) : null;
-    const ok = p ? (mappaMatchesFilter(p, isPostFall) || (par && !hasF && mappaMatchesFilter(par, isPostFall))) : true;
-    const isSel = !S.showHabitat && S.selId === sid;
+    const explored = E.isExplored(sid) || (par && E.isExplored(par.id));
+    if(!explored){
+      const fr = E.isFrontier(sid);
+      const isFogSel = !S.showHabitat && S.selFogId === sid;
+      return `<path id="mm-subpoly-${sid}" class="mm-subpoly is-fog${fr?' is-frontier':''}${isFogSel?' is-fog-sel':''}" data-mpoly="${sid}" d="${d}"/>`;
+    }
+    const ok = p ? (mappaMatchesFilter(p, isPostFall, E) || (par && !hasF && mappaMatchesFilter(par, isPostFall, E))) : true;
+    const isSel = !S.showHabitat && !S.selFogId && S.selId === sid;
     const st = mappaStylePoly(p || par, isSel, ok, S.vmode, isPostFall, true);
     const cls = 'mm-subpoly' + (isSel ? ' is-sel' : '') + (!ok ? ' is-dim' : '');
     return `<path id="mm-subpoly-${sid}" class="${cls}" data-mpoly="${sid}" d="${d}" style="fill:${st.fill};fill-opacity:${st.fop}"/>`;
   }).join('');
 }
 
-function mappaBuildActivePinsSvg(ctx, isPostFall){
+function mappaBuildActivePinsSvg(ctx, isPostFall, exp){
   const S = __mappaState;
   const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
   const subObj = S.subHub ? MAPPA_SUBS[S.subHub] : null;
 
   if(subObj){
@@ -10934,10 +11500,10 @@ function mappaBuildActivePinsSvg(ctx, isPostFall){
 
   if(S.layer === 'surface'){
     const subActive = mappaIsSubActive();
-    const list = subActive ? WM.SURFACE_ALL_POLITIES : WM.SURFACE_SORTED;
+    const list = (subActive ? WM.SURFACE_ALL_POLITIES : WM.SURFACE_SORTED).filter(p => E.isExplored(p.id));
     return list.map(p => {
-      const hit = mappaMatchesFilter(p, isPostFall);
-      const isSel = !S.showHabitat && S.selId === p.id;
+      const hit = mappaMatchesFilter(p, isPostFall, E);
+      const isSel = !S.showHabitat && !S.selFogId && S.selId === p.id;
       const isHere = !!(ctx.hereReg && (ctx.hereReg.id === p.id || (!subActive && ctx.hereReg.parentId === p.id)));
       const cx = p.cap_x != null ? p.cap_x : p.x, cy = p.cap_y != null ? p.cap_y : p.y;
       const blist = ctx.bondsByReg.get(p.id) || [];
@@ -10974,17 +11540,17 @@ function mappaBuildActivePinsSvg(ctx, isPostFall){
   }
 
   if(S.layer === 'under'){
-    const ugPols = WM.REGIONS.filter(x => x.layer === 'under');
+    const ugPols = WM.REGIONS.filter(x => x.layer === 'under' && E.isExplored(x.id));
     const extras = [];
     const cav = WM.byId.get('ug_abyss_cavern');
-    if(cav && (S.ugType === 'all' || S.ugType === 'abyss_trench' || S.ugType === 'dungeon_sunken')){
+    if(cav && E.isExplored(cav.id) && (S.ugType === 'all' || S.ugType === 'abyss_trench' || S.ugType === 'dungeon_sunken')){
       ugPols.filter(x => x.subType === 'abyss_trench' || x.id === 'ug_poseidon_sunken_temple').forEach(tr => {
         extras.push(`<line x1="${tr.cap_x}" y1="${tr.cap_y}" x2="${cav.cap_x}" y2="${cav.cap_y}" stroke="rgba(56,189,248,.44)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="6 4" pointer-events="none"/>`);
       });
     }
     const gearIds = ['ug_antikythera_core','ug_intisuyo_sky_vault','ug_clockwork_rail','ug_trommel_gun_ruin','ug_hyperborea_aurora','ug_polar_ice_ruin','ug_tianshu_armillary','ug_baishan_shenji'];
-    const gearChain = gearIds.map(id => WM.byId.get(id)).filter(Boolean);
-    if(S.ugType === 'all' || S.ugType === 'dungeon_ancient'){
+    const gearChain = gearIds.filter(id => E.isExplored(id)).map(id => WM.byId.get(id)).filter(Boolean);
+    if((S.ugType === 'all' || S.ugType === 'dungeon_ancient') && gearChain.length > 1){
       for(let i = 0; i < gearChain.length - 1; i++){
         extras.push(`<line x1="${gearChain[i].cap_x}" y1="${gearChain[i].cap_y}" x2="${gearChain[i+1].cap_x}" y2="${gearChain[i+1].cap_y}" stroke="rgba(34,211,238,.36)" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-dasharray="4 3" pointer-events="none"/>`);
       }
@@ -10992,8 +11558,8 @@ function mappaBuildActivePinsSvg(ctx, isPostFall){
 
     const ugBoxes = [{ x: MAPPA_VW - 88, y: 105, w: 170, h: 200 }];
     const pins = ugPols.map(u => {
-      const ok = mappaMatchesFilter(u, isPostFall);
-      const isSel = !S.showHabitat && S.selId === u.id;
+      const ok = mappaMatchesFilter(u, isPostFall, E);
+      const isSel = !S.showHabitat && !S.selFogId && S.selId === u.id;
       const isHere = !!(ctx.hereReg && ctx.hereReg.id === u.id);
       const col = u.ugColor || '#fbbf24';
       const cx = u.cap_x != null ? u.cap_x : u.x, cy = u.cap_y != null ? u.cap_y : u.y;
@@ -11022,12 +11588,12 @@ function mappaBuildActivePinsSvg(ctx, isPostFall){
     return extras.join('') + pins;
   }
 
-  const owPols = WM.REGIONS.filter(x => x.layer === 'astral');
+  const owPols = WM.REGIONS.filter(x => x.layer === 'astral' && E.isExplored(x.id));
   const rab = WM.WONDER_SPOTS[S.wonderIdx] || WM.WONDER_SPOTS[0];
   const tethers = [];
   const pins = owPols.map(ow => {
-    const ok = mappaMatchesFilter(ow, isPostFall);
-    const isSel = !S.showHabitat && S.selId === ow.id;
+    const ok = mappaMatchesFilter(ow, isPostFall, E);
+    const isSel = !S.showHabitat && !S.selFogId && S.selId === ow.id;
     const isHere = !!(ctx.hereReg && ctx.hereReg.id === ow.id);
     const cx = ow.cap_x != null ? ow.cap_x : ow.x, cy = ow.cap_y != null ? ow.cap_y : ow.y;
     const port = WM.OW_PORTALS.find(x => x.ow_id === ow.id);
@@ -11044,23 +11610,24 @@ function mappaBuildActivePinsSvg(ctx, isPostFall){
       <text class="mm-ow-lbl mdx-mpin-tag" x="${cx}" y="${+(cy - 21).toFixed(1)}">${esc(lbTxt)}</text>
     </g>`;
   }).join('');
-  if(rab){
+  if(rab && E.isExplored('ow_wonderland')){
     tethers.push(`<text class="mm-portal-lbl" x="${rab.x}" y="${+(rab.y - 11).toFixed(1)}">🐇 兔子洞现世落点：${esc(rab.name)}</text>`);
   }
   return tethers.join('') + pins;
 }
 
-function mappaBuildSurfacePortalsSvg(isPostFall){
+function mappaBuildSurfacePortalsSvg(isPostFall, exp){
   const S = __mappaState;
   const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
   if(S.subHub || S.layer !== 'surface' || !S.showPortals) return '';
   const hasFilter = mappaHasGlobalFilter();
   const parts = [];
-  WM.REGIONS.filter(p => p.layer === 'under').forEach(u => {
+  WM.REGIONS.filter(p => p.layer === 'under' && E.isExplored(p.id)).forEach(u => {
     const isTrench = u.subType === 'abyss_trench';
     const col = u.ugColor || '#f59e0b';
-    const isSel = !S.showHabitat && S.selId === u.id;
-    const hit = hasFilter ? mappaMatchesFilter(u, isPostFall) : false;
+    const isSel = !S.showHabitat && !S.selFogId && S.selId === u.id;
+    const hit = hasFilter ? mappaMatchesFilter(u, isPostFall, E) : false;
     const dim = hasFilter && !hit && !isSel;
     const shortNm = u.short || u.mapLabel || u.name;
     parts.push(`<g class="mm-portal-pin${hit?' is-hit':''}" data-mportal="${esc(u.id)}" ${dim?'opacity=".14"':''} style="cursor:pointer">
@@ -11072,10 +11639,10 @@ function mappaBuildSurfacePortalsSvg(isPostFall){
   });
 
   const rab = WM.WONDER_SPOTS[S.wonderIdx] || WM.WONDER_SPOTS[0];
-  if(rab){
+  if(rab && E.isExplored('ow_wonderland')){
     const owW = WM.byId.get('ow_wonderland');
-    const isSelW = !S.showHabitat && S.selId === 'ow_wonderland';
-    const hitW = hasFilter && owW ? mappaMatchesFilter(owW, isPostFall) : false;
+    const isSelW = !S.showHabitat && !S.selFogId && S.selId === 'ow_wonderland';
+    const hitW = hasFilter && owW ? mappaMatchesFilter(owW, isPostFall, E) : false;
     const dimW = hasFilter && !hitW && !isSelW;
     const shortSpot = ((rab.name || '').split('·')[1] || rab.name || '');
     parts.push(`<g class="mm-portal-pin${hitW?' is-hit':''}" data-mportal="ow_wonderland" data-mrabbit="1" ${dimW?'opacity=".14"':''} style="cursor:pointer">
@@ -11086,10 +11653,10 @@ function mappaBuildSurfacePortalsSvg(isPostFall){
     </g>`);
   }
 
-  WM.OW_PORTALS.filter(x => !x.dynamic).forEach(port => {
+  WM.OW_PORTALS.filter(x => !x.dynamic && E.isExplored(x.ow_id)).forEach(port => {
     const owNode = WM.byId.get(port.ow_id);
-    const isSelO = !S.showHabitat && S.selId === port.ow_id;
-    const hitO = hasFilter && owNode ? mappaMatchesFilter(owNode, isPostFall) : false;
+    const isSelO = !S.showHabitat && !S.selFogId && S.selId === port.ow_id;
+    const hitO = hasFilter && owNode ? mappaMatchesFilter(owNode, isPostFall, E) : false;
     const dimO = hasFilter && !hitO && !isSelO;
     (port.pts || []).forEach(pt => {
       parts.push(`<g class="mm-portal-pin${hitO?' is-hit':''}" data-mportal="${esc(port.ow_id)}" data-mspot="${esc(pt.spot)}" ${dimO?'opacity=".14"':''} style="cursor:pointer">
@@ -11103,34 +11670,79 @@ function mappaBuildSurfacePortalsSvg(isPostFall){
   return parts.join('');
 }
 
-function mappaBuildDrawerHtml(ctx, isPostFall){
+function mappaBuildFogDrawerHtml(ctx, exp){
   const S = __mappaState;
   const WM = MGE_WORLD_MAP;
+  const fogId = S.selFogId || 'unknown';
+  const isFront = exp.isFrontier(fogId);
+  const expNeighbors = exp.exploredNeighborsOf(fogId);
+  const anchorReg = expNeighbors[0] || ctx.hereReg || null;
+  const anchorName = anchorReg ? (anchorReg.short || anchorReg.mapLabel || anchorReg.name) : '';
+
+  return `<div class="mdx-mc-hd">
+      <div class="mdx-mc-title">
+        <h4>${isFront ? '🌫️ 迷雾边缘 · 邻接未明疆域' : '🌫️ 未知疆域 · Terra Incognita'}</h4>
+        <div class="mdx-mc-latin">${isFront ? 'Limbus Terrae Incognitae ｜ 与已探知版图接壤的迷雾前路' : 'Terra Incognita ｜ 重洋与迷雾遮蔽的未探知疆域'}</div>
+      </div>
+      <button type="button" class="mdx-mc-x" data-mcard-close title="收起详情栏" aria-label="收起详情栏">×</button>
+    </div>
+    <div class="mdx-mc-badges">
+      <span class="mdx-mbadge solid" style="background:#574d3e">战争迷雾笼罩</span>
+      <span class="mdx-mbadge">${isFront ? '邻境可探路 / 可购图' : '远方未明之地'}</span>
+      <span class="mdx-mbadge">已探 ${exp.exploredRegionCount} / ${WM.REGIONS.length} 域</span>
+    </div>
+    <div class="mdx-mc-acts">
+      ${(isFront && anchorName) ? `<button type="button" class="mdx-mact pri" data-mfog-explore="${esc(anchorName)}">🧭 自${esc(anchorName)}向此探路</button>` : ''}
+      ${anchorName ? `<button type="button" class="mdx-mact" data-mfog-buymap="${esc(anchorName)}">🗺️ 在${esc(anchorName)}寻购舆图</button>` : ''}
+      <button type="button" class="mdx-mact" data-mopen-fog-lock>🔓 前往「风土志」验印显影</button>
+    </div>
+    ${expNeighbors.length ? `<div class="mdx-mc-live">
+      <div><b>接壤已探知地域</b>${expNeighbors.map(r => esc(r.name)).join(' · ')}</div>
+      <div style="margin-top:3px;font-size:10.9px;opacity:.88">已有陆路或近海航道通往此方迷雾边缘，可筹备干粮向导探路入境，或在邻城书肆商会购买当地舆图。</div>
+    </div>` : ''}
+    <div class="mdx-mc-sec">战争迷雾 · 三种显影途径</div>
+    <div class="mdx-mc-pbox">
+      <div class="mdx-pcard ph"><b>👣 一、亲身踏足（去过）</b>随旅途推进实际抵达某国度、诸侯领、地下城遗迹或异界后，该地域地形、重镇、栖息生态与风土卷宗自动永久显影。</div>
+      <div class="mdx-pcard pm"><b>🗺️ 二、取得地图（购图 / 拓印 / 战利品）</b>在城镇书肆、商会港务、冒险者公会、图书馆或古遗迹中购得或搜获单地地图、七歌岛海图、大洲总图乃至山海全图（收入行囊背包或记入已探知区域），即可驱散对应版图迷雾。</div>
+    </div>
+    <p class="mdx-mc-canon">💡 若想如种族图鉴一般直接临时预览七洲三界全貌，可点击上方「前往『风土志』验印显影」，在「图鉴 → 风土」分栏输入同一枚密语一键驱散全图迷雾（不影响存档真实探知记录）。</p>`;
+}
+
+function mappaBuildDrawerHtml(ctx, isPostFall, exp){
+  const S = __mappaState;
+  const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
   if(!S.cardOpen) return '';
 
   if(S.showHabitat && !S.subHub){
     const groupsHtml = WM.HABITAT_OVERVIEW.map(g => {
-      const btns = g.picks.map(([rid, lb]) =>
+      const openPicks = g.picks.filter(([rid]) => E.isExplored(rid));
+      const fogCount = g.picks.length - openPicks.length;
+      const btns = openPicks.map(([rid, lb]) =>
         `<button type="button" class="mdx-mchip peer" data-mjump="${esc(rid)}">📍 ${esc(lb)}</button>`
-      ).join('');
+      ).join('') + (fogCount > 0 ? `<span class="mdx-mchip" style="opacity:.68;border-style:dashed">🌫️ +${fogCount} 处隐于战争迷雾</span>` : '');
       return `<div class="mdx-mnpc">
         <div class="mdx-mnpc-hd"><span>${esc(g.title)}</span></div>
-        <div style="color:var(--ink-faint);margin:2px 0 5px;font-size:11px"><b>代表栖息种族：</b>${esc(g.species)}</div>
+        ${E.unlocked || openPicks.length ? `<div style="color:var(--ink-faint);margin:2px 0 5px;font-size:11px"><b>代表栖息种族：</b>${esc(E.unlocked ? g.species : '仅展示已探知栖息点（验印或踏足后展开全谱）')}</div>` : ''}
         <div class="mdx-mc-chips">${btns}</div>
       </div>`;
     }).join('');
     return `<div class="mdx-mc-hd">
         <div class="mdx-mc-title">
           <h4>七洲三界 · 正典栖息与地缘总览</h4>
-          <div class="mdx-mc-latin">点选任一地标即可自动切换空间层并推进矢量镜头</div>
+          <div class="mdx-mc-latin">${E.unlocked ? '全图迷雾已暂散 · 点选任一地标直达空间层' : `已探知 ${E.exploredRegionCount} / ${WM.REGIONS.length} 域 · 未踏足亦未获舆图的栖息点隐于迷雾`}</div>
         </div>
         <button type="button" class="mdx-mc-x" data-mhabitat-close title="返回节点详情">×</button>
       </div>
       <div class="mdx-mc-badges">
-        <span class="mdx-mbadge solid" style="background:#15803d">全 237 种图鉴魔物娘 · 275 政权节点</span>
-        <span class="mdx-mbadge">165 主权/307 诸侯 · 66 迷宫海渊 · 7 异界</span>
+        <span class="mdx-mbadge solid" style="background:#15803d">已探知 ${E.exploredRegionCount} / ${WM.REGIONS.length} 政权节点</span>
+        ${!E.unlocked ? `<button type="button" class="mdx-mchip peer" data-mopen-fog-lock>🔓 前往风土志验印全开</button>` : `<span class="mdx-mbadge">👁️ 会话全境显影中</span>`}
       </div>
       <div class="mdx-mc-npcs">${groupsHtml}</div>`;
+  }
+
+  if(!S.subHub && (S.selFogId || !E.isExplored(S.selId))){
+    return mappaBuildFogDrawerHtml(ctx, E);
   }
 
   const subObj = S.subHub ? MAPPA_SUBS[S.subHub] : null;
@@ -11147,6 +11759,14 @@ function mappaBuildDrawerHtml(ctx, isPostFall){
   const isHere = subObj
     ? !!(ctx.curLoc && ctx.curLoc.includes(selNode.name.split(/[·（(]/)[0]))
     : !!(ctx.hereReg && (ctx.hereReg.id === selNode.id || ctx.hereReg.parentId === selNode.id));
+  const rawSt = E.rawStatusOf(selNode.id);
+  const expBadge = isHere
+    ? '<span class="mdx-mbadge here">当前所在</span>'
+    : (rawSt === 'visited'
+        ? '<span class="mdx-mbadge safe">👣 已亲历</span>'
+        : (rawSt === 'mapped'
+            ? '<span class="mdx-mbadge policy">🗺️ 已获舆图</span>'
+            : '<span class="mdx-mbadge">👁️ 验印预览</span>'));
 
   const [tLo, tHi] = WM.parseTierRange(selNode.tier || (parentReg && parentReg.tier));
   const dangerBadge = selNode.restricted
@@ -11185,14 +11805,14 @@ function mappaBuildDrawerHtml(ctx, isPostFall){
     ? [
         ...WM.REGIONS.filter(x => x.layer === 'surface' && x.parentId === selNode.id),
         ...WM.SUB_FIEFS.filter(x => x.parentId === selNode.id)
-      ]
+      ].filter(x => E.isExplored(x.id))
     : [];
   let ck3HierarchyBox = '';
-  if(sovereignParent){
+  if(sovereignParent && E.isExplored(sovereignParent.id)){
     const sibs = [
       ...WM.REGIONS.filter(x => x.layer === 'surface' && x.parentId === sovereignParent.id),
       ...WM.SUB_FIEFS.filter(x => x.parentId === sovereignParent.id)
-    ];
+    ].filter(x => E.isExplored(x.id));
     ck3HierarchyBox = `<div class="mdx-mc-xbar" style="border-color:rgba(180,83,9,.45);background:rgba(180,83,9,.07)">
       <div class="mdx-mc-xbar-hd" style="color:#9a3412">
         <span>👑 所属宗主国：${esc(sovereignParent.name)}</span>
@@ -11249,7 +11869,9 @@ function mappaBuildDrawerHtml(ctx, isPostFall){
     ? WM.ROUTES.filter(rt => rt.from === selNode.id || rt.to === selNode.id || rt.from === routeTargetId || rt.to === routeTargetId).map(rt => {
         const oid = (rt.from === selNode.id || rt.from === routeTargetId) ? rt.to : rt.from;
         const o = WM.byId.get(oid);
-        return (o && o.id !== selNode.id) ? { o, rt } : null;
+        if(!o || o.id === selNode.id) return null;
+        if(rt.portal && !E.isExplored(o.id)) return null;
+        return { o, rt, open: E.isExplored(o.id) };
       }).filter(Boolean)
     : [];
 
@@ -11262,10 +11884,10 @@ function mappaBuildDrawerHtml(ctx, isPostFall){
 
   const hasFilter = !subObj && mappaHasGlobalFilter();
   const allMatchedPeers = hasFilter
-    ? WM.REGIONS.filter(p => mappaMatchesFilter(p, isPostFall))
+    ? WM.REGIONS.filter(p => mappaMatchesFilter(p, isPostFall, E))
     : [];
   const visiblePeers = (!subObj && !hasFilter)
-    ? WM.REGIONS.filter(p => p.layer === S.layer && mappaMatchesFilter(p, isPostFall))
+    ? WM.REGIONS.filter(p => p.layer === S.layer && mappaMatchesFilter(p, isPostFall, E))
     : [];
   let crossLayerBox = '';
   if(hasFilter){
@@ -11274,8 +11896,8 @@ function mappaBuildDrawerHtml(ctx, isPostFall){
     const mOw   = allMatchedPeers.filter(p => p.layer === 'astral').length;
     const activeSp = (S.race !== 'all' && WM.spByNo.has(S.race)) ? WM.spByNo.get(S.race) : null;
     const hdTxt = activeSp
-      ? `🧬 已锁定种族：NO.${esc(activeSp.no)} ${esc(activeSp.name)}（三界共 ${allMatchedPeers.length} 处）`
-      : `🔎 跨三界检索命中 ${allMatchedPeers.length} 处栖息地 / 节点`;
+      ? `🧬 已锁定种族：NO.${esc(activeSp.no)} ${esc(activeSp.name)}（已探知命中 ${allMatchedPeers.length} 处）`
+      : `🔎 跨三界已探知命中 ${allMatchedPeers.length} 处节点`;
     crossLayerBox = `<div class="mdx-mc-xbar">
       <div class="mdx-mc-xbar-hd">
         <span>${hdTxt}</span>
@@ -11303,7 +11925,7 @@ function mappaBuildDrawerHtml(ctx, isPostFall){
       ${curPolicyLabel ? `<span class="mdx-mbadge policy">${esc(curPolicyLabel)}</span>` : ''}
       <span class="mdx-mbadge">${esc(selNode.tier || 'T1~T5')}</span>
       ${dangerBadge}
-      ${isHere ? '<span class="mdx-mbadge here">当前所在</span>' : ''}
+      ${expBadge}
       ${selNode.umbrella ? `<span class="mdx-mbadge">统称：${esc(selNode.umbrella)}</span>` : ''}
     </div>
     <div class="mdx-mc-acts">
@@ -11334,81 +11956,93 @@ function mappaBuildDrawerHtml(ctx, isPostFall){
       </div>` : ''}
     ${(selNode.desc || (subObj && subObj.desc)) ? `<div class="mdx-mc-sec">地缘格局与风貌定位</div><p class="mdx-mc-desc">${esc(selNode.desc || subObj.desc)}</p>` : ''}
     ${selNode.canon ? `<div class="mdx-mc-sec">世界观风物与生态锚点</div><p class="mdx-mc-canon">${esc(selNode.canon)}</p>` : ''}
-    ${races.length ? `<div class="mdx-mc-sec">图鉴栖息种族（共 ${races.length} 种 · 点选可反查全球栖息地）</div><div class="mdx-mc-chips">${races.map(rc => {
+    ${races.length ? `<div class="mdx-mc-sec">图鉴栖息种族（共 ${races.length} 种 · 点选可反查已探知栖息地）</div><div class="mdx-mc-chips">${races.map(rc => {
       const m = String(rc).match(/NO\.(\d{3})/);
       const rno = m ? m[1] : '';
       return rno
-        ? `<button type="button" class="mdx-mchip race${S.race===rno?' on':''}" data-mrace="${rno}" title="点击反查该魔物娘在七洲三界的全部栖息地">${esc(rc)}</button>`
+        ? `<button type="button" class="mdx-mchip race${S.race===rno?' on':''}" data-mrace="${rno}" title="点击反查该魔物娘在已探知疆域的栖息地">${esc(rc)}</button>`
         : `<span class="mdx-mchip">${esc(rc)}</span>`;
     }).join('')}</div>` : ''}
     ${npcs.length ? `<div class="mdx-mc-sec">代表生态人物与强者样板（共 ${npcs.length} 位）</div>
       <div class="mdx-mc-npcs">${npcs.map(n => `<div class="mdx-mnpc"><div class="mdx-mnpc-hd"><span>${esc(n.name)}</span><span class="mdx-mnpc-t">${esc(n.tier)}</span></div><div>${esc(n.note)}</div></div>`).join('')}</div>` : ''}
-    ${neighbors.length ? `<div class="mdx-mc-sec">相连商路与跨界传送门</div>
-      <div class="mdx-mc-chips">${neighbors.map(({o, rt}) => `<button type="button" class="mdx-mchip route" data-mjump="${esc(o.id)}">${rt.portal?'✦ ':'→ '}${esc(o.short||o.mapLabel||o.name)} <small>(${esc(rt.code)})</small></button>`).join('')}</div>` : ''}
-    ${hasFilter && allMatchedPeers.length >= 1 ? `<div class="mdx-mc-sec">跨三界匹配栖息地 / 节点（${allMatchedPeers.length} 处）</div>
+    ${neighbors.length ? `<div class="mdx-mc-sec">相连商路与邻境航向</div>
+      <div class="mdx-mc-chips">${neighbors.map(({o, rt, open}) => open
+        ? `<button type="button" class="mdx-mchip route" data-mjump="${esc(o.id)}">${rt.portal?'✦ ':'→ '}${esc(o.short||o.mapLabel||o.name)} <small>(${esc(rt.code)})</small></button>`
+        : `<button type="button" class="mdx-mchip route" data-mfog-jump="${esc(o.id)}" title="尚未探知此路线彼端疆域 · 点击聚焦迷雾边缘">→ 🌫️ 迷雾未知邻境 <small>(${esc(rt.code)})</small></button>`
+      ).join('')}</div>` : ''}
+    ${hasFilter && allMatchedPeers.length >= 1 ? `<div class="mdx-mc-sec">已探知匹配栖息地 / 节点（${allMatchedPeers.length} 处）</div>
       <div class="mdx-mc-chips">${allMatchedPeers.slice(0, 64).map(it => {
         const ico = it.layer === 'under' ? (it.ugIcon || '🕳️') : (it.layer === 'astral' ? '✨' : '🌍');
         return `<button type="button" class="mdx-mchip peer${it.id===selNode.id?' on':''}" data-mjump="${esc(it.id)}">${esc(ico)} ${esc(it.short||it.mapLabel||it.name)}</button>`;
       }).join('')}</div>` : ''}
-    ${!hasFilter && visiblePeers.length > 1 ? `<div class="mdx-mc-sec">当前层节点速览（前 ${Math.min(48, visiblePeers.length)} / ${visiblePeers.length}）</div>
+    ${!hasFilter && visiblePeers.length > 1 ? `<div class="mdx-mc-sec">当前层已探知节点（前 ${Math.min(48, visiblePeers.length)} / ${visiblePeers.length}）</div>
       <div class="mdx-mc-chips">${visiblePeers.slice(0, 48).map(it => `<button type="button" class="mdx-mchip peer${it.id===selNode.id?' on':''}" data-mpick="${esc(it.id)}">${esc(it.short||it.mapLabel||it.name)}</button>`).join('')}</div>` : ''}`;
 }
 
-function mappaBuildLegendItemsHtml(){
+function mappaBuildLegendItemsHtml(exp){
   const S = __mappaState;
+  const E = exp || mappaExplorationState();
+  const fogChip = !E.unlocked ? `<span><i class="mdx-ml-sw" style="background:#584e3f"></i>战争迷雾(未踏足/未获图)</span>` : '';
   if(S.layer === 'under'){
-    return [
+    return fogChip + [
       ['#22d3ee','远古机巧'],['#60a5fa','教团封印'],['#ef4444','古魔王战塞'],
       ['#c084fc','王陵冥宫'],['#f59e0b','矿国生态'],['#14b8a6','海底沉殿'],['#0284c7','无光深渊']
     ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('');
   }
   if(S.layer === 'astral'){
-    return `<span><i class="mdx-ml-sw" style="background:#a855f7"></i>异界星位</span><span><i class="mdx-ml-sw" style="background:#ec4899"></i>兔子洞随机落点</span><span>┈ 投影锚点</span>`;
+    return fogChip + `<span><i class="mdx-ml-sw" style="background:#a855f7"></i>异界星位</span><span><i class="mdx-ml-sw" style="background:#ec4899"></i>兔子洞落点</span><span>┈ 投影锚点</span>`;
   }
   if(S.vmode === 'policy_tint'){
-    return [
+    return fogChip + [
       ['#1e3a8a','神权讨伐'],['#3b82f6','世俗皇权'],['#b45309','武道退魔'],['#0d9488','契约中立'],
       ['#16a34a','礼法共治'],['#e11d48','魔界稳健'],['#9333ea','暗黑猎夫'],['#64748b','荒野自治']
     ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('');
   }
   if(S.vmode === 'faith_tint'){
-    return [
+    return fogChip + [
       ['#2563eb','主神'],['#c026d3','堕落神'],['#6d28d9','赫尔'],['#e11d48','爱/酒神'],
       ['#0891b2','斗/海神'],['#10b981','元素精灵'],['#f59e0b','百神/妖精'],['#b91c1c','武圣/魔威'],['#475569','无神'],['#16a34a','泛灵']
     ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('');
   }
   if(S.vmode === 'political'){
-    return [
+    return fogChip + [
       ['#fbbf24','大国都城'],['#38bdf8','异族王国'],['#2c5fa8','教团秩序'],
       ['#2d8659','明绿亲魔'],['#b83256','暗黑魔界'],['#db2777','🐇兔子洞']
     ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('');
   }
-  return [
+  return fogChip + [
     ['#ded7c7','雪峰'],['#9c8b5e','平原'],['#656846','林海'],
     ['#b4996c','砂海'],['#864637','魔界红土'],['#443834','火山']
-  ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('') + '<span>✦ >=215%自动展开诸侯&5K底图</span>';
+  ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('') + '<span>✦ >=215%展开诸侯&5K底图</span>';
 }
 
-function mappaBuildQuickStripHtml(isPostFall){
+function mappaBuildQuickStripHtml(isPostFall, exp){
   const S = __mappaState;
   const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
   if(S.subHub) return '';
-  const specials = WM.REGIONS.filter(p => p.layer !== 'surface' && mappaMatchesFilter(p, isPostFall));
+  const allSpecials = WM.REGIONS.filter(p => p.layer !== 'surface');
+  const specials = allSpecials.filter(p => mappaMatchesFilter(p, isPostFall, E));
+  const hiddenCnt = allSpecials.length - allSpecials.filter(p => E.isExplored(p.id)).length;
   const shown = S.qstripAll ? specials : specials.slice(0, 15);
   const pills = shown.map(p => {
     const isUg = p.layer === 'under';
-    const on = !S.showHabitat && S.selId === p.id;
+    const on = !S.showHabitat && !S.selFogId && S.selId === p.id;
     return `<button type="button" class="mdx-mqpill${isUg?' ug':''}${on?' on':''}" data-mjump="${esc(p.id)}">${esc(isUg ? (p.ugIcon || '🕳️') : '✨')}${esc(p.short || p.mapLabel || p.name)}</button>`;
   }).join('');
   const moreBtn = specials.length > 15
-    ? `<button type="button" class="mdx-mqmore" data-mqstrip-more>${S.qstripAll ? '收起跨层列表' : `展开全部 ${specials.length} 处异界与迷宫`}</button>`
+    ? `<button type="button" class="mdx-mqmore" data-mqstrip-more>${S.qstripAll ? '收起跨层列表' : `展开全部 ${specials.length} 处已探异界与迷宫`}</button>`
     : '';
-  return `<span class="mdx-mqs-lbl">快捷跨层直达（7异界 + 66迷宫洞窟海渊）：</span>${pills}${moreBtn}`;
+  const fogHint = (!E.unlocked && hiddenCnt > 0)
+    ? `<span style="font-size:10.6px;color:var(--ink-faint)">（另有 ${hiddenCnt} 处迷宫/异界隐于战争迷雾）</span>`
+    : '';
+  return `<span class="mdx-mqs-lbl">已探跨层秘境（${specials.length} / ${allSpecials.length}）：</span>${pills || '<span style="font-size:10.8px;color:var(--ink-faint)">尚未探知地下迷宫或异界入口</span>'}${moreBtn}${fogHint}`;
 }
 
-function mappaBuildDirHtml(ctx, isPostFall){
+function mappaBuildDirHtml(ctx, isPostFall, exp){
   const S = __mappaState;
   const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
   const subObj = S.subHub ? MAPPA_SUBS[S.subHub] : null;
   if(subObj){
     return `<div class="mdx-mdir-g"><span class="mdx-mdir-t">${esc(subObj.title)}：</span>${subObj.nodes.map(n => `<button type="button" class="mdx-mdir-i${S.selId===n.id?' on':''}" data-mpick="${esc(n.id)}">${esc(n.name)}</button>`).join('')}</div>`;
@@ -11417,21 +12051,27 @@ function mappaBuildDirHtml(ctx, isPostFall){
   const groups = hasFilter ? MAPPA_GROUPS : MAPPA_GROUPS.filter(g => g.layer === S.layer);
   const selNode = WM.byId.get(S.selId);
   return groups.map(g => {
-    const items = g.ids.map(id => WM.byId.get(id)).filter(r => r && mappaMatchesFilter(r, isPostFall));
-    if(!items.length) return '';
+    const allInGroup = g.ids.map(id => WM.byId.get(id)).filter(Boolean);
+    const items = allInGroup.filter(r => mappaMatchesFilter(r, isPostFall, E));
+    const fogCnt = E.unlocked ? 0 : allInGroup.filter(r => !E.isExplored(r.id)).length;
+    if(!items.length && (hasFilter || !fogCnt)) return '';
     const gPre = hasFilter ? (g.layer === 'under' ? '🕳️ ' : (g.layer === 'astral' ? '✨ ' : '🌍 ')) : '';
-    return `<div class="mdx-mdir-g"><span class="mdx-mdir-t">${gPre}${esc(g.title)}（${items.length}）</span>${items.map(r => {
+    return `<div class="mdx-mdir-g"><span class="mdx-mdir-t">${gPre}${esc(g.title)}（${items.length}/${allInGroup.length}）</span>${items.map(r => {
       const here = ctx.hereReg && (ctx.hereReg.id === r.id || ctx.hereReg.parentId === r.id);
-      const isOn = !S.showHabitat && (S.selId === r.id || (selNode && selNode.parentId === r.id));
+      const isOn = !S.showHabitat && !S.selFogId && (S.selId === r.id || (selNode && selNode.parentId === r.id));
       const attr = r.layer !== S.layer ? `data-mjump="${esc(r.id)}"` : `data-mpick="${esc(r.id)}"`;
       return `<button type="button" class="mdx-mdir-i${isOn?' on':''}${here?' here':''}" ${attr}>${esc(r.short || r.mapLabel || r.name)}</button>`;
-    }).join('')}</div>`;
-  }).filter(Boolean).join('') || emptyNote('当前筛选条件下无匹配节点，可点击「重置」恢复全图。');
+    }).join('')}${(!hasFilter && fogCnt > 0) ? `<span class="mdx-mdir-i" style="opacity:.58;cursor:default;border-style:dashed">🌫️ +${fogCnt} 处迷雾未探</span>` : ''}</div>`;
+  }).filter(Boolean).join('') || emptyNote('当前已探知疆域内无匹配节点，可重置筛选或探索新地图。');
 }
 
-function mappaComputeToneText(isPostFall){
+function mappaComputeToneText(isPostFall, exp){
   const S = __mappaState;
   const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
+  if(!E.unlocked){
+    return `【CK3 战争迷雾生效中 · 已探知 ${E.exploredRegionCount} / ${WM.REGIONS.length} 处（亲历 ${E.visitedRegionCount} · 购图 ${E.mappedRegionCount}）】未踏足且未取得地图的大陆、秘境、迷宫与异界笼罩于古海图迷雾之下；前往「图鉴 → 风土」输入密语可一键临时显影全图。`;
+  }
   if(S.subHub && MAPPA_SUBS[S.subHub]) return MAPPA_SUBS[S.subHub].desc;
   if(S.layer === 'under'){
     return '【七洲地壳迷宫 · 天然溶洞大空洞 · 神代王陵 · 海底沉殿与无光深渊层（66 处）】涵盖远古失落机巧（9）、教团封印禁区（7）、先代魔王战争古塞（9）、神代王陵冥宫（9）、地底矿国与天然溶洞大空洞（23，含格拉希亚冰之宫殿与龙都三星瀑布水迷宫）、海底沉没神殿（6，含第七歌岛海底沉舰女王·蒂亚娜）及大海无光深渊海沟（3）。';
@@ -11462,18 +12102,20 @@ function mappaStylePoly(p, isSel, ok, vmode, isPostFall, isSubPoly){
   return { fill, fop };
 }
 
-function mappaSvgClasses(S, subActive, hasFilter){
+function mappaSvgClasses(S, subActive, hasFilter, exp){
   const cls = ['mdx-map-svg'];
   if(!S.showBorders) cls.push('hide-borders');
   if(!S.showLabels) cls.push('hide-labels');
   if(S.z >= 1.36 || hasFilter) cls.push('lod-z1');
   if(S.z >= 2.85 || hasFilter) cls.push('lod-sub-dense');
   if(subActive) cls.push('is-subactive');
+  if(exp && !exp.unlocked) cls.push('has-fog');
   return cls.join(' ');
 }
 
 function renderMappa(){
   if(!__wbIndex && !__wbIndexing && !__wbNoHost) loadWbIndex();
+  const exp = mappaExplorationState();
   const ctx = mappaLiveContext();
   const WM = MGE_WORLD_MAP;
   const S = __mappaState;
@@ -11484,6 +12126,7 @@ function renderMappa(){
       S.selId = ctx.hereReg.id;
     }
   }
+  mappaEnsureValidSelection(ctx, exp);
   const isPostFall = mappaIsPostFall(ctx);
   const subObj = S.subHub ? MAPPA_SUBS[S.subHub] : null;
   if(subObj){
@@ -11491,12 +12134,6 @@ function renderMappa(){
       S.selId = subObj.nodes[0] ? subObj.nodes[0].id : 'lc_cap';
       S.selCity = '';
     }
-  } else if(!WM.byId.has(S.selId)){
-    const activeNodes = WM.REGIONS.filter(r => r.layer === S.layer);
-    S.selId = (ctx.hereReg && WM.byId.has(ctx.hereReg.id))
-      ? ctx.hereReg.id
-      : (activeNodes[0] ? activeNodes[0].id : 'lescatie');
-    S.selCity = '';
   }
 
   if(S.z >= 2.0) ensureMappa5kReady();
@@ -11510,6 +12147,7 @@ function renderMappa(){
 
   const polCounts = {}, faithCounts = {};
   WM.REGIONS.forEach(r => {
+    if(!exp.isExplored(r.id)) return;
     const pk = mappaEffPolicy(r, isPostFall), fk = mappaEffFaith(r, isPostFall);
     polCounts[pk] = (polCounts[pk] || 0) + 1;
     faithCounts[fk] = (faithCounts[fk] || 0) + 1;
@@ -11524,39 +12162,43 @@ function renderMappa(){
     }).join('');
     svgInner = `<g id="mappa-vp" transform="translate(${S.tx.toFixed(1)}, ${S.ty.toFixed(1)}) scale(${S.z.toFixed(3)})">
       <rect x="-3000" y="-2000" width="8000" height="5500" fill="var(--mm-land)"/>
-      <rect x="110" y="88" width="1580" height="884" rx="28" fill="var(--mm-land)" stroke="var(--mm-coast)" stroke-width="3"/>
-      <rect x="132" y="110" width="1536" height="840" rx="20" fill="none" stroke="var(--mm-coast)" stroke-dasharray="6 6" stroke-width="1.3" opacity=".55"/>
-      <circle cx="900" cy="530" r="350" fill="var(--mm-mist-f)" stroke="var(--mm-mist-s)" stroke-dasharray="8 6" stroke-width="1.8" opacity=".68"/>
-      <text x="900" y="156" text-anchor="middle" fill="var(--mm-sub-ink)" font-size="24" font-weight="700" letter-spacing="4">${esc(subObj.title)}</text>
-      <g id="mappa-routes">${lines}</g>
-      <g id="mappa-active-pins">${mappaBuildActivePinsSvg(ctx, isPostFall)}</g>
+      <g>${lines}</g>
+      <g id="mappa-active-pins">${mappaBuildActivePinsSvg(ctx, isPostFall, exp)}</g>
     </g>`;
   } else {
     const isSurf = S.layer === 'surface';
     const bgInfo = mappaDesiredBgUrl(S.z);
-    const bgHref = customBg || bgInfo.url;
-
     const selNode = WM.byId.get(S.selId);
-    const selMacroId = (selNode && selNode.parentId) ? selNode.parentId : S.selId;
+    const selMacroId = (!S.selFogId && selNode && selNode.parentId) ? selNode.parentId : (!S.selFogId ? S.selId : '');
+    const fogMacroId = S.selFogId ? ((WM.byId.get(S.selFogId)?.parentId) || S.selFogId) : '';
 
-    const polysSvg = Object.entries(WM.REALM_PATHS).map(([rid, d]) => {
-      const p = WM.byId.get(rid);
-      const ok = p ? mappaMatchesFilter(p, isPostFall) : true;
-      const isSel = !S.showHabitat && selMacroId === rid;
-      const st = mappaStylePoly(p, isSel, ok, S.vmode, isPostFall, false);
-      const cls = 'mm-poly' + (p && p.tierClass === 'empire' ? ' tier-empire' : '') + (isSel ? ' is-sel' : '') + (!ok ? ' is-dim' : '');
-      return `<path id="mm-poly-${rid}" class="${cls}" data-mpoly="${rid}" d="${d}" style="fill:${st.fill};fill-opacity:${st.fop}"/>`;
-    }).join('');
+    /* 先渲染迷雾多边形，再渲染已探知多边形，确保已探知国界始终清晰压在相邻迷雾之上 */
+    const fogPolys = [], openPolys = [];
+    for(const [rid, d] of Object.entries(WM.REALM_PATHS)){
+      if(!exp.isExplored(rid)){
+        const fr = exp.isFrontier(rid);
+        const isFSel = !S.showHabitat && fogMacroId === rid;
+        fogPolys.push(`<path id="mm-poly-${rid}" class="mm-poly is-fog${fr?' is-frontier':''}${isFSel?' is-fog-sel':''}" data-mpoly="${rid}" d="${d}"/>`);
+      } else {
+        const p = WM.byId.get(rid);
+        const ok = p ? mappaMatchesFilter(p, isPostFall, exp) : true;
+        const isSel = !S.showHabitat && selMacroId === rid;
+        const st = mappaStylePoly(p, isSel, ok, S.vmode, isPostFall, false);
+        const cls = 'mm-poly' + (p && p.tierClass === 'empire' ? ' tier-empire' : '') + (isSel ? ' is-sel' : '') + (!ok ? ' is-dim' : '');
+        openPolys.push(`<path id="mm-poly-${rid}" class="${cls}" data-mpoly="${rid}" d="${d}" style="fill:${st.fill};fill-opacity:${st.fop}"/>`);
+      }
+    }
+    const polysSvg = fogPolys.join('') + openPolys.join('');
 
-    /* 二级诸侯分省(307)与微城村落(777)仅在达到对应缩放层级时懒挂载，大幅削减初始 SVG 节点数 */
-    const subPolysHtml = subActive ? mappaBuildSubPolysSvg(isPostFall) : '';
+    const subPolysHtml = subActive ? mappaBuildSubPolysSvg(isPostFall, exp) : '';
     const natBordersHtml = subActive ? WM.getStaticNatBordersSvg() : '';
     const subLabelsHtml = subActive ? WM.getStaticSublabelsSvg() : '';
     const citiesHtml = (isSurf && S.z >= 2.05) ? WM.getStaticCitiesSvg() : '';
 
     const ryu = WM.byId.get('ryugujo');
+    const ryuOpen = exp.isExplored('ryugujo');
     const ryuSvg = ryu
-      ? `<g id="mappa-ryugujo" data-mpoly="ryugujo" style="cursor:pointer;display:${isSurf?'block':'none'}"><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="22" fill="rgba(186,206,218,.18)" stroke="#dfd2b2" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="11" fill="rgba(222,206,168,.28)" stroke="#f5ebd2" stroke-width="1.1"/></g>`
+      ? `<g id="mappa-ryugujo" class="${ryuOpen?'':'is-fog-hidden'}" data-mpoly="ryugujo" style="cursor:pointer;display:${isSurf?'block':'none'}"><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="22" fill="rgba(186,206,218,.18)" stroke="#dfd2b2" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="${ryu.cap_x}" cy="${ryu.cap_y}" r="11" fill="rgba(222,206,168,.28)" stroke="#f5ebd2" stroke-width="1.1"/></g>`
       : '';
 
     svgInner = `${WM.STATIC_DEFS_SVG}
@@ -11567,28 +12209,35 @@ function renderMappa(){
         ${!customBg ? `<image id="mappa-terrain-5k" class="mm-terrain-img mm-terrain-5k" data-tier="5k" ${__mappa5kReady ? `href="${esc(__mappaTerrain5kUrl)}"` : ''} x="0" y="0" width="${MAPPA_VW}" height="${MAPPA_VH}" preserveAspectRatio="none" pointer-events="none" style="display:${bgInfo.tier==='5k'?'block':'none'}"/>` : ''}
         <rect id="mappa-theme-tint" class="mm-theme-tint" x="0" y="0" width="${MAPPA_VW}" height="${MAPPA_VH}" pointer-events="none"/>
       </g>
+      <g id="mappa-lakes" pointer-events="none" style="display:${isSurf && S.vmode !== 'terrain'?'block':'none'}">${WM.STATIC_LAKES_SVG}</g>
       ${ryuSvg}
-      <g id="mappa-realms" style="display:${isSurf && !subActive?'block':'none'}">${polysSvg}</g>
+      <g id="mappa-realms" style="display:${(isSurf && !subActive) || !isSurf?'block':'none'}">${polysSvg}</g>
       <g id="mappa-subfiefs" data-mounted="${subActive?'1':'0'}" style="display:${isSurf && subActive?'block':'none'}">${subPolysHtml}</g>
       <g id="mappa-nat-borders" data-mounted="${subActive?'1':'0'}" pointer-events="none" style="display:${isSurf && subActive?'block':'none'}">${natBordersHtml}</g>
-      <g id="mappa-lakes" pointer-events="none" style="display:${isSurf && S.vmode !== 'terrain'?'block':'none'}">${WM.STATIC_LAKES_SVG}</g>
-      <g id="mappa-routes" pointer-events="none">${WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes)}</g>
+      <g id="mappa-fog-wm" pointer-events="none" style="display:${!exp.unlocked?'block':'none'}">${WM.STATIC_FOG_WM_SVG}</g>
+      <g id="mappa-routes" pointer-events="none">${WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes, exp)}</g>
       <g id="mappa-seas" style="display:${isSurf?'block':'none'}">${WM.STATIC_SEAS_SVG}</g>
       <g id="mappa-subcaps" style="display:${isSurf?'block':'none'}">${WM.STATIC_SUBCAPS_SVG}</g>
       <g id="mappa-cities" data-mounted="${(isSurf && S.z >= 2.05)?'1':'0'}" style="display:${isSurf && S.z >= 2.05?'block':'none'}">${citiesHtml}</g>
-      <g id="mappa-surf-portals" style="display:${isSurf && S.showPortals?'block':'none'}">${mappaBuildSurfacePortalsSvg(isPostFall)}</g>
-      <g id="mappa-active-pins">${mappaBuildActivePinsSvg(ctx, isPostFall)}</g>
+      <g id="mappa-surf-portals" style="display:${isSurf && S.showPortals?'block':'none'}">${mappaBuildSurfacePortalsSvg(isPostFall, exp)}</g>
+      <g id="mappa-active-pins">${mappaBuildActivePinsSvg(ctx, isPostFall, exp)}</g>
       <g id="mappa-labels" style="display:${isSurf && !subActive?'block':'none'}">${WM.STATIC_LABELS_SVG}</g>
       <g id="mappa-sublabels" data-mounted="${subActive?'1':'0'}" style="display:${isSurf && subActive?'block':'none'}">${subLabelsHtml}</g>
     </g>`;
   }
 
-  const totalMatches = WM.REGIONS.filter(r => mappaMatchesFilter(r, isPostFall)).length;
+  const totalMatches = WM.REGIONS.filter(r => mappaMatchesFilter(r, isPostFall, exp)).length;
   const stageCls = [
     'mdx-map-stage',
     S.is3d ? 'is-3d' : '',
     subObj ? 'is-sub' : (S.layer === 'under' ? 'is-under' : (S.layer === 'astral' ? 'is-astral' : ''))
   ].filter(Boolean).join(' ');
+
+  const fogBtnHtml = !subObj
+    ? (exp.unlocked
+        ? `<button type="button" class="mdx-mbtn fog-pill on" data-mrelock-fog title="全图战争迷雾已由「风土志」验印暂散 · 点击可重新覆上迷雾（已踏足/已获舆图进度保留）">👁️ 迷雾已散</button>`
+        : `<button type="button" class="mdx-mbtn fog-pill" data-mopen-fog-lock title="CK3 战争迷雾生效中（去过或获得地图才显影）· 点击前往「图鉴→风土」输入密语一键驱散">🌫️ 迷雾 ${exp.exploredRegionCount}/${WM.REGIONS.length}</button>`)
+    : '';
 
   return `<div class="mdx-map-wrap${S.wide?' is-wide':''}${S.cardOpen?' has-card':''}" id="mappa-wrap">
     <div class="mdx-map-top">
@@ -11607,8 +12256,9 @@ function renderMappa(){
              </span>`}
       </div>
       <div class="mdx-map-tools">
-        <button type="button" class="mdx-mbtn" data-mlocate ${ctx.hereReg ? '' : 'disabled'} title="${esc(ctx.curLoc ? '当前位置：'+ctx.curLoc : '尚未获取当前世界.地点')}">📍 定位${ctx.hereReg ? `·${esc(ctx.hereReg.short||ctx.hereReg.mapLabel)}` : ''}</button>
-        ${!subObj ? `<button type="button" class="mdx-mbtn rabbit" data-mwonder-roll title="重抽不可思议之国兔子洞在五洲森林的随机落点">🎲 兔子洞</button>` : ''}
+        ${fogBtnHtml}
+        <button type="button" class="mdx-mbtn" data-mlocate ${ctx.hereReg ? '' : 'disabled'} title="${esc(ctx.curLoc ? '当前位置：'+ctx.curLoc : '定位至当前已踏足地域')}">📍 定位${ctx.hereReg ? `·${esc(ctx.hereReg.short||ctx.hereReg.mapLabel)}` : ''}</button>
+        ${(!subObj && exp.isExplored('ow_wonderland')) ? `<button type="button" class="mdx-mbtn rabbit" data-mwonder-roll title="重抽不可思议之国兔子洞在五洲森林的随机落点">🎲 兔子洞</button>` : ''}
         ${!subObj ? `<button type="button" class="mdx-mbtn${(S.fbarOpen||hasFilter)?' on':''}" data-mfbar-toggle title="展开/收起高级筛选、图层开关与风貌导览">⚙️ 筛选/图层${hasFilter?' ●':''}</button>` : ''}
         <button type="button" class="mdx-mbtn${S.wide?' on':''}" data-mwide title="拓宽舆图工作台并启用左右分栏视图">⛶ 宽幅</button>
         <button type="button" class="mdx-mbtn" data-mfs title="切换魔典全屏阅览模式">全屏</button>
@@ -11618,10 +12268,10 @@ function renderMappa(){
     </div>
 
     ${!subObj ? `<div class="mdx-map-qbar">
-      <input id="mappa-q" class="mdx-map-search" type="search" autocomplete="off" aria-label="检索舆图区域" placeholder="搜全部237种族(如厄喀德娜/苍白骑士/NO.015) / 国名 / 诸侯领 / 迷宫…" value="${esc(S.q)}">
+      <input id="mappa-q" class="mdx-map-search" type="search" autocomplete="off" aria-label="检索舆图区域" placeholder="${exp.unlocked ? '搜全部237种族(如厄喀德娜/苍白骑士/NO.015) / 国名 / 诸侯领 / 迷宫…' : '在已探知疆域中检索国名 / 诸侯领 / 栖息种族（迷雾区需踏足、购图或于风土志验印）'}" value="${esc(S.q)}">
       <select id="mappa-f-race" class="mdx-msel race" aria-label="按237种图鉴魔物娘栖息地筛选">
-        <option value="all" ${S.race==='all'?'selected':''}>🧬 全部 237 种图鉴魔物娘栖息地</option>
-        ${WM.SPECIES_CATALOG.map(sp => `<option value="${esc(sp.no)}" ${S.race===sp.no?'selected':''}>NO.${esc(sp.no)} ${esc(sp.name)}（${sp.count}处）</option>`).join('')}
+        <option value="all" ${S.race==='all'?'selected':''}>🧬 按 237 种图鉴魔物娘栖息地筛选</option>
+        ${WM.SPECIES_CATALOG.map(sp => `<option value="${esc(sp.no)}" ${S.race===sp.no?'selected':''}>NO.${esc(sp.no)} ${esc(sp.name)}</option>`).join('')}
       </select>
       <select id="mappa-f-focus" class="mdx-msel" aria-label="大洲与海区快速镜头" style="display:${S.layer==='surface'?'inline-block':'none'}">
         ${Object.entries(MAPPA_FOCUS_PRESETS).filter(([,v]) => v.bar).map(([fk, fv]) => `<option value="${fk}" ${S.focus===fk?'selected':''}>🧭 镜头：${esc(fv.label)}</option>`).join('')}
@@ -11636,7 +12286,7 @@ function renderMappa(){
     ${!subObj ? `<div class="mdx-map-fbar" id="mappa-fbar" style="display:${S.fbarOpen?'flex':'none'}">
       <div class="mdx-mf-row">
         <select id="mappa-f-cluster" class="mdx-msel cluster" aria-label="按专题或复数生境筛选">
-          <option value="all" ${S.cluster==='all'?'selected':''}>跨洲专题 &amp; 复数生境（全部 275 处）</option>
+          <option value="all" ${S.cluster==='all'?'selected':''}>跨洲专题 &amp; 复数生境（已探知范围）</option>
           <optgroup label="一、图鉴七大复数生境统称">
             ${MAPPA_UMB_OPTIONS.map(([uk, ulb]) => `<option value="umb:${esc(uk)}" ${S.cluster==='umb:'+uk?'selected':''}>◆ ${esc(ulb)}</option>`).join('')}
           </optgroup>
@@ -11646,11 +12296,11 @@ function renderMappa(){
         </select>
         <select id="mappa-f-policy" class="mdx-msel policy" aria-label="按双轨政策筛选">
           <option value="all" ${S.policy==='all'?'selected':''}>全部 8 类双轨政策</option>
-          ${MAPPA_POLICY_OPTIONS.map(([pk, plb]) => `<option value="${esc(pk)}" ${S.policy===pk?'selected':''}>${esc(plb)}（${polCounts[pk]||0}处）</option>`).join('')}
+          ${MAPPA_POLICY_OPTIONS.map(([pk, plb]) => `<option value="${esc(pk)}" ${S.policy===pk?'selected':''}>${esc(plb)}（已探 ${polCounts[pk]||0}）</option>`).join('')}
         </select>
         <select id="mappa-f-faith" class="mdx-msel faith" aria-label="按十大信仰筛选">
           <option value="all" ${S.faith==='all'?'selected':''}>全部十大信仰谱系</option>
-          ${MAPPA_FAITH_OPTIONS.map(([fk, flb]) => `<option value="${esc(fk)}" ${S.faith===fk?'selected':''}>${esc(flb)}（${faithCounts[fk]||0}处）</option>`).join('')}
+          ${MAPPA_FAITH_OPTIONS.map(([fk, flb]) => `<option value="${esc(fk)}" ${S.faith===fk?'selected':''}>${esc(flb)}（已探 ${faithCounts[fk]||0}）</option>`).join('')}
         </select>
       </div>
       <div class="mdx-mf-row">
@@ -11671,8 +12321,8 @@ function renderMappa(){
         <span class="mdx-mf-lbl">大洲镜头：</span>
         <div class="mdx-mfocus-bar">${Object.entries(MAPPA_FOCUS_PRESETS).filter(([,v]) => v.bar).map(([fk, fv]) => `<button type="button" class="mdx-mumb${S.focus===fk?' on':''}" data-mfocus="${fk}">${esc(fv.label)}</button>`).join('')}</div>
       </div>
-      <div class="mdx-map-tone" id="mappa-tone">${esc(mappaComputeToneText(isPostFall))}</div>
-      <div class="mdx-map-qstrip" id="mappa-qstrip">${mappaBuildQuickStripHtml(isPostFall)}</div>
+      <div class="mdx-map-tone" id="mappa-tone">${esc(mappaComputeToneText(isPostFall, exp))}</div>
+      <div class="mdx-map-qstrip" id="mappa-qstrip">${mappaBuildQuickStripHtml(isPostFall, exp)}</div>
     </div>` : ''}
 
     <div class="mdx-map-work">
@@ -11687,26 +12337,26 @@ function renderMappa(){
             <button type="button" data-mzoom="reset" title="重置全景镜头" aria-label="重置全景镜头">⟲</button>
           </div>
           <div class="mdx-map-world" id="mappa-world">
-            <svg class="${mappaSvgClasses(S, subActive, hasGlobalF)}" id="mappa-svg" style="--mm-inv:${inv}" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="xMidYMid meet">
+            <svg class="${mappaSvgClasses(S, subActive, hasGlobalF, exp)}" id="mappa-svg" style="--mm-inv:${inv}" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="xMidYMid meet">
               ${svgInner}
             </svg>
           </div>
         </div>
         <div class="mdx-map-lbar" id="mappa-lbar">
-          <div class="mdx-ml-items" id="mappa-legend-items">${mappaBuildLegendItemsHtml()}</div>
+          <div class="mdx-ml-items" id="mappa-legend-items">${mappaBuildLegendItemsHtml(exp)}</div>
           <div class="mdx-ml-cnt">
-            <span id="mappa-cnt">匹配 ${totalMatches} / ${WM.REGIONS.length}（165主权/307诸侯 ｜ 迷宫 66 ｜ 异界 7）</span>
+            <span id="mappa-cnt">${exp.unlocked ? `全境显影 · 匹配 ${totalMatches} / ${WM.REGIONS.length}` : `已探知 ${exp.exploredRegionCount} / ${WM.REGIONS.length}（亲历 ${exp.visitedRegionCount} · 舆图 ${exp.mappedRegionCount} ｜ 匹配 ${totalMatches}）`}</span>
             <button type="button" class="mdx-mqmore" data-mdir-toggle style="margin-left:6px">${S.dirOpen ? '收起洲域目录 ▴' : '展开洲域目录 ▾'}</button>
           </div>
         </div>
       </section>
 
       <aside class="mdx-map-card" id="mappa-drawer" aria-label="区域详情" style="display:${S.cardOpen?'flex':'none'}">
-        ${mappaBuildDrawerHtml(ctx, isPostFall)}
+        ${mappaBuildDrawerHtml(ctx, isPostFall, exp)}
       </aside>
     </div>
 
-    <div class="mdx-map-dir" id="mappa-dir" style="display:${(S.dirOpen||hasFilter)?'flex':'none'}">${mappaBuildDirHtml(ctx, isPostFall)}</div>
+    <div class="mdx-map-dir" id="mappa-dir" style="display:${(S.dirOpen||hasFilter)?'flex':'none'}">${mappaBuildDirHtml(ctx, isPostFall, exp)}</div>
   </div>`;
 }
 
@@ -11722,11 +12372,13 @@ function bindMappa(root){
   const zpctEl = root.querySelector('#mappa-zpct');
   const fullRemount = () => openInsert('mappa', {keepScroll:true});
 
+  let cachedExp = mappaExplorationState();
   let cachedCtx = mappaLiveContext();
   let lastSubActive = mappaIsSubActive();
   let lastInvBucket = mappaQuantizeInv(S.z);
   let lastLodBand = mappaLodBandOf(S.z, S.ck3Mode);
   let lastSelId = S.selId;
+  let lastFogSelId = S.selFogId;
   let lastZpctTxt = zpctEl ? zpctEl.textContent : '';
   const setZpctText = (zVal) => {
     if(!zpctEl) return;
@@ -11738,18 +12390,57 @@ function bindMappa(root){
     }
   };
 
-  /* 手势合成层状态：手势进行中只改外层 #mappa-world 的 CSS translate3d+scale，零 SVG 重绘 */
   let gestureBase = null;
   let settleTimer = 0;
   let wheelRaf = 0;
   let pendingWheelFactor = 1;
   let wheelClientX = 0, wheelClientY = 0;
 
-  const ensureSubFiefsMounted = (isPostFall) => {
+  /* 同步各层 SVG 节点的迷雾显隐（地名、微城、诸侯首府、国界光晕、大陆 TERRA INCOGNITA 水印） */
+  const syncFogDomElements = (exp) => {
     if(!svgEl || S.subHub) return;
+    const E = exp || cachedExp;
+    svgEl.classList.toggle('has-fog', !E.unlocked);
+    const ryuG = svgEl.querySelector('#mappa-ryugujo');
+    if(ryuG) ryuG.classList.toggle('is-fog-hidden', !E.isExplored('ryugujo'));
+
+    const fogWmG = svgEl.querySelector('#mappa-fog-wm');
+    if(fogWmG){
+      fogWmG.style.display = !E.unlocked ? 'block' : 'none';
+      if(!E.unlocked){
+        WM.FOG_WATERMARKS.forEach(w => {
+          const el = svgEl.querySelector('#' + w.id);
+          if(!el) return;
+          const openCnt = w.anchors.filter(id => E.isExplored(id)).length;
+          el.style.display = (openCnt / Math.max(1, w.anchors.length) >= 0.4) ? 'none' : 'block';
+        });
+      }
+    }
+
+    svgEl.querySelectorAll('#mappa-subcaps .mm-subcap').forEach(g => {
+      const id = g.getAttribute('data-mpoly');
+      g.classList.toggle('is-fog-hidden', !E.isExplored(id));
+    });
+    const citiesG = svgEl.querySelector('#mappa-cities');
+    if(citiesG && citiesG.dataset.mounted === '1'){
+      citiesG.querySelectorAll('g[data-cid]').forEach(g => {
+        g.classList.toggle('is-fog-hidden', !E.isExplored(g.getAttribute('data-cid')));
+      });
+    }
+    const natG = svgEl.querySelector('#mappa-nat-borders');
+    if(natG && natG.dataset.mounted === '1'){
+      natG.querySelectorAll('path[data-nat-id]').forEach(pt => {
+        pt.classList.toggle('is-fog-hidden', !E.isExplored(pt.getAttribute('data-nat-id')));
+      });
+    }
+  };
+
+  const ensureSubFiefsMounted = (isPostFall, exp) => {
+    if(!svgEl || S.subHub) return;
+    const E = exp || cachedExp;
     const subfiefsG = svgEl.querySelector('#mappa-subfiefs');
     if(subfiefsG && subfiefsG.dataset.mounted !== '1'){
-      subfiefsG.innerHTML = mappaBuildSubPolysSvg(isPostFall);
+      subfiefsG.innerHTML = mappaBuildSubPolysSvg(isPostFall, E);
       subfiefsG.dataset.mounted = '1';
     }
     const natG = svgEl.querySelector('#mappa-nat-borders');
@@ -11762,14 +12453,16 @@ function bindMappa(root){
       subLblG.innerHTML = WM.getStaticSublabelsSvg();
       subLblG.dataset.mounted = '1';
     }
+    syncFogDomElements(E);
   };
 
-  const ensureCitiesMounted = () => {
+  const ensureCitiesMounted = (exp) => {
     if(!svgEl || S.subHub) return;
     const citiesG = svgEl.querySelector('#mappa-cities');
     if(citiesG && citiesG.dataset.mounted !== '1'){
       citiesG.innerHTML = WM.getStaticCitiesSvg();
       citiesG.dataset.mounted = '1';
+      syncFogDomElements(exp || cachedExp);
     }
   };
 
@@ -11799,80 +12492,131 @@ function bindMappa(root){
     }
   };
 
-  const syncPolyStyles = (isPostFall) => {
-    if(!svgEl || S.subHub || S.layer !== 'surface') return;
+  const syncPolyStyles = (isPostFall, exp) => {
+    if(!svgEl || S.subHub) return;
+    const E = exp || cachedExp;
+    const isSurf = S.layer === 'surface';
     const subActive = mappaIsSubActive();
     const hasF = mappaHasGlobalFilter();
-    if(subActive){
-      ensureSubFiefsMounted(isPostFall);
+
+    if(isSurf && subActive){
+      ensureSubFiefsMounted(isPostFall, E);
       const subfiefsG = svgEl.querySelector('#mappa-subfiefs');
+      const openEls = [];
       for(const sid of Object.keys(WM.SUB_PATHS)){
         const poly = svgEl.querySelector('#mm-subpoly-' + sid);
         if(!poly) continue;
         const p = WM.byId.get(sid);
         const par = p && p.parentId ? WM.byId.get(p.parentId) : null;
-        const ok = p ? (mappaMatchesFilter(p, isPostFall) || (par && !hasF && mappaMatchesFilter(par, isPostFall))) : true;
-        const isSel = !S.showHabitat && S.selId === sid;
-        poly.classList.toggle('is-sel', isSel);
-        poly.classList.toggle('is-dim', !ok);
-        const st = mappaStylePoly(p || par, isSel, ok, S.vmode, isPostFall, true);
-        poly.style.fill = st.fill;
-        poly.style.fillOpacity = st.fop;
+        const explored = E.isExplored(sid) || (par && E.isExplored(par.id));
+        if(!explored){
+          poly.className.baseVal = 'mm-subpoly is-fog' + (E.isFrontier(sid) ? ' is-frontier' : '') + ((!S.showHabitat && S.selFogId === sid) ? ' is-fog-sel' : '');
+          poly.style.fill = '';
+          poly.style.fillOpacity = '';
+        } else {
+          const ok = p ? (mappaMatchesFilter(p, isPostFall, E) || (par && !hasF && mappaMatchesFilter(par, isPostFall, E))) : true;
+          const isSel = !S.showHabitat && !S.selFogId && S.selId === sid;
+          poly.className.baseVal = 'mm-subpoly' + (isSel ? ' is-sel' : '') + (!ok ? ' is-dim' : '');
+          const st = mappaStylePoly(p || par, isSel, ok, S.vmode, isPostFall, true);
+          poly.style.fill = st.fill;
+          poly.style.fillOpacity = st.fop;
+          openEls.push(poly);
+        }
       }
-      const selSub = svgEl.querySelector('#mm-subpoly-' + S.selId);
-      if(selSub && subfiefsG && selSub.parentNode === subfiefsG) subfiefsG.appendChild(selSub);
+      if(subfiefsG){
+        openEls.forEach(el => subfiefsG.appendChild(el));
+        const selSub = !S.selFogId ? svgEl.querySelector('#mm-subpoly-' + S.selId) : svgEl.querySelector('#mm-subpoly-' + S.selFogId);
+        if(selSub && selSub.parentNode === subfiefsG) subfiefsG.appendChild(selSub);
+      }
     } else {
       const realmsG = svgEl.querySelector('#mappa-realms');
       const selNode = WM.byId.get(S.selId);
-      const selMacroId = (selNode && selNode.parentId) ? selNode.parentId : S.selId;
-      for(const p of WM.SURFACE_SORTED){
-        if(p.id === 'ryugujo') continue;
-        const poly = svgEl.querySelector('#mm-poly-' + p.id);
+      const selMacroId = (!S.selFogId && selNode && selNode.parentId) ? selNode.parentId : (!S.selFogId ? S.selId : '');
+      const fogMacroId = S.selFogId ? ((WM.byId.get(S.selFogId)?.parentId) || S.selFogId) : '';
+      const openEls = [];
+      for(const rid of Object.keys(WM.REALM_PATHS)){
+        const poly = svgEl.querySelector('#mm-poly-' + rid);
         if(!poly) continue;
-        const ok = mappaMatchesFilter(p, isPostFall);
-        const isSel = !S.showHabitat && selMacroId === p.id;
-        poly.classList.toggle('is-sel', isSel);
-        poly.classList.toggle('is-dim', !ok);
-        const st = mappaStylePoly(p, isSel, ok, S.vmode, isPostFall, false);
-        poly.style.fill = st.fill;
-        poly.style.fillOpacity = st.fop;
+        const p = WM.byId.get(rid);
+        if(!E.isExplored(rid)){
+          poly.className.baseVal = 'mm-poly is-fog' + (E.isFrontier(rid) ? ' is-frontier' : '') + ((!S.showHabitat && fogMacroId === rid) ? ' is-fog-sel' : '');
+          poly.style.fill = '';
+          poly.style.fillOpacity = '';
+        } else if(!isSurf){
+          poly.className.baseVal = 'mm-poly';
+          poly.style.fill = 'transparent';
+          poly.style.fillOpacity = '0';
+          openEls.push(poly);
+        } else {
+          const ok = p ? mappaMatchesFilter(p, isPostFall, E) : true;
+          const isSel = !S.showHabitat && selMacroId === rid;
+          poly.className.baseVal = 'mm-poly' + (p && p.tierClass === 'empire' ? ' tier-empire' : '') + (isSel ? ' is-sel' : '') + (!ok ? ' is-dim' : '');
+          const st = mappaStylePoly(p, isSel, ok, S.vmode, isPostFall, false);
+          poly.style.fill = st.fill;
+          poly.style.fillOpacity = st.fop;
+          openEls.push(poly);
+        }
       }
-      const selPoly = svgEl.querySelector('#mm-poly-' + selMacroId);
-      if(selPoly && realmsG && selPoly.parentNode === realmsG) realmsG.appendChild(selPoly);
+      if(realmsG){
+        openEls.forEach(el => realmsG.appendChild(el));
+        const topId = fogMacroId || selMacroId;
+        const selPoly = topId ? svgEl.querySelector('#mm-poly-' + topId) : null;
+        if(selPoly && selPoly.parentNode === realmsG) realmsG.appendChild(selPoly);
+      }
     }
   };
 
-  /* 仅在筛选条件变更或首次挂载诸侯标签时标记被过滤掉的地名，缩放时完全靠 CSS 类名显隐 */
-  const syncFilteredLabels = (isPostFall) => {
+  const syncFilteredLabels = (isPostFall, exp) => {
     if(!svgEl || S.subHub || S.layer !== 'surface') return;
+    const E = exp || cachedExp;
     const hasF = mappaHasGlobalFilter();
     svgEl.querySelectorAll('#mappa-labels .mm-lbl').forEach(lbl => {
+      const id = lbl.dataset.lblId;
+      if(!E.isExplored(id)){ lbl.classList.add('is-fog-hidden'); return; }
+      lbl.classList.remove('is-fog-hidden');
       if(!hasF){ lbl.classList.remove('is-filtered-out'); return; }
-      const p = WM.byId.get(lbl.dataset.lblId);
-      lbl.classList.toggle('is-filtered-out', !(p ? mappaMatchesFilter(p, isPostFall) : true));
+      const p = WM.byId.get(id);
+      lbl.classList.toggle('is-filtered-out', !(p ? mappaMatchesFilter(p, isPostFall, E) : true));
     });
     const subLblG = svgEl.querySelector('#mappa-sublabels');
     if(subLblG && subLblG.dataset.mounted === '1'){
       subLblG.querySelectorAll('.mm-subfief-lbl').forEach(lbl => {
+        const id = lbl.dataset.sublblId;
+        const pid = lbl.dataset.parentId;
+        if(!E.isExplored(id) && !(pid && E.isExplored(pid))){ lbl.classList.add('is-fog-hidden'); return; }
+        lbl.classList.remove('is-fog-hidden');
         if(!hasF){ lbl.classList.remove('is-filtered-out'); return; }
-        const p = WM.byId.get(lbl.dataset.sublblId);
-        lbl.classList.toggle('is-filtered-out', !(p ? mappaMatchesFilter(p, isPostFall) : true));
+        const p = WM.byId.get(id);
+        lbl.classList.toggle('is-filtered-out', !(p ? mappaMatchesFilter(p, isPostFall, E) : true));
       });
     }
   };
 
-  /* 增量切换选中高亮（点击国境/图钉时避免重建全部 202 图钉与 307 多边形） */
-  const syncSelectionHighlight = (prevId, nextId, isPostFall) => {
+  const syncSelectionHighlight = (prevId, nextId, prevFogId, nextFogId, isPostFall) => {
     if(!svgEl || S.subHub) return;
+    const clearFog = fid => {
+      if(!fid) return;
+      const mid = (WM.byId.get(fid)?.parentId) || fid;
+      svgEl.querySelector('#mm-poly-' + mid)?.classList.remove('is-fog-sel');
+      svgEl.querySelector('#mm-subpoly-' + fid)?.classList.remove('is-fog-sel');
+    };
+    const applyFog = fid => {
+      if(!fid || S.showHabitat) return;
+      const mid = (WM.byId.get(fid)?.parentId) || fid;
+      const mp = svgEl.querySelector('#mm-poly-' + mid);
+      if(mp){ mp.classList.add('is-fog-sel'); if(mp.parentNode) mp.parentNode.appendChild(mp); }
+      const sp = svgEl.querySelector('#mm-subpoly-' + fid);
+      if(sp){ sp.classList.add('is-fog-sel'); if(sp.parentNode) sp.parentNode.appendChild(sp); }
+    };
     const touchId = (id, on) => {
-      if(!id) return;
+      if(!id || !cachedExp.isExplored(id)) return;
       const nd = WM.byId.get(id);
       const macroId = (nd && nd.parentId) ? nd.parentId : id;
       svgEl.querySelector('#mm-pin-' + id)?.classList.toggle('is-sel', on);
       svgEl.querySelector(`#mappa-labels .mm-lbl[data-lbl-id="${macroId}"]`)?.classList.toggle('is-sel', on);
       svgEl.querySelector(`#mappa-sublabels .mm-subfief-lbl[data-sublbl-id="${id}"]`)?.classList.toggle('is-sel', on);
       const mPoly = svgEl.querySelector('#mm-poly-' + macroId);
-      if(mPoly){
+      if(mPoly && !mPoly.classList.contains('is-fog')){
         mPoly.classList.toggle('is-sel', on);
         if(S.vmode === 'terrain'){
           mPoly.style.fill = on ? '#fde047' : 'transparent';
@@ -11881,7 +12625,7 @@ function bindMappa(root){
         if(on && mPoly.parentNode) mPoly.parentNode.appendChild(mPoly);
       }
       const sPoly = svgEl.querySelector('#mm-subpoly-' + id);
-      if(sPoly){
+      if(sPoly && !sPoly.classList.contains('is-fog')){
         sPoly.classList.toggle('is-sel', on);
         if(S.vmode === 'terrain'){
           sPoly.style.fill = on ? '#fde047' : 'transparent';
@@ -11890,19 +12634,21 @@ function bindMappa(root){
         if(on && sPoly.parentNode) sPoly.parentNode.appendChild(sPoly);
       }
     };
-    if(prevId && prevId !== nextId) touchId(prevId, false);
-    if(nextId && !S.showHabitat) touchId(nextId, true);
+    if(prevFogId) clearFog(prevFogId);
+    if(prevId) touchId(prevId, false);
+    if(nextFogId) applyFog(nextFogId);
+    else if(nextId && !S.showHabitat) touchId(nextId, true);
+
     if(S.showRoutes){
       const routesG = svgEl.querySelector('#mappa-routes');
-      if(routesG) routesG.innerHTML = WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes);
+      if(routesG) routesG.innerHTML = WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes, cachedExp);
     }
     if(S.layer === 'surface' && S.showPortals && ((WM.byId.get(prevId)||{}).layer !== 'surface' || (WM.byId.get(nextId)||{}).layer !== 'surface')){
       const portalsG = svgEl.querySelector('#mappa-surf-portals');
-      if(portalsG) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(isPostFall);
+      if(portalsG) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(isPostFall, cachedExp);
     }
   };
 
-  /* 提交视口至 SVG（仅在手势停顿后或编程跳转时调用） */
   const applyCommittedViewport = (forceLod) => {
     if(!vpEl || !svgEl) return;
     if(settleTimer){ clearTimeout(settleTimer); settleTimer = 0; }
@@ -11930,6 +12676,7 @@ function bindMappa(root){
       svgEl.classList.toggle('lod-z1', S.z >= 1.36 || hasF);
       svgEl.classList.toggle('lod-sub-dense', S.z >= 2.85 || hasF);
       svgEl.classList.toggle('is-subactive', subActive);
+      svgEl.classList.toggle('has-fog', !cachedExp.unlocked);
 
       if(forceLod || nextBand !== lastLodBand || subActive !== lastSubActive){
         const isPostFall = mappaIsPostFall(cachedCtx);
@@ -11937,7 +12684,7 @@ function bindMappa(root){
         lastLodBand = nextBand;
         lastSubActive = subActive;
 
-        if(isSurf && S.z >= 2.05) ensureCitiesMounted();
+        if(isSurf && S.z >= 2.05) ensureCitiesMounted(cachedExp);
         const citiesG = svgEl.querySelector('#mappa-cities');
         if(citiesG) citiesG.style.display = (isSurf && S.z >= 2.05) ? 'block' : 'none';
 
@@ -11947,25 +12694,25 @@ function bindMappa(root){
         const labelsG = svgEl.querySelector('#mappa-labels');
         const sublabelsG = svgEl.querySelector('#mappa-sublabels');
 
-        if(realmsG) realmsG.style.display = (isSurf && !subActive) ? 'block' : 'none';
+        if(realmsG) realmsG.style.display = ((isSurf && !subActive) || !isSurf) ? 'block' : 'none';
         if(subfiefsG) subfiefsG.style.display = (isSurf && subActive) ? 'block' : 'none';
         if(natBordersG) natBordersG.style.display = (isSurf && subActive) ? 'block' : 'none';
         if(labelsG) labelsG.style.display = (isSurf && !subActive) ? 'block' : 'none';
         if(sublabelsG) sublabelsG.style.display = (isSurf && subActive) ? 'block' : 'none';
 
         if(subChanged || forceLod){
-          syncPolyStyles(isPostFall);
-          syncFilteredLabels(isPostFall);
+          syncPolyStyles(isPostFall, cachedExp);
+          syncFilteredLabels(isPostFall, cachedExp);
+          syncFogDomElements(cachedExp);
           const pinsG = svgEl.querySelector('#mappa-active-pins');
-          if(pinsG) pinsG.innerHTML = mappaBuildActivePinsSvg(cachedCtx, isPostFall);
+          if(pinsG) pinsG.innerHTML = mappaBuildActivePinsSvg(cachedCtx, isPostFall, cachedExp);
         }
-        syncSelectionHighlight(null, S.selId, isPostFall);
+        syncSelectionHighlight(null, S.selId, null, S.selFogId, isPostFall);
       }
       syncTerrainResolution();
     }
   };
 
-  /* 启动/维持外层 CSS 合成层手势（滚轮与拖拽共用 0-SVG-重绘通道） */
   const beginGestureIfNeeded = () => {
     if(gestureBase || !stageEl || !worldEl) return;
     const vw = S.subHub ? 1800 : MAPPA_VW;
@@ -11995,12 +12742,14 @@ function bindMappa(root){
     }
   };
 
-  /* 完整或局部 UI 同步（opts.lightOnly=true 时绝不重建 SVG 多边形与图钉） */
   const syncMappaUI = (opts) => {
     const O = opts || {};
     if(S.subHub){ fullRemount(); return; }
+    cachedExp = mappaExplorationState();
     cachedCtx = mappaLiveContext();
     const ctx = cachedCtx;
+    const exp = cachedExp;
+    mappaEnsureValidSelection(ctx, exp);
     const isPostFall = mappaIsPostFall(ctx);
     const isSurf = S.layer === 'surface';
 
@@ -12076,12 +12825,13 @@ function bindMappa(root){
     const drawerEl = root.querySelector('#mappa-drawer');
     if(drawerEl){
       drawerEl.style.display = S.cardOpen ? 'flex' : 'none';
-      if(S.cardOpen && !O.skipDrawer) drawerEl.innerHTML = mappaBuildDrawerHtml(ctx, isPostFall);
+      if(S.cardOpen && !O.skipDrawer) drawerEl.innerHTML = mappaBuildDrawerHtml(ctx, isPostFall, exp);
     }
 
     if(O.selectOnly){
-      syncSelectionHighlight(lastSelId, S.selId, isPostFall);
+      syncSelectionHighlight(lastSelId, S.selId, lastFogSelId, S.selFogId, isPostFall);
       lastSelId = S.selId;
+      lastFogSelId = S.selFogId;
       if(O.recenter) applyCommittedViewport(false);
       return;
     }
@@ -12094,54 +12844,58 @@ function bindMappa(root){
     const lakesG = svgEl && svgEl.querySelector('#mappa-lakes');
     if(lakesG) lakesG.style.display = (isSurf && S.vmode !== 'terrain') ? 'block' : 'none';
     const routesG = svgEl && svgEl.querySelector('#mappa-routes');
-    if(routesG) routesG.innerHTML = WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes);
+    if(routesG) routesG.innerHTML = WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes, exp);
     const portalsG = svgEl && svgEl.querySelector('#mappa-surf-portals');
     if(portalsG){
       portalsG.style.display = (isSurf && S.showPortals) ? 'block' : 'none';
-      if(isSurf && S.showPortals) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(isPostFall);
+      if(isSurf && S.showPortals) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(isPostFall, exp);
     }
 
     lastSelId = S.selId;
+    lastFogSelId = S.selFogId;
     applyCommittedViewport(true);
 
     if(S.fbarOpen){
       const toneEl = root.querySelector('#mappa-tone');
-      if(toneEl) toneEl.textContent = mappaComputeToneText(isPostFall);
+      if(toneEl) toneEl.textContent = mappaComputeToneText(isPostFall, exp);
       const qsEl = root.querySelector('#mappa-qstrip');
-      if(qsEl) qsEl.innerHTML = mappaBuildQuickStripHtml(isPostFall);
+      if(qsEl) qsEl.innerHTML = mappaBuildQuickStripHtml(isPostFall, exp);
     }
     const legEl = root.querySelector('#mappa-legend-items');
-    if(legEl) legEl.innerHTML = mappaBuildLegendItemsHtml();
+    if(legEl) legEl.innerHTML = mappaBuildLegendItemsHtml(exp);
     const cntEl = root.querySelector('#mappa-cnt');
     if(cntEl){
-      const matched = WM.REGIONS.filter(r => mappaMatchesFilter(r, isPostFall)).length;
-      cntEl.textContent = `匹配 ${matched} / ${WM.REGIONS.length}（165主权/307诸侯 ｜ 迷宫 66 ｜ 异界 7）`;
+      const matched = WM.REGIONS.filter(r => mappaMatchesFilter(r, isPostFall, exp)).length;
+      cntEl.textContent = exp.unlocked
+        ? `全境显影 · 匹配 ${matched} / ${WM.REGIONS.length}`
+        : `已探知 ${exp.exploredRegionCount} / ${WM.REGIONS.length}（亲历 ${exp.visitedRegionCount} · 舆图 ${exp.mappedRegionCount} ｜ 匹配 ${matched}）`;
     }
     const dirEl = root.querySelector('#mappa-dir');
     if(dirEl){
       const showDir = !!(S.dirOpen || hasFilter);
       dirEl.style.display = showDir ? 'flex' : 'none';
-      if(showDir) dirEl.innerHTML = mappaBuildDirHtml(ctx, isPostFall);
+      if(showDir) dirEl.innerHTML = mappaBuildDirHtml(ctx, isPostFall, exp);
     }
   };
 
   root.querySelectorAll('[data-mlayer]').forEach(b => b.addEventListener('click', () => {
     const ly = b.dataset.mlayer;
     if(S.layer === ly && !S.subHub) return;
-    S.layer = ly; S.subHub = null; S.ugType = 'all'; S.focus = 'all'; S.selCity = ''; S.showHabitat = false;
+    S.layer = ly; S.subHub = null; S.ugType = 'all'; S.focus = 'all'; S.selCity = ''; S.selFogId = ''; S.showHabitat = false;
     S.z = 1; S.tx = 0; S.ty = 0;
     const isPost = mappaIsPostFall(cachedCtx);
     const cur = WM.byId.get(S.selId);
-    if(!cur || cur.layer !== ly || (mappaHasGlobalFilter() && !mappaMatchesFilter(cur, isPost))){
-      const first = (mappaHasGlobalFilter() && WM.REGIONS.find(r => r.layer === ly && mappaMatchesFilter(r, isPost)))
-        || WM.REGIONS.find(r => r.layer === ly);
-      if(first) S.selId = first.id;
+    if(!cur || cur.layer !== ly || !cachedExp.isExplored(cur.id) || (mappaHasGlobalFilter() && !mappaMatchesFilter(cur, isPost, cachedExp))){
+      const first = (mappaHasGlobalFilter() && WM.REGIONS.find(r => r.layer === ly && mappaMatchesFilter(r, isPost, cachedExp)))
+        || WM.REGIONS.find(r => r.layer === ly && cachedExp.isExplored(r.id));
+      if(first){ S.selId = first.id; S.selFogId = ''; }
+      else { S.selFogId = ly + '_fog'; }
     }
     syncMappaUI();
   }));
   root.querySelector('[data-mback-hub]')?.addEventListener('click', () => {
     const pid = S.subHub && MAPPA_SUBS[S.subHub] ? MAPPA_SUBS[S.subHub].parentId : 'lescatie';
-    S.subHub = null; S.selId = pid; S.selCity = '';
+    S.subHub = null; S.selId = pid; S.selFogId = ''; S.selCity = '';
     S.z = 1; S.tx = 0; S.ty = 0;
     fullRemount();
   });
@@ -12161,9 +12915,9 @@ function bindMappa(root){
     if(S.fbarOpen){
       const isPostFall = mappaIsPostFall(cachedCtx);
       const toneEl = root.querySelector('#mappa-tone');
-      if(toneEl) toneEl.textContent = mappaComputeToneText(isPostFall);
+      if(toneEl) toneEl.textContent = mappaComputeToneText(isPostFall, cachedExp);
       const qsEl = root.querySelector('#mappa-qstrip');
-      if(qsEl) qsEl.innerHTML = mappaBuildQuickStripHtml(isPostFall);
+      if(qsEl) qsEl.innerHTML = mappaBuildQuickStripHtml(isPostFall, cachedExp);
     }
     syncMappaUI({ chromeOnly:true, skipDrawer:true });
   });
@@ -12173,7 +12927,7 @@ function bindMappa(root){
     if(dirEl){
       const showDir = !!(S.dirOpen || mappaHasAnyFilter());
       dirEl.style.display = showDir ? 'flex' : 'none';
-      if(showDir) dirEl.innerHTML = mappaBuildDirHtml(cachedCtx, mappaIsPostFall(cachedCtx));
+      if(showDir) dirEl.innerHTML = mappaBuildDirHtml(cachedCtx, mappaIsPostFall(cachedCtx), cachedExp);
     }
     syncMappaUI({ chromeOnly:true, skipDrawer:true });
   });
@@ -12182,7 +12936,7 @@ function bindMappa(root){
     const portalsG = svgEl && svgEl.querySelector('#mappa-surf-portals');
     if(portalsG){
       portalsG.style.display = (S.layer === 'surface' && S.showPortals) ? 'block' : 'none';
-      if(S.layer === 'surface' && S.showPortals && !portalsG.innerHTML) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(mappaIsPostFall(cachedCtx));
+      if(S.layer === 'surface' && S.showPortals && !portalsG.innerHTML) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(mappaIsPostFall(cachedCtx), cachedExp);
     }
     syncMappaUI({ chromeOnly:true, skipDrawer:true });
   });
@@ -12197,7 +12951,7 @@ function bindMappa(root){
   root.querySelector('[data-mroutes]')?.addEventListener('click', () => {
     S.showRoutes = !S.showRoutes;
     const routesG = svgEl && svgEl.querySelector('#mappa-routes');
-    if(routesG) routesG.innerHTML = WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes);
+    if(routesG) routesG.innerHTML = WM.renderSvgRoutes(S.layer, S.selId, S.showRoutes, cachedExp);
     syncMappaUI({ chromeOnly:true, skipDrawer:true });
   });
   root.querySelector('[data-m3d]')?.addEventListener('click', () => {
@@ -12225,10 +12979,15 @@ function bindMappa(root){
   });
 
   root.querySelector('[data-mwonder-roll]')?.addEventListener('click', () => {
+    if(!cachedExp.isExplored('ow_wonderland')){
+      notify('不可思议之国兔子洞仍隐于战争迷雾中，踏足后或于风土志验印可追踪', 'warn', 2600);
+      return;
+    }
     const spots = WM.WONDER_SPOTS || [];
     if(spots.length > 1) S.wonderIdx = (S.wonderIdx + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length;
     const curSp = spots[S.wonderIdx];
     S.showHabitat = false;
+    S.selFogId = '';
     S.selId = 'ow_wonderland';
     S.cardOpen = true;
     if(S.layer === 'under') S.layer = 'surface';
@@ -12247,6 +13006,7 @@ function bindMappa(root){
     S.subHub = null;
     S.layer = ctx.hereReg.layer;
     S.selId = ctx.hereReg.id;
+    S.selFogId = '';
     S.selCity = '';
     S.showHabitat = false;
     S.cardOpen = true;
@@ -12271,9 +13031,9 @@ function bindMappa(root){
     S.showHabitat = false;
     const isPost = mappaIsPostFall(cachedCtx);
     const cur = WM.byId.get(S.selId);
-    if(!cur || cur.layer !== 'under' || !mappaMatchesFilter(cur, isPost)){
-      const hit = WM.REGIONS.find(r => r.layer === 'under' && mappaMatchesFilter(r, isPost));
-      if(hit){ S.selId = hit.id; S.selCity = ''; S.cardOpen = true; }
+    if(!cur || cur.layer !== 'under' || !mappaMatchesFilter(cur, isPost, cachedExp)){
+      const hit = WM.REGIONS.find(r => r.layer === 'under' && mappaMatchesFilter(r, isPost, cachedExp));
+      if(hit){ S.selId = hit.id; S.selFogId = ''; S.selCity = ''; S.cardOpen = true; }
     }
     syncMappaUI();
   };
@@ -12290,12 +13050,13 @@ function bindMappa(root){
         S.showHabitat = false;
         const isPost = mappaIsPostFall(cachedCtx);
         const cur = WM.byId.get(S.selId);
-        if(!cur || !mappaMatchesFilter(cur, isPost)){
-          const hit = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost))
-            || WM.SUB_FIEFS.find(sf => S.layer === 'surface' && mappaMatchesFilter(sf, isPost))
-            || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost));
+        if(!cur || !mappaMatchesFilter(cur, isPost, cachedExp)){
+          const hit = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost, cachedExp))
+            || WM.SUB_FIEFS.find(sf => S.layer === 'surface' && mappaMatchesFilter(sf, isPost, cachedExp))
+            || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost, cachedExp));
           if(hit){
             S.selId = hit.id;
+            S.selFogId = '';
             S.selCity = '';
             S.cardOpen = true;
             if(S.layer === 'surface') S.showPortals = true;
@@ -12318,14 +13079,14 @@ function bindMappa(root){
     S.showHabitat = false;
     if(S.race !== 'all'){
       const isPost = mappaIsPostFall(cachedCtx);
-      const sameHit = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost));
-      const anyHit = sameHit || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost));
+      const sameHit = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost, cachedExp));
+      const anyHit = sameHit || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost, cachedExp));
       if(anyHit){
         if(!sameHit && anyHit.layer !== S.layer){
           S.layer = anyHit.layer;
           S.z = 1; S.tx = 0; S.ty = 0;
         }
-        S.selId = anyHit.id; S.selCity = ''; S.cardOpen = true;
+        S.selId = anyHit.id; S.selFogId = ''; S.selCity = ''; S.cardOpen = true;
         if(S.layer === 'surface') S.showPortals = true;
       }
     }
@@ -12336,10 +13097,10 @@ function bindMappa(root){
     S.cluster = selCluster.value || 'all';
     S.showHabitat = false;
     const isPost = mappaIsPostFall(cachedCtx);
-    const first = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost)) || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost));
+    const first = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost, cachedExp)) || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost, cachedExp));
     if(first){
       if(first.layer !== S.layer) S.layer = first.layer;
-      S.selId = first.id; S.selCity = ''; S.cardOpen = true;
+      S.selId = first.id; S.selFogId = ''; S.selCity = ''; S.cardOpen = true;
     }
     syncMappaUI();
   });
@@ -12348,8 +13109,8 @@ function bindMappa(root){
     S.policy = selPolicy.value || 'all';
     S.showHabitat = false;
     const isPost = mappaIsPostFall(cachedCtx);
-    const first = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost)) || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost));
-    if(first){ S.selId = first.id; S.selCity = ''; S.cardOpen = true; }
+    const first = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost, cachedExp)) || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost, cachedExp));
+    if(first){ S.selId = first.id; S.selFogId = ''; S.selCity = ''; S.cardOpen = true; }
     syncMappaUI();
   });
   const selFaith = root.querySelector('#mappa-f-faith');
@@ -12357,8 +13118,8 @@ function bindMappa(root){
     S.faith = selFaith.value || 'all';
     S.showHabitat = false;
     const isPost = mappaIsPostFall(cachedCtx);
-    const first = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost)) || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost));
-    if(first){ S.selId = first.id; S.selCity = ''; S.cardOpen = true; }
+    const first = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost, cachedExp)) || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost, cachedExp));
+    if(first){ S.selId = first.id; S.selFogId = ''; S.selCity = ''; S.cardOpen = true; }
     syncMappaUI();
   });
   root.querySelector('[data-mreset-filter]')?.addEventListener('click', () => {
@@ -12402,11 +13163,20 @@ function bindMappa(root){
     const O = opts || {};
     if(!id) return;
     S.showHabitat = false;
-    S.selId = id;
     S.selCity = '';
     S.cardOpen = true;
     if(!S.subHub){
       const nd = WM.byId.get(id);
+      const par = nd && nd.parentId ? WM.byId.get(nd.parentId) : null;
+      const isOpen = cachedExp.isExplored(id) || (par && cachedExp.isExplored(par.id));
+      if(!isOpen){
+        S.selFogId = id;
+        if(nd && O.center) mappaCenterOnNode(nd, O.zoom || Math.max(S.z, 1.85));
+        syncMappaUI({ selectOnly:true, recenter:!!O.center });
+        return;
+      }
+      S.selFogId = '';
+      S.selId = id;
       const layerChanged = !!(nd && O.switchLayer && nd.layer !== S.layer);
       if(layerChanged) S.layer = nd.layer;
       let modeChanged = false;
@@ -12423,6 +13193,8 @@ function bindMappa(root){
     } else {
       const subObj = MAPPA_SUBS[S.subHub];
       const nd = subObj && subObj.nodes.find(x => x.id === id);
+      S.selFogId = '';
+      S.selId = id;
       if(nd && O.center) mappaCenterOnNode(nd, O.zoom || Math.max(S.z, 1.4));
       fullRemount();
     }
@@ -12431,6 +13203,47 @@ function bindMappa(root){
   root.addEventListener('click', e => {
     const t = e.target;
     if(!t || !t.closest) return;
+
+    const openFogLockBtn = t.closest('[data-mopen-fog-lock]');
+    if(openFogLockBtn){
+      e.stopPropagation();
+      jumpToAtlasLockFromMappa();
+      return;
+    }
+    const relockFogBtn = t.closest('[data-mrelock-fog]');
+    if(relockFogBtn){
+      e.stopPropagation();
+      atlasPreviewOff();
+      notify('迷雾已复——未探知疆域重归战争迷雾，去过或已获地图的区域不受影响', 'gild', 2800);
+      fullRemount();
+      return;
+    }
+    const fogExploreBtn = t.closest('[data-mfog-explore]');
+    if(fogExploreBtn){
+      const fromPl = fogExploreBtn.getAttribute('data-mfog-explore') || '';
+      closeInsert();
+      enterDraft(`自【${fromPl}】整备行装与干粮，向邻接的未探知迷雾疆域探路前行。`);
+      return;
+    }
+    const fogBuyMapBtn = t.closest('[data-mfog-buymap]');
+    if(fogBuyMapBtn){
+      const fromPl = fogBuyMapBtn.getAttribute('data-mfog-buymap') || '';
+      closeInsert();
+      enterDraft(`在【${fromPl}】走访书肆、商会港务或冒险者公会，寻购周边诸国与远洋航路的舆图。`);
+      return;
+    }
+    const fogJumpBtn = t.closest('[data-mfog-jump]');
+    if(fogJumpBtn){
+      const fid = fogJumpBtn.getAttribute('data-mfog-jump');
+      const fnd = WM.byId.get(fid);
+      if(fnd){
+        S.selFogId = fid;
+        S.showHabitat = false;
+        if(fnd.layer === S.layer) mappaCenterOnNode(fnd, Math.max(S.z, 1.9));
+        syncMappaUI({ selectOnly:true, recenter:true });
+      }
+      return;
+    }
 
     const polyEl = t.closest('[data-mpoly]');
     if(polyEl){
@@ -12466,11 +13279,12 @@ function bindMappa(root){
     const jumpEl = t.closest('[data-mjump]');
     if(jumpEl){
       const target = WM.byId.get(jumpEl.getAttribute('data-mjump'));
-      if(!target) return;
+      if(!target || !cachedExp.isExplored(target.id)) return;
       const wasSub = !!S.subHub;
       S.subHub = null;
       S.layer = target.layer;
       S.selId = target.id;
+      S.selFogId = '';
       S.selCity = '';
       S.showHabitat = false;
       S.cardOpen = true;
@@ -12483,11 +13297,11 @@ function bindMappa(root){
     if(lyrJump){
       const ly = lyrJump.getAttribute('data-mlayer-jump');
       if(ly){
-        S.layer = ly; S.subHub = null; S.selCity = ''; S.showHabitat = false;
+        S.layer = ly; S.subHub = null; S.selCity = ''; S.selFogId = ''; S.showHabitat = false;
         S.z = 1; S.tx = 0; S.ty = 0;
         const isPost = mappaIsPostFall(cachedCtx);
-        const hit = WM.REGIONS.find(r => r.layer === ly && mappaMatchesFilter(r, isPost))
-          || WM.REGIONS.find(r => r.layer === ly);
+        const hit = WM.REGIONS.find(r => r.layer === ly && mappaMatchesFilter(r, isPost, cachedExp))
+          || WM.REGIONS.find(r => r.layer === ly && cachedExp.isExplored(r.id));
         if(hit) S.selId = hit.id;
         syncMappaUI();
       }
@@ -12503,12 +13317,12 @@ function bindMappa(root){
         if(S.subHub) S.subHub = null;
         const isPost = mappaIsPostFall(cachedCtx);
         const cur = WM.byId.get(S.selId);
-        if(!cur || !mappaMatchesFilter(cur, isPost)){
-          const hit = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost))
-            || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost));
+        if(!cur || !mappaMatchesFilter(cur, isPost, cachedExp)){
+          const hit = WM.REGIONS.find(r => r.layer === S.layer && mappaMatchesFilter(r, isPost, cachedExp))
+            || WM.REGIONS.find(r => mappaMatchesFilter(r, isPost, cachedExp));
           if(hit){
             if(hit.layer !== S.layer){ S.layer = hit.layer; S.z = 1; S.tx = 0; S.ty = 0; }
-            S.selId = hit.id; S.selCity = '';
+            S.selId = hit.id; S.selFogId = ''; S.selCity = '';
           }
         }
         if(S.layer === 'surface') S.showPortals = true;
@@ -12520,7 +13334,7 @@ function bindMappa(root){
     if(moreQs){
       S.qstripAll = !S.qstripAll;
       const qsEl = root.querySelector('#mappa-qstrip');
-      if(qsEl) qsEl.innerHTML = mappaBuildQuickStripHtml(mappaIsPostFall(cachedCtx));
+      if(qsEl) qsEl.innerHTML = mappaBuildQuickStripHtml(mappaIsPostFall(cachedCtx), cachedExp);
       return;
     }
     const closeCard = t.closest('[data-mcard-close]');
@@ -12537,8 +13351,8 @@ function bindMappa(root){
     const drillBtn = t.closest('[data-mdrill]');
     if(drillBtn){
       const hid = drillBtn.getAttribute('data-mdrill');
-      if(hid && MAPPA_SUBS[hid]){
-        S.subHub = hid; S.selId = MAPPA_SUBS[hid].nodes[0].id; S.selCity = '';
+      if(hid && MAPPA_SUBS[hid] && cachedExp.isExplored(MAPPA_SUBS[hid].parentId || hid)){
+        S.subHub = hid; S.selId = MAPPA_SUBS[hid].nodes[0].id; S.selFogId = ''; S.selCity = '';
         S.z = 1; S.tx = 0; S.ty = 0; S.cardOpen = true;
         fullRemount();
       }
@@ -12576,16 +13390,16 @@ function bindMappa(root){
       const rawId = t.getAttribute('data-mpin') || t.getAttribute('data-mpoly');
       const nd = WM.byId.get(rawId);
       const id = MAPPA_SUBS[rawId] ? rawId : (nd && nd.parentId && MAPPA_SUBS[nd.parentId] ? nd.parentId : '');
-      if(id && MAPPA_SUBS[id]){
+      if(id && MAPPA_SUBS[id] && cachedExp.isExplored(MAPPA_SUBS[id].parentId || id)){
         e.stopPropagation();
-        S.subHub = id; S.selId = MAPPA_SUBS[id].nodes[0].id; S.selCity = '';
+        S.subHub = id; S.selId = MAPPA_SUBS[id].nodes[0].id; S.selFogId = ''; S.selCity = '';
         S.z = 1; S.tx = 0; S.ty = 0; S.cardOpen = true;
         fullRemount();
       }
     });
   }
 
-  /* rAF 节流 + 内容键去重悬浮提示框（同国境移动仅更新 translate3d，零 innerHTML 重写） */
+  /* rAF 节流 + 内容键去重悬浮提示框（对未探知迷雾区严密防剧透） */
   if(stageEl && tipEl){
     let tipRaf = 0, lastTipKey = '', pendingTipEv = null;
     const hideTip = () => {
@@ -12602,6 +13416,7 @@ function bindMappa(root){
       const portalEl = t.closest('[data-mportal]');
       if(portalEl){
         const pid = portalEl.getAttribute('data-mportal');
+        if(!cachedExp.isExplored(pid)){ hideTip(); return; }
         if(portalEl.hasAttribute('data-mrabbit')){
           key = 'rab:' + S.wonderIdx;
           if(key !== lastTipKey){
@@ -12626,20 +13441,34 @@ function bindMappa(root){
         if(hitEl){
           const id = hitEl.getAttribute('data-mpin') || hitEl.getAttribute('data-mpoly');
           const isPost = mappaIsPostFall(cachedCtx);
-          key = 'nd:' + (S.subHub || '') + ':' + id + ':' + (isPost ? '1' : '0');
-          if(key !== lastTipKey){
-            if(S.subHub && MAPPA_SUBS[S.subHub]){
+          if(!S.subHub){
+            const nd = WM.byId.get(id);
+            const par = nd && nd.parentId ? WM.byId.get(nd.parentId) : null;
+            const isOpen = cachedExp.isExplored(id) || (par && cachedExp.isExplored(par.id));
+            if(!isOpen){
+              const isFront = cachedExp.isFrontier(id);
+              key = 'fog:' + (isFront ? 'front:' : 'deep:') + id;
+              if(key !== lastTipKey){
+                const nbs = isFront ? cachedExp.exploredNeighborsOf(id) : [];
+                htmlStr = isFront
+                  ? `<b>🌫️ 迷雾边缘 · 邻接未明疆域</b><br><span>接壤已探地：${esc(nbs.map(r=>r.short||r.name).slice(0,3).join(' · ') || '邻近版图')}</span><br><span style="opacity:.8">点击可探路前往、寻购舆图或前往风土志验印</span>`
+                  : `<b>🌫️ 未知疆域 · Terra Incognita</b><br><span>尚未亲身踏足亦未获得当地地图</span><br><span style="opacity:.8">点击查看显影途径，或于「图鉴→风土」验印全开</span>`;
+              }
+            } else {
+              key = 'nd::' + id + ':' + (isPost ? '1' : '0') + ':' + cachedExp.rawStatusOf(id);
+              if(key !== lastTipKey && nd){
+                const polLb = (!isPost && mappaIsLescatieDomain(nd)) ? MAPPA_LESCATIE_PREFALL.policyLabel : (nd.policyLabel || nd.ugTypeLabel || '');
+                const fLb   = (!isPost && mappaIsLescatieDomain(nd)) ? MAPPA_LESCATIE_PREFALL.faithLabel  : (nd.faithLabel || nd.ugTrial || '');
+                const parTag = par ? `<br><span style="color:#9a3412;font-weight:700">👑 宗主国：${esc(par.name)}</span>` : '';
+                const stTag = cachedExp.rawStatusOf(id) === 'visited' ? '👣已亲历' : (cachedExp.rawStatusOf(id) === 'mapped' ? '🗺️已获舆图' : '👁️预览');
+                htmlStr = `<b>${esc(nd.name)}</b> <small style="opacity:.78">[${stTag}]</small>${parTag}${polLb ? `<br><span style="color:var(--cinnabar)">政策/谱系：${esc(polLb)}</span>` : ''}${fLb ? `<br><span>信仰/阶位：${esc(fLb)}</span>` : ''}`;
+              }
+            }
+          } else if(MAPPA_SUBS[S.subHub]){
+            key = 'sub:' + S.subHub + ':' + id;
+            if(key !== lastTipKey){
               const sn = MAPPA_SUBS[S.subHub].nodes.find(x => x.id === id);
               if(sn) htmlStr = `<b>${esc(sn.name)}</b><br><span>${esc(sn.sub||'')}</span>`;
-            } else {
-              const p = WM.byId.get(id);
-              if(p){
-                const par = p.parentId ? WM.byId.get(p.parentId) : null;
-                const polLb = (!isPost && mappaIsLescatieDomain(p)) ? MAPPA_LESCATIE_PREFALL.policyLabel : (p.policyLabel || p.ugTypeLabel || '');
-                const fLb   = (!isPost && mappaIsLescatieDomain(p)) ? MAPPA_LESCATIE_PREFALL.faithLabel  : (p.faithLabel || p.ugTrial || '');
-                const parTag = par ? `<br><span style="color:#9a3412;font-weight:700">👑 宗主国：${esc(par.name)}</span>` : '';
-                htmlStr = `<b>${esc(p.name)}</b>${parTag}${polLb ? `<br><span style="color:var(--cinnabar)">政策/谱系：${esc(polLb)}</span>` : ''}${fLb ? `<br><span>信仰/阶位：${esc(fLb)}</span>` : ''}`;
-              }
             }
           }
         }
@@ -12682,7 +13511,6 @@ function bindMappa(root){
     applyCommittedViewport(false);
   }));
 
-  /* 滚轮：rAF 每帧合并累积 deltaY + 合成层 translate3d/scale 直驱 + 停顿 135ms 后无跳变写回 SVG */
   if(stageEl && svgEl){
     stageEl.addEventListener('wheel', e => {
       e.preventDefault();
@@ -12756,7 +13584,8 @@ function bindMappa(root){
     stageEl.addEventListener('pointercancel', endDrag);
   }
 
-  syncFilteredLabels(mappaIsPostFall(cachedCtx));
+  syncFilteredLabels(mappaIsPostFall(cachedCtx), cachedExp);
+  syncFogDomElements(cachedExp);
   applyCommittedViewport(false);
 }
 
@@ -12767,17 +13596,26 @@ if(!window.__mappaJumpBound){
     if(!b) return;
     e.preventDefault(); e.stopPropagation();
     const hint = b.dataset.openMappa || '';
+    const exp = mappaExplorationState();
     const ctx = mappaLiveContext();
-    const hit = MGE_WORLD_MAP.matchLocToRegion(hint || ctx.curLoc);
+    const hit = MGE_WORLD_MAP.matchLocToNode(hint || ctx.curLoc);
     __mappaState.subHub = null;
     __mappaState.showHabitat = false;
-    if(hit){
-      __mappaState.layer = hit.layer;
+    if(hit && exp.isExplored(hit.id)){
+      __mappaState.layer = hit.layer || 'surface';
       __mappaState.selId = hit.id;
+      __mappaState.selFogId = '';
       __mappaState.selCity = '';
       __mappaState.cardOpen = true;
       if(hit.layer === 'astral'){ __mappaState.z = 1; __mappaState.tx = 0; __mappaState.ty = 0; }
       else { mappaCenterOnNode(hit, hit.parentId ? 2.45 : 2.2); }
+    } else if(ctx.hereReg && exp.isExplored(ctx.hereReg.id)){
+      __mappaState.layer = ctx.hereReg.layer;
+      __mappaState.selId = ctx.hereReg.id;
+      __mappaState.selFogId = '';
+      __mappaState.selCity = '';
+      __mappaState.cardOpen = true;
+      mappaCenterOnNode(ctx.hereReg, 2.2);
     }
     openInsert('mappa', {top:true});
   });
@@ -21107,6 +21945,58 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 .mdx-map-stage.is-astral .mm-theme-tint{display:block;fill:#140b26;fill-opacity:.68}
 
 /* 全路径采用原生 vector-effect:non-scaling-stroke，缩放全程无需重算任何路径线宽 */
+/* ── CK3 古海图战争迷雾（Terra Incognita）：无缝吞没未探知大陆内部国界，零实时滤镜开销 ── */
+.is-fog-hidden{display:none!important}
+.mdx-mbtn.fog-pill{border-color:#6b5b42;font-weight:700}
+.mm-poly.is-fog,.mm-subpoly.is-fog{
+  fill:#584e3f!important;fill-opacity:.94!important;
+  stroke:#584e3f!important;stroke-width:2.25px!important;
+  vector-effect:none!important;stroke-dasharray:none!important;stroke-opacity:1!important
+}
+.mm-poly.is-fog:hover,.mm-subpoly.is-fog:hover{
+  fill:#655948!important;fill-opacity:.92!important
+}
+.mm-poly.is-fog.is-frontier:hover,.mm-subpoly.is-fog.is-frontier:hover{
+  fill:#6e614d!important;stroke:rgba(228,195,120,.65)!important;
+  stroke-width:1.6px!important;vector-effect:non-scaling-stroke!important
+}
+.mm-poly.is-fog.is-fog-sel,.mm-subpoly.is-fog.is-fog-sel{
+  fill:#6a5d49!important;stroke:#eab308!important;
+  stroke-width:2.1px!important;vector-effect:non-scaling-stroke!important;stroke-dasharray:5 3!important
+}
+.mdx-map-stage.is-under .mm-poly.is-fog{
+  fill:#101622!important;fill-opacity:.95!important;stroke:#101622!important
+}
+.mdx-map-stage.is-astral .mm-poly.is-fog{
+  fill:#171029!important;fill-opacity:.95!important;stroke:#171029!important
+}
+.mdx-map-svg.has-fog .mm-sea-lbl{opacity:.42}
+.mm-fog-wm-lat{
+  font-family:var(--font-latin);font-size:calc(16.5px * var(--mm-inv,1));font-style:italic;font-weight:700;
+  letter-spacing:.34em;fill:rgba(232,218,186,.38);text-anchor:middle;pointer-events:none
+}
+.mm-fog-wm-cn{
+  font-family:var(--font-serif);font-size:calc(10.2px * var(--mm-inv,1));font-weight:600;
+  letter-spacing:.26em;fill:rgba(224,208,174,.32);text-anchor:middle;pointer-events:none
+}
+html[data-mdx-theme="night"] .mm-poly.is-fog,
+html[data-mdx-theme="night"] .mm-subpoly.is-fog{
+  fill:#1a1328!important;fill-opacity:.945!important;stroke:#1a1328!important
+}
+html[data-mdx-theme="night"] .mm-poly.is-fog:hover,
+html[data-mdx-theme="night"] .mm-subpoly.is-fog:hover{
+  fill:#241a36!important
+}
+html[data-mdx-theme="night"] .mm-poly.is-fog.is-frontier:hover,
+html[data-mdx-theme="night"] .mm-subpoly.is-fog.is-frontier:hover{
+  fill:#2b1f40!important;stroke:rgba(232,195,133,.6)!important
+}
+html[data-mdx-theme="night"] .mm-poly.is-fog.is-fog-sel,
+html[data-mdx-theme="night"] .mm-subpoly.is-fog.is-fog-sel{
+  fill:#2a1e3f!important;stroke:#facc15!important
+}
+html[data-mdx-theme="night"] .mm-fog-wm-lat{fill:rgba(216,196,248,.32)}
+html[data-mdx-theme="night"] .mm-fog-wm-cn{fill:rgba(232,195,133,.28)}
 .mm-poly{
   fill:transparent;fill-opacity:0;
   stroke:rgba(38,28,17,.66);stroke-width:1.05px;vector-effect:non-scaling-stroke;stroke-dasharray:4 2.4;
@@ -21409,7 +22299,7 @@ html[data-mdx-theme="night"] .rit-form.cwrap{background:rgba(20,11,34,.5);border
 
 /* ── 插页展开态渲染层隔离 & 紫曜夜读主题全套适配（零 #mappa-bg-grp CSS filter；暂停底层被遮盖书页的 3D RenderPass、多层暗纹阴影与呼吸滤镜） ── */
 #tome:has(#insert.open .mdx-map-wrap){transform-style:flat!important}
-#insert.open:has(.mdx-map-wrap.is-wide){inset:0!important}
+#insert.open:has(.mdx-map-wrap.is-wide){inset:0!important;width:auto!important;max-width:none!important}
 #tome:has(#insert.open .mdx-map-wrap) #page-base,
 #tome:has(#insert.open .mdx-map-wrap) #page-base::before,
 #tome:has(#insert.open .mdx-map-wrap) #page-base::after{
