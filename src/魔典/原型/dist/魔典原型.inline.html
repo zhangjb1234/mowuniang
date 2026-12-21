@@ -10107,6 +10107,326 @@ function renderDexRaces(){
      ③ 生命·法力 / 魔化度 / 历练值 从「一行纯文本」升级为量条
      ④ 八维雷达图（8 轴，资质并入）——与生命·法力左右并排
    原有内容（天地小账 / 天平速览 / 囊中与帐下 / 卷帙统计）保持不变，不重复造。 */
+/* ════════════════════════════════════════════════════════════════
+   [修改 79 · UI v1221l] 七洲岁时历法 × 30日月相 × 18大文化圈本地风物与节庆引擎
+   严格遵循伪装暗黑领防剧透策略（covertMasked=true 时仅呈表面教团圣节）
+   ════════════════════════════════════════════════════════════════ */
+const MODIAN_ALMANAC = {
+  sMonths: ['晨曦月','萌芽月','圣花月','曜阳月','丰穗月','巡光月','净风月','金实月','缄默月','祈雪月','寒星月','岁终月'],
+  mMonths: ['初魔月','芳雾月','蜜露月','炽潮月','盛宴月','红莲月','琥珀月','酿酒月','暗霜月','幽夜月','冰晶月','永昼暗月'],
+  profiles: {
+    royal_makai: {
+      label: '王魔界核心',
+      spec: '魔界蜜桃酿 · 红月蔷薇糖 · 魔力水晶提灯 · 双修祝礼',
+      moon: { full: '红月露台夜宴开启：魔果蜜酒畅饮，求偶与魔力循环大盛', new: '魔导工坊研造静日与暗市清仓特惠', eve: '万魔城魔灯祈福之夜', def: '魔界日常繁华市集与街头轻歌' },
+      fests: [
+        { m: 3, d1: 14, d2: 16, name: '魔王花月大庆' },
+        { m: 6, d1: 14, d2: 16, name: '红月盛夏大夜宴' },
+        { m: 10, d1: 30, d2: 30, name: '万魔暗夜假面巡游' }
+      ]
+    },
+    lescatie_pre: {
+      label: '雷斯卡特耶教国（未沦陷）',
+      spec: '圣麦白面包 · 骑士蜂蜜麦酒 · 白银玫瑰胸针 · 圣堂风铃',
+      moon: { full: '满月宵禁令生效：女骑士执圣纹灯巡城，暗巷偶有魅魔潜入', new: '朔夜免税行商市：城防放宽，外地商旅通宵营业', eve: '圣堂静默守夜祷告', def: '钟声清越、骑士列队巡街的教国日常' },
+      fests: [
+        { m: 1, d1: 1, d2: 3, name: '主神晨光新年礼' },
+        { m: 5, d1: 14, d2: 16, name: '圣剑阅兵与骑士比武' },
+        { m: 9, d1: 14, d2: 16, name: '秋获圣祷感恩市' }
+      ]
+    },
+    lescatie_post: {
+      label: '雷斯卡特耶魔界王国（已沦陷）',
+      spec: '魅魔花蜜千层酥 · 萨尔瓦里希恩玫瑰甜酒 · 粉晶护符',
+      moon: { full: '全城粉雾满月夜祭：花车奏乐巡游，热情寻觅合眼缘的良夫', new: '魔导商埠朔夜集：稀奇魔导具与魔界点心平价展销', eve: '魅影玫瑰沙龙晦夜茶会', def: '魔力芬芳、人魔共居的温柔不夜之城' },
+      fests: [
+        { m: 3, d1: 14, d2: 16, name: '新生蔷薇狂欢节' },
+        { m: 7, d1: 14, d2: 16, name: '仲秋佳婿花车大典' },
+        { m: 12, d1: 14, d2: 16, name: '不夜冬灯暖夜祭' }
+      ]
+    },
+    dragonia: {
+      label: '龙皇国多拉贡尼亚',
+      spec: '魔界葡萄新婚酿 · 龙泉温泉蛋与白浊汤盐 · 龙鳞锻纹佩剑',
+      moon: { full: '满月龙脉沸腾：龙泉混浴魔力翻倍，斗技场高战意悬赏频出', new: '新月静脉期：旧帝国废墟探掘与龙骑士团例行换防', eve: '龙翼山峰篝火守望夜', def: '龙翼遮空、温泉雾暖的豪迈龙国日常' },
+      fests: [
+        { m: 4, d1: 14, d2: 16, name: '龙都云上斗技大会' },
+        { m: 8, d1: 14, d2: 16, name: '魔界葡萄新酒祭' },
+        { m: 11, d1: 14, d2: 16, name: '龙泉乡百汤冬浴祭' }
+      ]
+    },
+    cote_alf: {
+      label: '考特阿尔弗七歌岛',
+      spec: '泡泡点心 · 禁断之翼蛋包饭 · 玛丽安玻璃 · 咏歌贝壳 · 西达胡椒料理 · 融融果 · 德·琉亚陶水',
+      moon: { full: '满月大潮：贡多拉直通高层彩灯水道，七岛开满月水上咏歌夜', new: '朔月大退潮：玛特利沉没古街与海蚀秘宝浅滩露出，寻宝最佳', eve: '潜水艇黛安号静夜巡航', def: '海风轻拂、歌声回荡水巷的七岛水都' },
+      fests: [
+        { m: 2, d1: 14, d2: 16, name: '阿尔·玛露喷泉祝福节' },
+        { m: 6, d1: 14, d2: 16, name: '七歌岛水上花车巡游' },
+        { m: 9, d1: 14, d2: 16, name: '涅维亚假面艺术与海歌周' }
+      ]
+    },
+    nocturna: {
+      label: '诺克图尔纳常夜大帝国',
+      spec: '绯红血莓陈酿 · 白骨书都羊皮古卷 · 夜蔷薇胸花 · 紫晶夜灯马车',
+      moon: { full: '绯月宫廷社交舞会：吸血鬼与尸妖贵族齐聚炫耀美貌与伴侣', new: '黑森暗河幽冥船市开市：珍稀古籍与暗夜宝玉流动', eve: '永夜霜林祈暗礼', def: '暮色优雅、礼节考究的常夜贵族国度' },
+      fests: [
+        { m: 1, d1: 14, d2: 16, name: '绯月开年血酿舞会' },
+        { m: 5, d1: 30, d2: 30, name: '常夜玫瑰贵族沙龙' },
+        { m: 10, d1: 14, d2: 16, name: '永夜红月加冕狂欢周' }
+      ]
+    },
+    ossuaria_undead: {
+      label: '奥苏亚里亚圣骸十字国',
+      spec: '圣灰烤饼 · 镀银骨笛 · 冷焰提灯 · 旧圣战军歌诗册',
+      moon: { full: '满月魂火大盛：城头圣骸骑士列阵唱旧圣战颂歌（燃得像鬼火少年）', new: '新月静默擦铠修墓日', eve: '前线篝火追思夜', def: '严谨走圣战队列又冒青蓝魂火的奇特忠烈边疆' },
+      fests: [
+        { m: 3, d1: 1, d2: 3, name: '前线埋骨日圣火游行' },
+        { m: 8, d1: 14, d2: 16, name: '圣骸十字忠烈燃魂演武祭' },
+        { m: 11, d1: 30, d2: 30, name: '永不换防纪念守夜礼' }
+      ]
+    },
+    church_west: {
+      label: '西陆主神教团诸国',
+      spec: '圣麦蜜饼 · 修道院草药白兰地 · 银纹圣徽披风 · 骑士镀金马刺',
+      moon: { full: '满月宵禁与圣纹巡检：城门早闭严查魔力，暗巷多魅魔/血族潜入', new: '朔夜免税行商市：魔力低谷戒备放宽，商队通宵交易', eve: '修道院静默守夜祷告', def: '钟塔肃穆、礼法井然的教团秩序城镇' },
+      fests: [
+        { m: 1, d1: 1, d2: 3, name: '圣历晨曦大礼拜' },
+        { m: 5, d1: 14, d2: 16, name: '圣冠骑士比武盛会' },
+        { m: 9, d1: 14, d2: 16, name: '圣光秋获感恩市集' },
+        { m: 12, d1: 28, d2: 30, name: '岁终圣烛长明节' }
+      ]
+    },
+    sabbath_arcane: {
+      label: '魔法学术与萨巴斯魔导邦',
+      spec: '星尘花草茶 · 魔导留影水晶 · 便携法阵手帕 · 萨巴斯魔导期刊',
+      moon: { full: '满月魔力观测峰：炼金窑与星象塔满负荷试炼，魔药增幅', new: '新月古式魔法静修沙龙与魔导书市', eve: '晦夜魔女夜宴（Sabbath）：各大萨巴斯学徒集结交流、首发新刊', def: '书卷气与奇异魔药香交织的自由学城' },
+      fests: [
+        { m: 2, d1: 30, d2: 30, name: '春晦魔女夜宴与古魔法学会' },
+        { m: 7, d1: 14, d2: 16, name: '盛夏炼金博览与新刊首发' },
+        { m: 10, d1: 30, d2: 30, name: '秋晦星象大夜宴' }
+      ]
+    },
+    dongying: {
+      label: '东瀛列岛',
+      spec: '温泉红豆馒头 · 绘彩狐面具 · 妖怪甘酒 · 绯樱团子 · 除妖朱砂符',
+      moon: { full: '满月妖怪花灯夜：纸灯如昼，狐妖、天狗与雪女共聚百鬼赏月', new: '新月神道禊礼日：神社净身祈福与退魔符箓补给', eve: '晦夜逢魔时静巷巡灯', def: '鸟居红漆映竹林、茶屋飘甘酒香的东瀛风雅' },
+      fests: [
+        { m: 3, d1: 14, d2: 16, name: '绯樱夜赏花见祭' },
+        { m: 7, d1: 14, d2: 16, name: '仲夏花火与百鬼纳凉祭' },
+        { m: 12, d1: 28, d2: 30, name: '除夜撞钟与初诣神乐祭' }
+      ]
+    },
+    zhongyuan: {
+      label: '四灵中原大皇朝与东陆',
+      spec: '洞庭碧螺灵茶 · 桂花蜜糕 · 剑坊青玉剑穗 · 花雕陈酿 · 四灵香囊',
+      moon: { full: '满月画舫望月诗茶会：河灯映水，书生与修行仙妖共话风月', new: '新月剑坊闭关试剑与官驿清点文牒', eve: '晦夜鬼市古玩淘珍', def: '飞檐茶肆、侠客佩剑与仙凡礼序井然的东陆画卷' },
+      fests: [
+        { m: 1, d1: 1, d2: 3, name: '四灵迎春灯会与舞龙巡城' },
+        { m: 5, d1: 14, d2: 16, name: '江湖论剑与画舫竞渡祭' },
+        { m: 8, d1: 14, d2: 16, name: '中秋望月仙凡共宴' }
+      ]
+    },
+    south_desert: {
+      label: '南陆沙漠法老王朝与绿洲',
+      spec: '没药熏香油 · 椰枣蜜饼 · 香料热咖啡 · 琉璃星盘 · 黄金蛇纹臂环',
+      moon: { full: '满月香油圣浴仪典：神殿与绿洲浴场弥漫没药香，星象占卜大吉', new: '新月驼铃大夜市：避开酷热，商队与寻宝客通宵交易最热闹', eve: '晦夜观星台解梦之夜', def: '烈日金砂、绿洲水渠与驼铃悠扬的异域古国' },
+      fests: [
+        { m: 4, d1: 1, d2: 3, name: '新月驼铃万商大市' },
+        { m: 6, d1: 14, d2: 16, name: '绿洲圣泉香油狂欢节' },
+        { m: 11, d1: 14, d2: 16, name: '黄金星象与狮身谜语会' }
+      ]
+    },
+    south_sea_spice: {
+      label: '南洋海权港与乳海群岛',
+      spec: '丁香肉桂糖浆 · 珊瑚珍珠链 · 椰奶咖喱烤鱼 · 海盐朗姆酒 · 贝壳罗盘',
+      moon: { full: '满月海港大潮：巨帆商船集中鸣笛起航，港湾酒馆通宵畅饮', new: '新月风平浅海采珠与沉船秘宝打捞佳期', eve: '晦夜灯塔祈安放漂流瓶', def: '香料满舱、白帆如云的碧海港湾' },
+      fests: [
+        { m: 3, d1: 14, d2: 16, name: '季风起航黄金帆船节' },
+        { m: 7, d1: 1, d2: 3, name: '珊瑚蓝洞采珠与海神祭' },
+        { m: 10, d1: 14, d2: 16, name: '乳海甘露歌舞丰年祭' }
+      ]
+    },
+    north_frost_dwarf: {
+      label: '北境冰雪魔境、矮人炉盟与蜜酒暖谷',
+      spec: '金角蜂蜜酒 · 烟熏鲑鱼干 · 冰晶蔷薇糖 · 地热温泉烤肉 · 矮人秘银酒杯',
+      moon: { full: '满月极光共振：冰精雕出晶莹冰灯街市，雪女与狼人热情高涨', new: '新月矮人暖炉大炽：地底铁坊办秘银锻造品鉴与蜜酒长桌宴', eve: '晦夜极寒炉火讲古夜', def: '松木壁炉作响、蜜酒香飘雪原的豪爽北境' },
+      fests: [
+        { m: 2, d1: 14, d2: 16, name: '暖流开航长船歌会' },
+        { m: 6, d1: 14, d2: 16, name: '白夜极昼蜜酒狂欢节' },
+        { m: 11, d1: 14, d2: 16, name: '冰之蔷薇极光雪祭' }
+      ]
+    },
+    west_sun_cat_rainforest: {
+      label: '西陆太阳帝国、翡翠雨林与猫神暖湾',
+      spec: '可可香料热饮 · 羽饰太阳金币 · 猫薄荷鱼干点心 · 翡翠雨林百花蜜',
+      moon: { full: '满月云端火把祭舞：太阳梯田灯火层叠，猫神暖湾办猫耳夜游摸鱼会', new: '新月雨林荧光花海盛放，采药与寻访精灵秘境最佳', eve: '晦夜暖湾群猫围炉听涛', def: '阳光炽烈、金羽生辉或懒洋洋晒太阳的西陆风情' },
+      fests: [
+        { m: 4, d1: 14, d2: 16, name: '太阳羽蛇云端盛典' },
+        { m: 8, d1: 1, d2: 3, name: '米奥斯猫神大午睡与鲜鱼祭' },
+        { m: 12, d1: 14, d2: 16, name: '翡翠雨林百花丰饶舞会' }
+      ]
+    },
+    fairy_wonderland: {
+      label: '妖精之国与不可思议之国',
+      spec: '永不降温的红茶 · 彩绘果酱馅饼 · 会唱谣的怀表 · 晨露花蜜酒',
+      moon: { full: '异界月晕错位：妖精圆环迷雾浮现，极易撞上荒诞热闹茶会', new: '梦境花田安眠夜：时间流速如蜂蜜般黏稠温柔', eve: '晦夜兔子洞频频闪烁换位', def: '无视凡间常理、茶香与童话奇想交织的秘境' },
+      fests: [
+        { m: 0, d1: 7, d2: 7, name: '非生日大茶会（每月7/17/27日）' },
+        { m: 0, d1: 17, d2: 17, name: '非生日大茶会（每月7/17/27日）' },
+        { m: 0, d1: 27, d2: 27, name: '非生日大茶会（每月7/17/27日）' },
+        { m: 5, d1: 14, d2: 16, name: '泰坦妮亚盛夏妖精环夜舞' }
+      ]
+    },
+    dark_makai_pandemonium: {
+      label: '暗黑魔界与万魔殿',
+      spec: '黑樱桃魔酒 · 丝绒蜘蛛丝披肩 · 快乐卢恩糖果 · 冥焰香料炙肉',
+      moon: { full: '暗黑魔力沸腾：欢愉夜宴与大胆求偶彻夜不歇', new: '暗精灵丝绒暗市开张，奇珍暗魔导器暗中流通', eve: '晦夜万魔殿时空静滞微光浮动', def: '魅惑霓虹与丝绒甜香弥漫的深暗魔境' },
+      fests: [
+        { m: 4, d1: 30, d2: 30, name: '绯暗欢愉大夜宴' },
+        { m: 9, d1: 30, d2: 30, name: '永夜丝绒假面舞会' }
+      ]
+    },
+    underground_labyrinth: {
+      label: '地底遗迹、机巧废都与大空洞',
+      spec: '荧光菇浓汤 · 晶石矿灯 · 古机巧发条齿轮 · 矿工麦芽酒',
+      moon: { full: '满月地脉晶洞共鸣：地表月潮唤醒荧光矿脉，隐藏暗门与古机关易现', new: '新月海窟退潮与地脉沉静期：最宜深入下层测绘补给', eve: '晦夜遗迹发条齿轮低鸣', def: '钟乳滴水回响、矿灯摇曳的神秘地底奇境' },
+      fests: [
+        { m: 3, d1: 1, d2: 3, name: '地底矿国灯火易物季' },
+        { m: 9, d1: 1, d2: 3, name: '晶洞共鸣探险家集会' }
+      ]
+    },
+    frontier_wilds: {
+      label: '边境荒野与未测绘自由地界',
+      spec: '行商熏肉干粮 · 篝火烤野味 · 旅人手绘星图 · 驿站热麦茶',
+      moon: { full: '满月荒野魔物活跃：营火旁常有好奇目光，备好果酒易结善缘', new: '新月星河朗照：商旅马队趁凉夜赶路歇脚', eve: '晦夜荒原风啸低回', def: '风声草浪、篝火映星的自由拓荒旅途' },
+      fests: [
+        { m: 6, d1: 14, d2: 16, name: '仲夏行商驿站篝火市' },
+        { m: 10, d1: 14, d2: 16, name: '秋末游吟诗人营地聚会' }
+      ]
+    }
+  }
+};
+
+function modianAlmanacCompute(w, nodeOrLoc, isPostFall, covertMasked){
+  const wo = w || {};
+  const tStr = String(wo.时间 || '');
+  const sea = String(wo.季节 || '春');
+  const mStr = String(wo.月相 || '');
+  let mon = 0, day = 0;
+  const md = tStr.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?/);
+  if(md){
+    mon = Math.max(1, Math.min(12, parseInt(md[1], 10) || 1));
+    day = Math.max(1, Math.min(30, parseInt(md[2], 10) || 1));
+  } else {
+    const mo = tStr.match(/(\d{1,2})\s*月/);
+    if(mo) mon = Math.max(1, Math.min(12, parseInt(mo[1], 10) || 1));
+    else if(/夏/.test(sea)) mon = 5;
+    else if(/秋/.test(sea)) mon = 8;
+    else if(/冬/.test(sea)) mon = 11;
+    else mon = 2;
+    if(/满月|望/.test(mStr)) day = 15;
+    else if(/新月|朔/.test(mStr)) day = 2;
+    else if(/晦/.test(mStr)) day = 30;
+    else if(/下弦/.test(mStr)) day = 22;
+    else day = 8;
+  }
+  let phaseKey = (day <= 3) ? 'new' : (day >= 14 && day <= 16) ? 'full' : (day === 30) ? 'eve' : (day < 14 ? 'wax' : 'wane');
+  if(/满月/.test(mStr)) phaseKey = 'full';
+  else if(/新月/.test(mStr)) phaseKey = 'new';
+  else if(/晦/.test(mStr)) phaseKey = 'eve';
+  const phaseLabel = phaseKey === 'full' ? '满月望月窗' : (phaseKey === 'new' ? '新月朔月窗' : (phaseKey === 'eve' ? '晦夜' : (phaseKey === 'wax' ? '上弦' : '下弦')));
+
+  let key = 'frontier_wilds';
+  if(covertMasked){
+    key = (nodeOrLoc && nodeOrLoc.layer === 'under') ? 'underground_labyrinth' : 'church_west';
+  } else {
+    const isObj = nodeOrLoc && typeof nodeOrLoc === 'object';
+    const cid = isObj ? String(nodeOrLoc.parentId || nodeOrLoc.id || '') : '';
+    const nmAll = isObj ? `${nodeOrLoc.name || ''} ${nodeOrLoc.short || ''}` : String(nodeOrLoc || wo.地点 || '');
+    const layer = isObj ? String(nodeOrLoc.layer || 'surface') : '';
+    const pol = isObj ? String(nodeOrLoc.pol || '') : '';
+    const fallen = isPostFall != null ? !!isPostFall : /已沦陷/.test(String(wo.雷斯卡特耶沦陷 || ''));
+    if(layer === 'under' || /迷宫|地底|地窟|溶洞|空洞|废都|沉舰|海底主城/.test(nmAll) && !/考特阿尔弗/.test(nmAll)) key = 'underground_labyrinth';
+    else if(cid === 'ow_wonderland' || cid === 'ow_fairy' || cid === 'ow_cat' || /不可思议之国|妖精之国|猫之王国/.test(nmAll)) key = 'fairy_wonderland';
+    else if(cid === 'ow_pandemonium' || cid === 'ow_hell' || cid === 'makai_crater' || cid === 'ulmwood' || cid === 'lavinia' || /万魔殿|地狱|暗黑小魔界|乌尔姆|红月陨星/.test(nmAll)) key = 'dark_makai_pandemonium';
+    else if(cid === 'royal_makai' || cid === 'balrog' || /王魔界|魔王城|巴洛格/.test(nmAll)) key = 'royal_makai';
+    else if(cid === 'lescatie' || /雷斯卡特耶|萨尔瓦里希恩/.test(nmAll)) key = fallen ? 'lescatie_post' : 'lescatie_pre';
+    else if(cid === 'dragonia' || cid === 'dragos' || /多拉贡尼亚|龙皇国|龙都/.test(nmAll)) key = 'dragonia';
+    else if(cid === 'cote_alf' || /考特阿尔弗|七歌岛|阿尔·玛露|玛特利|涅维亚|西达|米拉|德·琉亚|女王·蒂亚娜/.test(nmAll)) key = 'cote_alf';
+    else if(cid === 'nocturna' || cid === 'varangia' || cid === 'charon' || /诺克图尔纳|常夜大帝国|卡洛维亚/.test(nmAll)) key = 'nocturna';
+    else if(cid === 'ossuaria_crusade' || /奥苏亚里亚|圣骸十字/.test(nmAll)) key = 'ossuaria_undead';
+    else if(cid === 'polove' || cid === 'pregia' || cid === 'wilspe' || cid === 'issus_gate' || cid === 'serena' || cid === 'eltois' || /泊罗维|普雷吉亚|维尔斯普|玛露妮|萨巴斯|塞雷纳|埃尔托瓦/.test(nmAll)) key = 'sabbath_arcane';
+    else if(/东瀛|扶桑|出云|京都|稻荷|百鬼/.test(nmAll) || /zipangu|yamato|izumo/.test(cid)) key = 'dongying';
+    else if(/中原|四灵|苍梧|南诏|蓬莱|琼华|镇岳|翠竹|熊猫/.test(nmAll) || /zhongyuan|four_gods|pandaria|ningbo|qilu/.test(cid)) key = 'zhongyuan';
+    else if(/apophis|menuphis|setra|karnak|khepri|alcazar|qasar|cyrene|karaman|helios/.test(cid) || /阿波菲斯|法老|沙漠|绿洲|凯布利|卡拉曼|阿尔卡扎/.test(nmAll)) key = 'south_desert';
+    else if(/sabar|pella|corinthia|spice|malacca|ternate|pondicherry|cape_good_hope|st_laurent|themyscira|chersonese|tyrsen/.test(cid) || /南溟|乳海|萨巴尔|海权|丁香|群岛|圣望角|珊瑚/.test(nmAll)) key = 'south_sea_spice';
+    else if(/frostgard|svartalf|meadhall|borealia|jotun|skaldia|lubica|hyperborea|thule|orkadia|faroe|giamant/.test(cid) || /冰|雪|冻|矮人|蜜酒|极光|图勒|霜龙/.test(nmAll)) key = 'north_frost_dwarf';
+    else if(/inti|tenoch|amazona|meow|solkin|mioss/.test(cid) || /印蒂苏尤|特诺奇|阿玛佐拉|米奥斯|猫神|索尔金|雨林|太阳古帝国/.test(nmAll)) key = 'west_sun_cat_rainforest';
+    else if(pol === 'IMP' || pol === 'ORD' || /valoisia|aurelia|castilia|ordalia|vestaria|polonia|lothran|burgund_wyrm|ophelia|st_claire|siren_abbey|new_eden|aegis|valentin|st_lukas|ostria|nicopolis|outremer|dalmatia|rhodes|starfall/.test(cid) || /瓦卢瓦|奥勒留|卡斯蒂利亚|奥尔达利亚|维斯塔利亚|萨尔维亚|洛斯兰|蒙特福尔|奥菲莉亚|圣克莱尔/.test(nmAll)) key = 'church_west';
+    else if(pol === 'DRK') key = 'dark_makai_pandemonium';
+    else if(pol === 'MAK') key = 'royal_makai';
+  }
+  const profile = MODIAN_ALMANAC.profiles[key] || MODIAN_ALMANAC.profiles.frontier_wilds;
+  const doy = (mon - 1) * 30 + day;
+  let activeFest = null, nextFest = null, minFestGap = 999;
+  for(const f of profile.fests){
+    const hit = f.m === 0 ? (day >= f.d1 && day <= f.d2) : (mon === f.m && day >= f.d1 && day <= f.d2);
+    if(hit){ activeFest = f; break; }
+    const td = f.m === 0 ? ((mon - 1) * 30 + f.d1) : ((f.m - 1) * 30 + f.d1);
+    let gap = td - doy;
+    if(gap < 0) gap += (f.m === 0 ? 30 : 360);
+    if(gap > 0 && gap < minFestGap){ minFestGap = gap; nextFest = f; }
+  }
+  return {
+    mon, day, sMon: MODIAN_ALMANAC.sMonths[mon - 1], mMon: MODIAN_ALMANAC.mMonths[mon - 1],
+    phaseKey, phaseLabel, profile,
+    moonEffect: profile.moon[phaseKey] || profile.moon.def,
+    activeFest, nextFest, minFestGap
+  };
+}
+
+function modianRenderHomeAlmanac(w){
+  const loc = String((w && w.地点) || '');
+  const isCov = typeof mappaCovertIdOf === 'function' && !!mappaCovertIdOf(loc) && !(typeof mappaCovertPeekOn === 'function' && mappaCovertPeekOn());
+  const alm = modianAlmanacCompute(w, loc, null, isCov);
+  const festPill = alm.activeFest
+    ? `<span class="mdx-alm-pill live">🏮 今日正值大节 · ${esc(alm.activeFest.name)}</span>`
+    : (alm.nextFest ? `<span class="mdx-alm-pill">⏳ 距「${esc(alm.nextFest.name)}」约 ${alm.minFestGap} 日</span>` : '');
+  return `<div class="mdx-alm-strip">
+    <div class="mdx-alm-row">
+      <span class="mdx-alm-pill">📅 ${alm.mon}月${alm.day}日 · 圣历${esc(alm.sMon)} / 魔王历${esc(alm.mMon)}</span>
+      <span class="mdx-alm-pill">🌙 ${esc(alm.phaseLabel)}</span>
+      ${festPill}
+    </div>
+    <div class="mdx-alm-sub"><b>此地月相：</b>${esc(alm.moonEffect)}</div>
+    <div class="mdx-alm-sub"><b>本地风物：</b>${esc(alm.profile.spec)}</div>
+  </div>`;
+}
+
+function modianRenderDrawerAlmanac(w, selNode, isPostFall, covertMasked){
+  if(!selNode) return '';
+  const alm = modianAlmanacCompute(w, selNode, isPostFall, covertMasked);
+  const seenNames = new Set();
+  const fChips = [];
+  for(const f of alm.profile.fests){
+    if(seenNames.has(f.name)) continue;
+    seenNames.add(f.name);
+    const isLive = alm.activeFest && alm.activeFest.name === f.name;
+    const dtTxt = f.m === 0 ? '每月7/17/27日' : (f.d1 === f.d2 ? `${f.m}/${f.d1}` : `${f.m}/${f.d1}-${f.d2}`);
+    fChips.push(`<span class="mdx-mc-fchip${isLive?' live':''}">${isLive?'🎉 今日 · ':'🏮 '}${esc(dtTxt)} ${esc(f.name)}</span>`);
+  }
+  const cdHint = alm.activeFest
+    ? `<b>🎉 今日正值年度大节「${esc(alm.activeFest.name)}」！</b>`
+    : (alm.nextFest ? `（当前 ${alm.mon}月${alm.day}日 · 距下个节庆「${esc(alm.nextFest.name)}」约 ${alm.minFestGap} 日）` : '');
+  return `<div class="mdx-mc-sec">本地风物 · 月相异象与岁时节庆</div>
+    <div class="mdx-mc-alm">
+      <div><b>🎁 招牌风物</b>${esc(alm.profile.spec)}</div>
+      <div style="margin-top:3px"><b>🌙 当前月相反应（${esc(alm.phaseLabel)}）</b>${esc(alm.moonEffect)}</div>
+      <div style="margin-top:3px"><b>📅 年度节庆日历</b>${cdHint}</div>
+      <div class="mdx-mc-alm-fests">${fChips.join('')}</div>
+    </div>`;
+}
+
 function renderHome(){
   const w  = Stat.get('世界', g(D,'world', {}));
   const p  = Stat.get('主角', g(D,'schemaDefaults.主角', {}));
@@ -10141,7 +10461,7 @@ function renderHome(){
   return `
   <div class="sec-title">天地小账<button type="button" class="mdx-map-jump" data-open-mappa="${esc(w.地点||'')}">${ICON.atlas}<span>山海舆图</span></button></div>
   <div class="plaque"><h4>${esc(w.时间||'尚未记时')}<span class="k-latin">${esc(w.地点||'未知之地')}</span></h4>
-    <div class="p-desc">${esc(w.季节||'—')} · ${esc(w.时段||'—')} · 天气${esc(w.天气||'—')} · 月相${esc(w.月相||'—')} · 魔力浓度 ${esc(w.魔力浓度||'普通')}${w.雷斯卡特耶沦陷?`<br>雷斯卡特耶 · ${esc(w.雷斯卡特耶沦陷)}`:''}${w.世界动态?`<br>${esc(w.世界动态)}`:''}</div></div>
+    <div class="p-desc">${esc(w.季节||'—')} · ${esc(w.时段||'—')} · 天气${esc(w.天气||'—')} · 月相${esc(w.月相||'—')} · 魔力浓度 ${esc(w.魔力浓度||'普通')}${w.雷斯卡特耶沦陷?`<br>雷斯卡特耶 · ${esc(w.雷斯卡特耶沦陷)}`:''}${w.世界动态?`<br>${esc(w.世界动态)}`:''}</div>${modianRenderHomeAlmanac(w)}</div>
   ${tierLadder(p)}
   <div class="sec-title">${esc((p.姓名||'无名旅人') + (p.身份?` · ${p.身份}`:''))} · Lv.${p.等级??1} ${esc(p.阶层||'')}</div>
   ${battleFlag}
@@ -12652,6 +12972,7 @@ function mappaBuildDrawerHtml(ctx, isPostFall, exp){
       </div>` : ''}
     ${curDesc ? `<div class="mdx-mc-sec">地缘格局与风貌定位</div><p class="mdx-mc-desc">${esc(curDesc)}</p>` : ''}
     ${curCanon ? `<div class="mdx-mc-sec">世界观风物与生态锚点</div><p class="mdx-mc-canon">${esc(curCanon)}</p>` : ''}
+    ${modianRenderDrawerAlmanac(Stat.get('世界', g(D,'world', {})), selNode, isPostFall, !!cov)}
     ${races.length ? `<div class="mdx-mc-sec">图鉴栖息种族（共 ${races.length} 种 · 点选可反查已探知栖息地）</div><div class="mdx-mc-chips">${races.map(rc => {
       const m = String(rc).match(/NO\.(\d{3})/);
       const rno = m ? m[1] : '';
@@ -21829,6 +22150,18 @@ window.__ritual = {
 .bnd-del:hover{text-decoration:underline}
 .bnd-desc{padding:0 13px 7px;font-size:12px;line-height:1.75;color:var(--ink-soft)}
 .bnd-desc b{color:var(--lapis)}
+.mdx-alm-strip{margin-top:7px;padding:7px 10px;border-radius:7px;border:1px solid rgba(180,140,70,.32);background:rgba(180,140,70,.08);font-size:11.5px;line-height:1.55}
+.mdx-alm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mdx-alm-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600;border:1px solid rgba(180,140,70,.4);background:rgba(180,140,70,.12)}
+.mdx-alm-pill.live{border-color:rgba(196,69,54,.65);background:rgba(196,69,54,.16);color:#c44536}
+[data-theme="dark"] .mdx-alm-pill.live,.theme-dark .mdx-alm-pill.live{color:#f87171;background:rgba(220,38,38,.2)}
+.mdx-alm-sub{margin-top:3px;opacity:.92;font-size:11px}
+.mdx-mc-alm{margin:6px 0 8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(180,140,70,.34);background:rgba(180,140,70,.07);font-size:11.5px;line-height:1.55}
+.mdx-mc-alm b{font-weight:700;margin-right:4px}
+.mdx-mc-alm-fests{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.mdx-mc-fchip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;border:1px solid rgba(180,140,70,.38);background:rgba(180,140,70,.1)}
+.mdx-mc-fchip.live{border-color:rgba(196,69,54,.7);background:rgba(196,69,54,.16);color:#b91c1c;font-weight:700}
+[data-theme="dark"] .mdx-mc-fchip.live,.theme-dark .mdx-mc-fchip.live{color:#fca5a5;background:rgba(220,38,38,.22)}
 .bnd-item .rchip-row{padding:0 11px}
 .bnd-item .rit-hint{padding:0 13px;margin:4px 0 6px}
 .chip-x{background:none;border:none;font-size:12px;color:var(--cinnabar);cursor:pointer;margin-left:4px;padding:0 2px}
