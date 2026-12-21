@@ -224,6 +224,22 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
   for (const reqV of ['father', 'adoptive_father', 'adopted_child', 'brother', 'siblings', 'mentor', 'apprentice', 'political_marriage', 'past_era_tie']) {
     if (!allRelVs.has(reqV)) throw new Error(`[Gate 5 FAIL] Missing bond relation: ${reqV}`);
   }
+  const expHeroLvs = {
+    druella: [undefined, 139], wilmarina: [95, 130], mimiru: [85, 127], sasha: [88, 120],
+    primela: [74, 109], merse: [79, 113], francisca: [5, 123], koyoi: [86, 125],
+    lucian: [72, 107], belmont: [73, 108], paluse: [84, 119], kirsch: [69, 118],
+    eva: [20, 100], alameria: [89, 116], tremvel: [87, 115], olivia: [89, 121]
+  };
+  for (const h of (rt.bonds || [])) {
+    const exp = expHeroLvs[h.id];
+    if (!exp) throw new Error(`[Gate 5 FAIL] Unexpected heroine id: ${h.id}`);
+    if (h.lv0 !== exp[0] || h.lv !== exp[1]) {
+      throw new Error(`[Gate 5 FAIL] Heroine ${h.id} level drift: got ${h.lv0}/${h.lv}, expected ${exp[0]}/${exp[1]}`);
+    }
+  }
+  if (rdCode.includes('影之部队') || readInlineTag(dist, 'content-data.js').includes('影之部队')) {
+    throw new Error('[Gate 5 FAIL] Stale "影之部队" text found in heroine metadata!');
+  }
   const rvCode = readInlineTag(dist, 'ritual-v2.js');
   for (const tok of ['pnpc_malef', 'pnpc_apophis_first', 'pnpc_abaddon_queen', 'pnpc_tiamat', 'pnpc_cursed_smith', 'data-fac-preset', 'canon_lescatie_all', 'canon_lescatie_knights', 'canon_lescatie_childhood', 'ancient_hero', 'young_priest']) {
     if (!rvCode.includes(tok)) throw new Error(`[Gate 5 FAIL] Missing expected feature in ritual-v2.js: ${tok}`);

@@ -3625,7 +3625,7 @@ function bodyStep0(){
   <div class="rit-grid cols-4">${(RT.identities||[]).map(o=>optCard('identity',o,false)).join('')}</div>
   ${R.identity==='custom'?`<div class="rit-form cwrap"><label class="wide">身份描述<input data-rc="identityCustom" type="text" value="${esc(R.identityCustom)}" placeholder="自定义身份/种族描述——在后文说明送往AI"></label></div>`:''}
   ${(R.identity==='monster'||R.race)?`
-  <div class="sec-title">种族 · 你的魔物形态<span class="rit-pool" style="font-weight:400">${R.race&&R.race!=='__custom__'?('已择 '+esc(R.race)+' · '+esc(raceCatOf(R.race))):(R.race==='__custom__'?'已择 · 自定义（在身份描述中填写）':'16 类可选 · 亦可自定义')}</span></div>
+  <div class="sec-title">种族 · 你的魔物形态<span class="rit-pool" style="font-weight:400">${R.race&&R.race!=='__custom__'?('已择 '+esc(R.race)+' · '+esc(raceCatOf(R.race))):(R.race==='__custom__'?'已择 · 自定义（在身份描述中填写）':'28 大类（237 种）可选 · 亦可自定义')}</span></div>
   <div class="dw-searchbar"><input id="race-q" type="text" value="${esc(R.raceQ||'')}" data-q="race" placeholder="检索种族……"><span class="rchip-hint">${esc(raceShownCount())} / ${esc(String(raceTotal()))}</span></div>
   <div class="race-acc">${raceAccHtml()}</div>
   <div class="race-acc"><button class="rit-opt bond${R.race==='__custom__'?' sel':''}" data-race="__custom__"><b>自定义种族</b><i>在上方「身份 · 自定义」的描述栏里填写</i></button></div>
