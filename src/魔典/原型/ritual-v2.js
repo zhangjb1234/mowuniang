@@ -3258,6 +3258,87 @@ const CANON_NPCS = [
     "preset": true
   },
   {
+    "id": "pnpc_apophis_first",
+    "g": "biomes",
+    "n": "初代魔王·巨大阿波菲斯",
+    "t": "初代魔王 · 吞日暗蛇始祖",
+    "rc": "阿波菲斯",
+    "lv": 155,
+    "lvShow": "Lv.155→178",
+    "lvMsg": "残响初醒态 Lv.155（第八阶·权柄阶）/ 权能尽复完全体 Lv.178（第九阶·半神阶）",
+    "reg": "卡萨尔千泉自由绿洲盟 / 沙漠诸国",
+    "d": "正典记载最早的历代魔王，昔年毁灭古代太阳神文明的原始暗蛇顶点。如今沉眠残响苏醒于砂海废墟深处，傲睨古今却畏冷贪恋人类男性的温暖体温，未婚。",
+    "src": "人物·初代魔王·巨大阿波菲斯（古代暗蛇始祖）",
+    "kw": [
+      "初代魔王",
+      "巨大阿波菲斯",
+      "初代阿波菲斯",
+      "暗蛇始祖",
+      "旧魔王"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_abaddon_queen",
+    "g": "biomes",
+    "n": "亚巴顿女王",
+    "t": "古代魔王虫 · 虫巢始母",
+    "rc": "亚巴顿",
+    "lv": 154,
+    "lvShow": "Lv.154→177",
+    "lvMsg": "深渊初醒态 Lv.154（第八阶·权柄阶）/ 群落全盛完全体 Lv.177（第九阶·半神阶）",
+    "reg": "亚巴顿大裂谷",
+    "d": "古代虫系魔王，全体亚巴顿与兵虫群落的始母顶点（正典明言现代是否复苏未知，本档为深渊虫巢沉眠待醒传说）；表面冷峻寡言，却对敢直面虫潮的唯一王夫倾注铺天盖地的占有与宠爱，未婚。",
+    "src": "人物·亚巴顿女王（古代魔王虫·群落始母）",
+    "kw": [
+      "亚巴顿女王",
+      "魔王虫",
+      "亚巴顿始母",
+      "旧魔王"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_tiamat",
+    "g": "biomes",
+    "n": "提亚马特",
+    "t": "古代魔王 · 万族魔物之母",
+    "rc": "古代始祖魔神（蛇龙母神系）",
+    "lv": 156,
+    "lvShow": "Lv.156→179",
+    "lvMsg": "潮汐苏醒态 Lv.156（第八阶·权柄阶）/ 始母完全体 Lv.179（第九阶·半神阶）",
+    "reg": "提亚马特焦热邪龙群礁",
+    "d": "传说中孕育多种魔物的古代魔王「魔物之母」，与厄喀德娜谱系渊源深厚。慵懒雍容、温柔宠溺却掌控欲惊人，喜欢以无限包容将中意的少年步步宠成离不开怀抱的唯一伴侣，未婚。",
+    "src": "人物·提亚马特（古代魔王·魔物之母）",
+    "kw": [
+      "提亚马特",
+      "Tiamat",
+      "魔物之母",
+      "旧魔王"
+    ],
+    "preset": true
+  },
+  {
+    "id": "pnpc_cursed_smith",
+    "g": "biomes",
+    "n": "锻咒古魔王",
+    "t": "初代诅咒之剑创造者（未记名古代魔王）",
+    "rc": "古代魔王剑灵具现身",
+    "lv": 150,
+    "lvShow": "Lv.150→172",
+    "lvMsg": "剑灵具现初醒态 Lv.150（第八阶·权柄阶）/ 魔王旧威完全体 Lv.172（第九阶·半神阶）",
+    "reg": "古魔王锻造遗迹 / 随缘回应魔剑",
+    "d": "数代前铸造出世界最初诅咒武器的未记名古代魔王（严守正典留白不杜撰真名），如今以初代魔剑意志具现现世；骄傲毒舌、嗜武如痴，嘴硬把一切亲密都硬拗成「为剑鞘淬火」，未婚。",
+    "src": "人物·锻咒古魔王（初代诅咒之剑创造者·未记名）",
+    "kw": [
+      "锻咒古魔王",
+      "诅咒之剑创造者",
+      "初代魔剑",
+      "旧魔王"
+    ],
+    "preset": true
+  },
+  {
     "id": "pnpc_bastet",
     "g": "otherworlds",
     "n": "巴丝提特",
@@ -3558,6 +3639,15 @@ function bodyStep0(){
     </div>
     <label class="wide">外貌<textarea data-hero="appearance" rows="3" placeholder="身高、身材、发色、瞳色、显眼特征……例：178cm / 贫乳长发虎牙 / 白发兽耳">${esc(R.hero.appearance)}</textarea></label>
     <label class="wide">势力<input data-hero="faction" type="text" value="${esc(R.hero.faction)}" placeholder="留空由命运与基调斟酌"></label>
+    <div class="wide" style="margin-bottom:-2px">
+      <div class="rchip-row" style="margin-bottom:4px">
+        <span style="font-size:11px;opacity:.78;margin-right:2px">快捷身世模板：</span>
+        <button type="button" class="rchip" data-bg-preset="ancient_hero" title="自动激活「前魔王时代苏醒勇者」时代错位与前魔王宿敌重逢奇遇！">🗡️ 前魔王时代苏醒勇者</button>
+        <button type="button" class="rchip" data-bg-preset="young_priest" title="适配教堂地下墓地「前代圣女巫妖」与暗黑女武神/天使堕落等教团线">⛪ 教堂小牧师</button>
+        <button type="button" class="rchip" data-bg-preset="isekai" title="自动启用穿越者安全锁（不强行塞原住民童年养母等暗线）">🌍 异界来客（穿越者）</button>
+        <button type="button" class="rchip" data-bg-preset="clear">🧹 清空</button>
+      </div>
+    </div>
     <label class="wide">前尘往事<textarea data-hero="bg" rows="4" placeholder="你睁开眼之前的来历——可多行书写，留空由AI按基调拟定">${esc(R.hero.bg)}</textarea></label>
     <label class="wide">服装<input data-hero="outfit" type="text" value="${esc(R.hero.outfit)}" placeholder="当前衣着，留空由AI按设定拟定"></label>
     <label class="wide">行囊<textarea data-hero="inventory" rows="3" placeholder="随身之物与资产——原文档照搬，留空由AI按设定拟定">${esc(R.hero.inventory)}</textarea></label>
@@ -4534,6 +4624,21 @@ function renderRitual(keepScroll){
     if(b.dataset.race==='__custom__'){ R.race='__custom__'; R.identity='custom'; }
     else R.race = b.dataset.race;
     renderRitual(true);
+  }));
+  /* [修改 80 · UI v1221m] 快捷身世模板（前魔王时代苏醒勇者 / 教堂小牧师 / 异界来客） */
+  rit.querySelectorAll('[data-bg-preset]').forEach(b=>b.addEventListener('click', ()=>{
+    const k = b.dataset.bgPreset;
+    if(k === 'clear'){ R.hero.bg = ''; renderRitual(true); return; }
+    const map = {
+      ancient_hero: '前魔王时代苏醒勇者：昔年讨伐旧时代残暴前魔王后身受重伤，被古代疗伤结界冰封昏迷千年直至今日方才苏醒；记忆仍停留在人魔血战的旧纪元，尚不知世界早已被现任魅魔魔王改写为纯爱共存的新时代。',
+      young_priest: '教堂小牧师：主神教团基层教堂里心地善良的年轻见习牧师，平日负责照料礼拜堂、整理地下墓地古籍与为旅人祝福祷告，对世间魔物与教廷尘封旧史仍怀着纯真与好奇。',
+      isekai: '异界来客（穿越者）：因未知契机初临此世的现代旅人，在原世界并无此界血亲与旧怨，正以全新的目光踏上魔物娘图鉴世界的未知旅途。'
+    };
+    if(map[k]){
+      R.hero.bg = map[k];
+      notify('已填入身世模板（可继续自由改写；旅途中奇遇引擎将自动联动对应剧情！）','gild',3000);
+      renderRitual(true);
+    }
   }));
   /* [修改 33a] 进阶设定折叠：只切 class，不重绘（保滚动和输入焦点） */
   const advBtn = rit.querySelector('[data-adv-toggle]');
