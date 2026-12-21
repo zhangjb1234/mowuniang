@@ -5123,6 +5123,7 @@ const CSS_V49 = `
 .bnd-need{font-size:11px;color:var(--cinnabar);border:1px dashed rgba(150,55,46,.6);border-radius:9px;padding:1px 7px;background:rgba(150,55,46,.06)}
 .npc-src{padding:0 13px 6px;font-size:11px;color:var(--ink-faint);letter-spacing:.03em}
 .npc-relbox{padding:4px 0 10px;border-top:1px dashed rgba(120,88,40,.25)}
+.bnd-item .rit-hint,.npc-relbox .rit-hint{padding:0 13px;margin:4px 0 6px}
 html[data-mdx-theme="night"] .npc-grp-hd{background:var(--nt-card);border-color:var(--nt-hair);color:var(--ink-soft)}
 html[data-mdx-theme="night"] .npc-grp-hd:hover{border-color:var(--nt-hair-strong);background:var(--nt-violet-dim)}
 html[data-mdx-theme="night"] .npc-grp-hd.has{border-color:var(--gilt)}
