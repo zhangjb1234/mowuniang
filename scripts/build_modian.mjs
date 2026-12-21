@@ -254,6 +254,15 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
   if (npcById.get('pnpc_eudephilis')?.lv >= 95 || npcById.get('pnpc_marina_ca')?.lv > 40) {
     throw new Error('[Gate 5 FAIL] Tourism guides power inflation detected!');
   }
+  if (npcById.get('pnpc_tiamat')?.rc !== '厄喀德娜') {
+    throw new Error('[Gate 5 FAIL] pnpc_tiamat species must be 厄喀德娜!');
+  }
+  if (npcById.get('pnpc_cursed_smith')?.n !== '诅咒之剑魔王' || npcById.get('pnpc_cursed_smith')?.rc !== '诅咒之剑') {
+    throw new Error('[Gate 5 FAIL] pnpc_cursed_smith must be 诅咒之剑魔王 / 诅咒之剑!');
+  }
+  for (const mapTok of ['初代魔王·巨大阿波菲斯', '古代魔王虫·亚巴顿女王', '魔物之母·提亚马特（厄喀德娜 [NO.015]）', '古代魔王·诅咒之剑魔王（诅咒之剑 [NO.184]）']) {
+    if (!dist.includes(mapTok)) throw new Error(`[Gate 5 FAIL] Missing Former Demon Lord on dist map: ${mapTok}`);
+  }
 }
 console.log('  [PASS Gate 5] Ritual bonds, 5 Demon Lords, faction presets & canon male-lead openings verified');
 
