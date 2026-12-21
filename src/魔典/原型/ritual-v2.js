@@ -3638,7 +3638,24 @@ function bodyStep0(){
       <label>年龄<input data-hero="age" type="text" inputmode="numeric" value="${esc(R.hero.age)}" placeholder="例：18"></label>
     </div>
     <label class="wide">外貌<textarea data-hero="appearance" rows="3" placeholder="身高、身材、发色、瞳色、显眼特征……例：178cm / 贫乳长发虎牙 / 白发兽耳">${esc(R.hero.appearance)}</textarea></label>
-    <label class="wide">势力<input data-hero="faction" type="text" value="${esc(R.hero.faction)}" placeholder="留空由命运与基调斟酌"></label>
+    <div class="wide" style="margin-bottom:-2px">
+      <div class="rchip-row" style="margin-bottom:4px">
+        <span style="font-size:11px;opacity:.78;margin-right:2px">新手势力参考（点选即填，可手改）：</span>
+        <button type="button" class="rchip" data-fac-preset="自由冒险者公会 · 新晋冒险者" title="中立自由，七洲接委托闯荡最百搭">⚖️ 冒险者公会</button>
+        <button type="button" class="rchip" data-fac-preset="主神教团 · 见习圣职 / 骑士" title="人类主神教团体系（圣历阵营，瓦卢瓦/奥勒留/未沦陷雷斯卡特耶）">⛪ 主神教团</button>
+        <button type="button" class="rchip" data-fac-preset="雷斯卡特耶王室 / 圣冰华骑士团" title="本卡主舞台核心势力（随开局年份自动对应沦陷前后）">🏰 雷斯卡特耶</button>
+        <button type="button" class="rchip" data-fac-preset="王魔界 · 魔王军直辖侧" title="亲魔界阵营，通行魔界诸领畅通无阻">👑 王魔界/魔王军</button>
+        <button type="button" class="rchip" data-fac-preset="萨巴斯 / 泊罗维魔导学术联邦" title="专研魔导、炼金与古式魔法的自由魔法学者阵营">🔮 萨巴斯/魔导</button>
+        <button type="button" class="rchip" data-fac-preset="龙皇国多拉贡尼亚 · 龙骑士团 / 商旅" title="龙皇国与斗技场、龙泉乡体系">🐉 多拉贡尼亚</button>
+        <button type="button" class="rchip" data-fac-preset="考特阿尔弗七歌岛 · 海港商团 / 神殿随行" title="水都七歌岛与海商航线阵营">🌊 考特阿尔弗</button>
+        <button type="button" class="rchip" data-fac-preset="诺克图尔纳常夜帝国 / 圣骸十字前线" title="北境不死者贵族帝国或信仰主神的圣骸十字前线">🌙 常夜/圣骸</button>
+        <button type="button" class="rchip" data-fac-preset="东瀛退魔流派 / 四灵中原江湖宗门" title="东大陆武道、退魔巫女、剑客与仙侠风阵营">⛩️ 东瀛/中原</button>
+        <button type="button" class="rchip" data-fac-preset="无所属 · 独立自由旅人" title="不站任何大国队，随心游历七洲">🧭 独立散人</button>
+        <button type="button" class="rchip" data-fac-preset="__rand__" title="从世界观常见势力里随机挑一个">🎲 随机</button>
+        <button type="button" class="rchip" data-fac-preset="">🧹 清空</button>
+      </div>
+    </div>
+    <label class="wide">势力<input data-hero="faction" type="text" value="${esc(R.hero.faction)}" placeholder="留空由命运与基调斟酌，或点上方快捷势力一键填入"></label>
     <div class="wide" style="margin-bottom:-2px">
       <div class="rchip-row" style="margin-bottom:4px">
         <span style="font-size:11px;opacity:.78;margin-right:2px">快捷身世模板：</span>
@@ -4092,7 +4109,13 @@ function buildRelBar(npc, entry){
     html += `<div class="rchip-row sub">`+cat.rels.map(rel=>`<button class="rchip${entry.rel&&entry.rel.v===rel.v?' on':''}" data-rv="${esc(rel.v)}" data-bnpcr="${esc(npc.id)}">${esc(rel.n)}</button>`).join('')+`</div>`;
     if(entry.rel){
       html += `<p class="rit-hint">${esc(entry.rel.d)}</p>`;
+      const dirHint = entry.dir
+        ? (entry.dir.v==='i_to' ? `当前指向：我是「${npc.n}」的【${entry.rel.n}】 / 我对TA单向（${entry.rel.n}）`
+          : entry.dir.v==='to_me' ? `当前指向：「${npc.n}」是我的【${entry.rel.n}】 / TA对我单向（${entry.rel.n}）`
+          : `当前指向：我与「${npc.n}」为双向【${entry.rel.n}】关系`)
+        : '点选下方指向明确「谁对谁」：例「我对TA」= 我是TA的养子/养女，「TA对我」= TA是我的养父/养母。';
       html += `<div class="rchip-row">`+(RT.directions||[]).map(dir=>`<button class="rchip${entry.dir&&entry.dir.v===dir.v?' on':''}" data-rdw="${esc(dir.v)}" data-bnpcr="${esc(npc.id)}">${esc(dir.n)}</button>`).join('')+`</div>`;
+      html += `<p class="rit-hint" style="opacity:.82;font-size:11px">↳ ${esc(dirHint)}</p>`;
     }
   }
   return html;
@@ -4350,12 +4373,14 @@ function buildMsg(){
           msg += '  人设（沦陷后）：'+npc.rc+'——'+(npc.d||'')+'（随AI所定开局年份的沦陷状态取用；严格按世界书〈'+npc.src+'〉执行）\n';
           msg += '  等级参考：沦陷前 Lv.'+npc.lv0+'（'+mxStage(npc.lv0)+'） / 沦陷后 Lv.'+npc.lv+'（'+mxStage(npc.lv)+'）\n';
         }
-        msg += '  关系：'+entry.rel.n+(entry.dir?' / '+entry.dir.n:'')+'\n';
+        const dirExplain = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
+        msg += '  关系：'+entry.rel.n+dirExplain+'\n';
         msg += '  含义：'+entry.rel.d+'\n';
         if(npc.kw && npc.kw.length) msg += '  档案检索：'+npc.kw.join('、')+'\n';
       }else{
         msg += '- '+npc.n+'（'+(npc.rc||'未知')+'）\n';
-        msg += '  关系：'+entry.rel.n+(entry.dir?' / '+entry.dir.n:'')+'\n';
+        const dirExplain2 = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
+        msg += '  关系：'+entry.rel.n+dirExplain2+'\n';
         msg += '  含义：'+entry.rel.d+'\n';
         if(npc.custom && npc.d) msg += '  备注：'+npc.d+'\n';
         if(npc.rand) msg += '  （此角色由命运随机安排：请由AI在开局第一幕为其起一个正式名字并补全形象、性格与来历，须符合其种族图鉴设定；初始化变量时请以该正式名字作为 羁绊.{正式名字} 的键名，严禁将「？？？」写入变量键名）\n';
@@ -4623,6 +4648,24 @@ function renderRitual(keepScroll){
   rit.querySelectorAll('[data-race]').forEach(b=>b.addEventListener('click', ()=>{
     if(b.dataset.race==='__custom__'){ R.race='__custom__'; R.identity='custom'; }
     else R.race = b.dataset.race;
+    renderRitual(true);
+  }));
+  /* [修改 81 · UI v1221n] 新手势力快捷参考填入 */
+  rit.querySelectorAll('[data-fac-preset]').forEach(b=>b.addEventListener('click', ()=>{
+    const v = b.dataset.facPreset;
+    if(v === '__rand__'){
+      const pool = [
+        '自由冒险者公会 · 新晋冒险者','主神教团 · 见习圣职 / 骑士','雷斯卡特耶王室 / 圣冰华骑士团',
+        '王魔界 · 魔王军直辖侧','萨巴斯 / 泊罗维魔导学术联邦','龙皇国多拉贡尼亚 · 龙骑士团 / 商旅',
+        '考特阿尔弗七歌岛 · 海港商团 / 神殿随行','诺克图尔纳常夜帝国 / 圣骸十字前线',
+        '东瀛退魔流派 / 四灵中原江湖宗门','无所属 · 独立自由旅人','跨洲海商协会 · 护航商旅','边境小贵族次子/次女'
+      ];
+      R.hero.faction = pool[Math.floor(Math.random()*pool.length)];
+      notify('已随机填入势力：'+R.hero.faction,'gild',2400);
+    } else {
+      R.hero.faction = v;
+      if(v) notify('已填入势力：'+v+'（可继续自由改写）','gild',2200);
+    }
     renderRitual(true);
   }));
   /* [修改 80 · UI v1221m] 快捷身世模板（前魔王时代苏醒勇者 / 教堂小牧师 / 异界来客） */
