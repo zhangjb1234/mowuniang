@@ -3484,7 +3484,7 @@ function freshR(){
     bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', regionCustomCont:'', regionCustomBiome:'', regionCustomPol:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', regQ:'', regFold:{},
     customNpcForm:false, cnp:{name:'',race:'',desc:''}, cnpNaming:false,
     mapReveal:'fog',
-    npcQ:'', npcOnlySel:false, npcFold:{}, mapNpcFold:{}, mapNpcLim:{},
+    npcQ:'', npcOnlySel:false, npcFold:{}, mapNpcFold:{}, mapNpcLim:{}, mapNpcReg:{},
     rollSummary:'' };
 }
 const aptSum = ()=> APT_DEFS.reduce((s,[k])=>s+R.apt[k],0);
@@ -4055,27 +4055,70 @@ function canonNpcCard(npc){
 }
 function mapNpcHit(npc, ql){
   if(!ql) return true;
-  const hay = [npc.n, npc.rc, npc.reg, npc.regShort, npc.tier, npc.d].filter(Boolean).join(' ').toLowerCase();
+  const hay = [npc.n, npc.rc, npc.reg, npc.parentReg, npc.regShort, npc.tier, npc.d].filter(Boolean).join(' ').toLowerCase();
   return hay.indexOf(ql) >= 0;
 }
-function mapNpcCard(npc){
+function mapNpcDisplayName(npc, grpRegName){
+  let s = String(npc.n || '').trim();
+  const prefixes = [grpRegName, npc.reg, npc.regShort, npc.parentReg].filter(Boolean);
+  for(const p of prefixes){
+    const cleanP = String(p).replace(/（[^（）]*）/g, '').trim();
+    if(cleanP.length >= 2 && s.startsWith(cleanP + '·') && s.length > cleanP.length + 2){
+      s = s.slice(cleanP.length + 1).trim();
+      break;
+    }
+  }
+  return s;
+}
+function mapNpcSubTag(npc){
+  if(npc.layer === 'under') return '地下秘境';
+  if(npc.layer === 'astral') return '异界神域';
+  if(npc.isSub){
+    const parts = String(npc.reg || '').split(/\s*·\s*/);
+    return parts.length > 1 ? parts[1].trim() : (npc.regShort || '二级子领');
+  }
+  return '';
+}
+function mapNpcCard(npc, grpRegName){
   const entry = R.bonds.get(npc.id), act = !!entry;
   const stBadge = !act ? ''
     : entry.rel ? '<span class="bnd-rel">'+esc(entry.rel.n)+(entry.dir?(' · '+esc(entry.dir.n)):'')+'</span>'
     : '<span class="bnd-need">待选关系</span>';
-  const tagTxt = npc.layer === 'under' ? '地下秘境' : npc.layer === 'astral' ? '异界神域' : (npc.isSub ? '二级子领' : '舆图住民');
-  return '<div class="bnd-item hr-card npc-card'+(act?' active':'')+'">'
-    + '<button type="button" class="hr-hd npc-hd" data-bnpc="'+esc(npc.id)+'" aria-pressed="'+(act?'true':'false')+'">'
-    + '<span class="bnd-nm">'+esc(npc.n)+'</span>'
-    + '<span class="bnd-rc">'+esc(npc.rc)+'</span>'
-    + '<span class="hr-lv">'+esc(npc.lvShow)+'</span>'
-    + stBadge
-    + '<span class="hr-sw" aria-hidden="true"></span>'
-    + '<span class="npc-tit">📍 '+esc(npc.reg)+' · '+esc(tagTxt)+'</span>'
+  const dispNm = mapNpcDisplayName(npc, grpRegName);
+  const rcClean = String(npc.rc || '未知').replace(/\s*\[NO\.(\d{3})\]/, ' · #$1');
+  const subTag = mapNpcSubTag(npc);
+  const showRegInline = !grpRegName;
+  return '<div class="bnd-item hr-card npc-card mnpc-card'+(act?' active':'')+'">'
+    + '<button type="button" class="mnpc-hd" data-bnpc="'+esc(npc.id)+'" aria-pressed="'+(act?'true':'false')+'">'
+    +   '<div class="mnpc-top">'
+    +     '<span class="mnpc-nm">'+esc(dispNm)+'</span>'
+    +     '<span class="hr-sw mnpc-sw" aria-hidden="true"></span>'
+    +   '</div>'
+    +   '<div class="mnpc-meta">'
+    +     '<span class="bnd-rc mnpc-rc">'+esc(rcClean)+'</span>'
+    +     '<span class="mnpc-lv">'+esc(npc.lvShow)+'</span>'
+    +     (subTag ? '<span class="mnpc-tag">'+esc(subTag)+'</span>' : '')
+    +     (showRegInline ? '<span class="mnpc-tag">'+esc(npc.regShort || npc.reg)+'</span>' : '')
+    +     stBadge
+    +   '</div>'
     + '</button>'
-    + '<div class="bnd-desc">'+esc(npc.d||'')+'</div>'
-    + (act ? '<div class="npc-src">所属：'+esc(npc.reg||'')+'　｜　来源：世界山海舆图（'+esc(tagTxt)+'）</div><div class="npc-relbox">'+buildRelBar(npc, entry)+'</div>' : '')
+    + '<div class="bnd-desc mnpc-desc">'+esc(npc.d||'')+'</div>'
+    + (act ? '<div class="npc-src">所属：'+esc(npc.reg||'')+'　｜　来源：世界山海舆图'+(subTag ? ' · '+esc(subTag) : '')+'</div><div class="npc-relbox">'+buildRelBar(npc, entry)+'</div>' : '')
     + '</div>';
+}
+function renderGroupedMapCards(slice){
+  let out = '';
+  let lastKey = '';
+  for(const npc of slice){
+    const rk = npc.parentId || npc.rid;
+    const rn = npc.parentReg || npc.reg;
+    if(rk !== lastKey){
+      lastKey = rk;
+      out += '<div class="mnpc-subhd"><span class="mnpc-subhd-t">'+esc(rn)+'</span></div>';
+    }
+    out += mapNpcCard(npc, rn);
+  }
+  return out;
 }
 function bodyNpc(){
   const max = MAX_BONDS;
@@ -4084,6 +4127,7 @@ function bodyNpc(){
   const fold = R.npcFold || (R.npcFold = {});
   const mapFold = R.mapNpcFold || (R.mapNpcFold = {});
   const mapLim = R.mapNpcLim || (R.mapNpcLim = {});
+  const mapReg = R.mapNpcReg || (R.mapNpcReg = {});
   const mapCat = getMapNpcCatalog();
   const customList = (allBonds() || []).filter(npc => (!onlySel || R.bonds.has(npc.id)) && (!ql || [npc.n, npc.rc, npc.d].filter(Boolean).join(' ').toLowerCase().indexOf(ql) >= 0));
   const customHtml = customList.map(npc=>{
@@ -4139,11 +4183,11 @@ function bodyNpc(){
       const remLoc = sortedLoc.length - sliceLoc.length;
       localMapHtml = `<div class="npc-grp${openLoc?' open':''}">
         <button type="button" class="npc-grp-hd${localSel?' has':''}" data-mapfold="__local__" aria-expanded="${openLoc?'true':'false'}">
-          <span class="npc-grp-t"><b>📍 当前选定开局地住民 · ${esc(regionLabel(R.region, R.regionSub))}</b><i>与所选出发地及其子领直接关联的当地住民</i></span>
+          <span class="npc-grp-t"><b>◈ 当前选定开局地住民 · ${esc(regionLabel(R.region, R.regionSub))}</b><i>与所选出发地及其子领直接关联的当地住民</i></span>
           ${localSel?`<span class="npc-grp-sel">已择 ${localSel} ✦</span>`:''}
           <span class="npc-grp-cnt">${localHit.length} 位</span>
         </button>
-        ${openLoc ? `<div class="hr-grid npc-grid">${sliceLoc.map(mapNpcCard).join('')}</div>${remLoc>0?`<div class="npc-map-more"><button type="button" class="rchip" data-mapmore="__local__">展开更多（+48 · 剩余 ${remLoc} 位）</button><button type="button" class="rchip" data-mapall="__local__">显示本区全部</button></div>`:''}` : ''}
+        ${openLoc ? `<div class="hr-grid npc-grid mnpc-grid">${renderGroupedMapCards(sliceLoc)}</div>${remLoc>0?`<div class="npc-map-more"><button type="button" class="rchip" data-mapmore="__local__">展开更多（+48 · 剩余 ${remLoc} 位）</button><button type="button" class="rchip" data-mapall="__local__">显示本区全部</button></div>`:''}` : ''}
       </div>`;
     }
   }
@@ -4152,23 +4196,37 @@ function bodyNpc(){
     const allInG = mapCat.byGroup.get(g.id) || [];
     if(!allInG.length) return '';
     const selInG = allInG.filter(n => R.bonds.has(n.id)).length;
-    const hit = allInG.filter(n => (!onlySel || R.bonds.has(n.id)) && mapNpcHit(n, ql));
-    if((ql || onlySel) && !hit.length) return '';
+    const hitBase = allInG.filter(n => (!onlySel || R.bonds.has(n.id)) && mapNpcHit(n, ql));
+    if((ql || onlySel) && !hitBase.length) return '';
+    const regPick = mapReg[g.id] || '';
+    const regOrder = [];
+    const regCounts = new Map();
+    for(const n of hitBase){
+      const rk = n.parentId || n.rid;
+      const rn = n.parentReg || n.reg;
+      if(!regCounts.has(rk)){ regCounts.set(rk, { id: rk, name: rn, cnt: 0 }); regOrder.push(rk); }
+      regCounts.get(rk).cnt++;
+    }
+    const activeRegPick = (regPick && regCounts.has(regPick)) ? regPick : '';
+    const hit = activeRegPick ? hitBase.filter(n => (n.parentId || n.rid) === activeRegPick) : hitBase;
     shownMap += hit.length;
     const autoOpenSearch = !!ql && (ql.length >= 2 || hit.length <= 24);
     const open = onlySel || autoOpenSearch || (mapFold[g.id] !== undefined ? !!mapFold[g.id] : selInG > 0);
     const sorted = open ? hit.slice().sort((a,b) => (R.bonds.has(b.id)?1:0) - (R.bonds.has(a.id)?1:0)) : [];
     const defaultLim = (ql && !mapLim[g.id]) ? 12 : 24;
-    const lim = mapLim[g.id] || defaultLim;
+    const lim = activeRegPick ? Math.max(mapLim[g.id] || 48, 48) : (mapLim[g.id] || defaultLim);
     const slice = open ? sorted.slice(0, lim) : [];
     const rem = open ? (sorted.length - slice.length) : 0;
+    const regBar = (open && regOrder.length > 1)
+      ? `<div class="mnpc-regbar"><span class="mnpc-reglbl">按国家/地区筛选</span><select class="mnpc-regsel" data-mapreg="${esc(g.id)}" aria-label="按国家或地区筛选"><option value="">全部地区（${regOrder.length} 区 · ${hitBase.length} 位）</option>${regOrder.map(rk => { const info = regCounts.get(rk); return `<option value="${esc(rk)}"${activeRegPick===rk?' selected':''}>${esc(info.name)}（${info.cnt} 位）</option>`; }).join('')}</select>${activeRegPick ? `<button type="button" class="rchip" data-mapregclr="${esc(g.id)}">看全洲</button>` : ''}</div>`
+      : '';
     return `<div class="npc-grp${open?' open':''}">
       <button type="button" class="npc-grp-hd${selInG?' has':''}" data-mapfold="${esc(g.id)}" aria-expanded="${open?'true':'false'}">
         <span class="npc-grp-t"><b>${esc(g.n)}</b></span>
         ${selInG?`<span class="npc-grp-sel">已择 ${selInG} ✦</span>`:''}
-        <span class="npc-grp-cnt">${hit.length} 位</span>
+        <span class="npc-grp-cnt">${hitBase.length} 位</span>
       </button>
-      ${open ? `<div class="hr-grid npc-grid">${slice.map(mapNpcCard).join('')}</div>${rem>0?`<div class="npc-map-more"><button type="button" class="rchip" data-mapmore="${esc(g.id)}">展开更多（+48 · 剩余 ${rem} 位）</button><button type="button" class="rchip" data-mapall="${esc(g.id)}">显示本洲全部 (${sorted.length})</button></div>`:''}` : ''}
+      ${open ? `${regBar}<div class="hr-grid npc-grid mnpc-grid">${renderGroupedMapCards(slice)}</div>${rem>0?`<div class="npc-map-more"><button type="button" class="rchip" data-mapmore="${esc(g.id)}">展开更多（+48 · 剩余 ${rem} 位）</button><button type="button" class="rchip" data-mapall="${esc(g.id)}">显示本区全部 (${sorted.length})</button></div>`:''}` : ''}
     </div>`;
   }).join('');
 
@@ -4943,6 +5001,18 @@ function renderRitual(keepScroll){
     R.mapNpcLim[gid] = 9999;
     renderRitual(true);
   }));
+  rit.querySelectorAll('[data-mapreg]').forEach(el=>el.addEventListener('change', ()=>{
+    const gid = el.dataset.mapreg;
+    if(!R.mapNpcReg) R.mapNpcReg = {};
+    R.mapNpcReg[gid] = el.value || '';
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-mapregclr]').forEach(b=>b.addEventListener('click', ()=>{
+    const gid = b.dataset.mapregclr;
+    if(!R.mapNpcReg) R.mapNpcReg = {};
+    R.mapNpcReg[gid] = '';
+    renderRitual(true);
+  }));
   rit.querySelectorAll('[data-npconly]').forEach(b=>b.addEventListener('click', ()=>{
     R.npcOnlySel = !R.npcOnlySel;
     renderRitual(true);
@@ -4957,7 +5027,9 @@ function renderRitual(keepScroll){
       renderRitual(true);
     }else if(npc.mapNpc){
       if(!R.mapNpcFold) R.mapNpcFold = {};
+      if(!R.mapNpcReg) R.mapNpcReg = {};
       R.mapNpcFold[npc.g] = true;
+      R.mapNpcReg[npc.g] = '';
       renderRitual(true);
     }
     const t = rit.querySelector('[data-bnpc="'+id+'"]');
@@ -5100,7 +5172,9 @@ function renderRitual(keepScroll){
     if(!npc){ notify('当前无可抽取的舆图住民','warn',2400); return; }
     R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
     if(!R.mapNpcFold) R.mapNpcFold = {};
+    if(!R.mapNpcReg) R.mapNpcReg = {};
     R.mapNpcFold[npc.g] = true;
+    R.mapNpcReg[npc.g] = '';
     notify('舆图邂逅 · '+npc.n+'（'+npc.rc+' · '+npc.regShort+'）','gild',3000);
     renderRitual(true);
     const t = rit.querySelector('[data-bnpc="'+npc.id+'"]');
@@ -5471,8 +5545,36 @@ const CSS_V49 = `
 .bnd-need{font-size:11px;color:var(--cinnabar);border:1px dashed rgba(150,55,46,.6);border-radius:9px;padding:1px 7px;background:rgba(150,55,46,.06)}
 .npc-src{padding:0 13px 6px;font-size:11px;color:var(--ink-faint);letter-spacing:.03em}
 .npc-relbox{padding:4px 0 10px;border-top:1px dashed rgba(120,88,40,.25)}
-.npc-map-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px 0 10px}
+.npc-map-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px 0 12px}
+.mnpc-regbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px 4px;background:rgba(120,88,40,.05);border:1px solid rgba(120,88,40,.2);border-top:0;border-radius:0 0 4px 4px}
+.mnpc-reglbl{font-size:11.5px;color:var(--ink-faint);white-space:nowrap}
+.mnpc-regsel{flex:1 1 220px;min-width:0;max-width:360px;padding:4px 8px;border:1px solid rgba(120,88,40,.4);border-radius:4px;background:rgba(246,242,231,.8);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.mnpc-grid{align-items:stretch}
+.mnpc-subhd{grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:4px 10px;border-left:3px solid var(--gilt);background:rgba(138,112,64,.08);border-radius:0 4px 4px 0}
+.mnpc-subhd:first-child{margin-top:0}
+.mnpc-subhd-t{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--lapis)}
+.mnpc-hd{display:flex;flex-direction:column;gap:6px;width:100%;padding:10px 12px 8px;border:0;border-radius:4px 4px 0 0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:background-color .18s}
+.mnpc-hd:hover{background:rgba(201,174,109,.09)}
+.mnpc-hd:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-2px}
+.mnpc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%}
+.mnpc-nm{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;line-height:1.45;color:var(--ink);letter-spacing:.02em;word-break:break-word}
+.mnpc-sw{margin-left:0 !important;margin-top:2px;flex:0 0 auto}
+.mnpc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;width:100%}
+.mnpc-rc{font-size:11px;padding:1px 7px;line-height:1.45;letter-spacing:.03em}
+.mnpc-lv{font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid rgba(120,88,40,.28);background:rgba(120,88,40,.06);color:var(--ink-faint);font-variant-numeric:tabular-nums;line-height:1.45}
+.mnpc-tag{font-size:11px;padding:1px 7px;border-radius:9px;background:rgba(120,88,40,.08);color:var(--ink-faint);line-height:1.45}
+.mnpc-desc{margin:0 12px;padding:7px 0 10px !important;border-top:1px dashed rgba(120,88,40,.2);font-size:12px;line-height:1.7;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mnpc-card.active .mnpc-desc{display:block;-webkit-line-clamp:unset;overflow:visible}
 .bnd-item .rit-hint,.npc-relbox .rit-hint{padding:0 13px;margin:4px 0 6px}
+html[data-mdx-theme="night"] .mnpc-regbar{background:rgba(20,12,34,.65);border-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mnpc-regsel{background:var(--nt-card);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .mnpc-subhd{background:rgba(201,174,109,.08);border-left-color:var(--gilt)}
+html[data-mdx-theme="night"] .mnpc-subhd-t{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mnpc-hd:hover{background:var(--nt-violet-dim)}
+html[data-mdx-theme="night"] .mnpc-nm{color:var(--ink)}
+html[data-mdx-theme="night"] .mnpc-lv{border-color:var(--nt-hair);background:rgba(255,255,255,.04);color:var(--ink-faint)}
+html[data-mdx-theme="night"] .mnpc-tag{background:rgba(255,255,255,.05);color:var(--ink-faint)}
+html[data-mdx-theme="night"] .mnpc-desc{border-top-color:var(--nt-hair)}
 html[data-mdx-theme="night"] .npc-grp-hd{background:var(--nt-card);border-color:var(--nt-hair);color:var(--ink-soft)}
 html[data-mdx-theme="night"] .npc-grp-hd:hover{border-color:var(--nt-hair-strong);background:var(--nt-violet-dim)}
 html[data-mdx-theme="night"] .npc-grp-hd.has{border-color:var(--gilt)}

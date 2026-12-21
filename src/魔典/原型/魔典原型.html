@@ -7341,6 +7341,7 @@ const MGE_WORLD_MAP = (function(){
           g: gKey,
           rid: r.id,
           parentId: r.parentId || '',
+          parentReg: parentNode ? (parentNode.name || parentNode.short || '') : '',
           isSub: !!r.isSubFief,
           ritualId: ritualId,
           reg: r.name || r.short || r.id,
