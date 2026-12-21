@@ -2713,7 +2713,31 @@ function dexToggleLock(){
 const ATLAS_PREVIEW_KEY = '__modian_atlas_preview';
 function atlasPreviewOn(){ try{ dexHost()[ATLAS_PREVIEW_KEY] = true; }catch(e){} window.__mappaExpCache = null; }
 function atlasPreviewOff(){ try{ dexHost()[ATLAS_PREVIEW_KEY] = false; }catch(e){} window.__mappaExpCache = null; }
-function atlasUnlocked(){ try{ return dexHost()[ATLAS_PREVIEW_KEY] === true; }catch(e){ return false; } }
+function atlasOpeningFullMapRequested(){
+  try{
+    const trav = Stat.get('旅行', g(D,'travel', {})) || {};
+    const expArr = Array.isArray(trav.已探知区域) ? trav.已探知区域 : [];
+    if(expArr.some(x => String(x || '').trim() === '三界全境显影')) return true;
+    const fls = (typeof FLOORS !== 'undefined' && Array.isArray(FLOORS)) ? FLOORS : [];
+    if(fls.some(f => f && f.isUser && !f.demo && typeof f.raw === 'string' && f.raw.includes('舆图视野：开启全部地图'))) return true;
+  }catch(e){}
+  return false;
+}
+function atlasUnlocked(){
+  try{
+    const v = dexHost()[ATLAS_PREVIEW_KEY];
+    if(v === true) return true;
+    if(v === false) return false;
+  }catch(e){}
+  return atlasOpeningFullMapRequested();
+}
+window.__modianApplyOpeningMapReveal = function(mode){
+  try{
+    if(mode === 'all') dexHost()[ATLAS_PREVIEW_KEY] = true;
+    else delete dexHost()[ATLAS_PREVIEW_KEY];
+  }catch(e){}
+  window.__mappaExpCache = null;
+};
 function atlasLockBadge(){
   const on = atlasUnlocked();
   return `<span class="dl-badge${on?' on':''}" data-atlas-lock="1" role="button" tabindex="0"
@@ -4249,7 +4273,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1221g';   // [修改 71] 全地图女NPC(除现任魅魔魔王外含大歌姬蒂菲娜)统一未婚单身化 + CK3战争迷雾
+const UI_VER = '1221h';   // [修改 71] 全地图女NPC(除现任魅魔魔王外含大歌姬蒂菲娜)统一未婚单身化 + CK3战争迷雾
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -5859,7 +5883,7 @@ function renderHome(){
   const vitals = [
     meter('体力', p.当前体力 ?? 0, p.体力上限 ?? 200, ['#5B6B4C','#7C8B68']),
     meter('法力', p.当前法力 ?? 0, p.法力上限 ?? 120, ['#43617A','#2F4A5E']),
-    meter('魔化度', p.魔化度 ?? 0, 100, (p.魔化度 ?? 0) >= 80 ? ['#6D231C','#B04A3E'] : ['#8A7040','#C9AE6D']),
+    meter('魔化度', p.魔化度 ?? 0, 100, (p.魔化度 ?? 0) >= 85 ? ['#6D231C','#B04A3E'] : ['#8A7040','#C9AE6D']),
     meter('历练值', p.历练值 ?? 0, 100, ['#8A7040','#C9AE6D']),
   ].join('');
 
@@ -11381,7 +11405,7 @@ html[data-mdx-theme="night"] .mdx-map-zctrl button{
     var t = sim.time != null ? sim.time : (stat('世界.时段') || '白昼');
     root.setAttribute('data-mdx-time', /夜|子时|丑时/.test(t) ? 'night' : /黄昏|傍晚|暮|日落|薄暮/.test(t) ? 'dusk' : 'day');
     var c = sim.corrupt != null ? sim.corrupt : Number(stat('主角.魔化度')) || 0;
-    root.style.setProperty('--mdx-corrupt', Math.max(0, Math.min(1, c / 100)).toFixed(2));
+    root.style.setProperty('--mdx-corrupt', Math.pow(Math.max(0, Math.min(1, c / 100)), 1.5).toFixed(2));
     var b = sim.battle != null ? sim.battle : (function (s) { return !!s && s !== '空闲'; })(stat('战斗.状态'));
     root.setAttribute('data-mdx-battle', b ? '1' : '0');
     var m = sim.moon != null ? sim.moon : (stat('世界.月相') || '上弦');

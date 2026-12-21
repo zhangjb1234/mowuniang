@@ -21,6 +21,74 @@
   var STAGE_KEYS = ['名', '短名', '速览', '外貌', '日常题', '日常', '台词', '加护名', '加护'];
   var STAGE_NEED = ['名', '外貌', '日常', '台词', '加护名', '加护'];
   var ROLE_CHIPS = ['专属老师', '心界正妻', '青梅竹马', '专属女仆', '姐姐', '妹妹', '专属骑士', '守护灵', '损友', '小主人'];
+  var PRESET_RES_BAN = ['雪代白子', '白子', '西格露恩', '摩根', '蕾雅', '切茜娅', '莎赫拉', '娜希丝', '赫尔加', '法芙娜', '小夜', '莉姆露娅', '莫伊菈', '艾尔托莉雅'];
+  var FALLBACK_RES_POOLS = {
+    jp: ['白露凛', '宵月萤', '绯樱歌', '雾岛椿', '朝雾葵', '神乐茜', '雪音铃', '枫桥静', '月咏纱', '千岁堇', '胧月夜', '花篝柚'],
+    cn: ['云舒瑶', '沈青璃', '苏绾月', '楚湘灵', '白芷柔', '温绛雪', '虞晚吟', '洛清欢', '柳烟岚', '秦素问', '叶知秋', '顾明珠'],
+    sand: ['奈菲尔', '莎缇雅', '梅莉塔', '阿玛莉丝', '纳芙蒂', '泽菲娅', '塔玛拉', '伊西朵拉', '拉妮娅', '萨菲娅'],
+    west: ['艾丝缇娅', '薇尔莉特', '瑟蕾娜', '奥萝拉', '克萝伊', '伊芙琳', '芙萝拉', '尤菲娅', '露米娜', '梅尔蒂', '缇雅娜', '希尔芙蕾', '诺艾尔', '卡蜜拉', '菲莉丝', '安洁莉卡']
+  };
+  var recentMcrNames = [];
+  function isBannedResName(nm) {
+    if (!nm || len(nm) < 2) return true;
+    for (var i = 0; i < PRESET_RES_BAN.length; i++) {
+      var p = PRESET_RES_BAN[i];
+      if (p.length >= 2 && (p.indexOf(nm) >= 0 || nm.indexOf(p) >= 0)) return true;
+    }
+    return false;
+  }
+  function pickFallbackResName(st) {
+    var rc = clean(st && st.种族) + ' ' + clean(st && st.设定) + ' ' + clean(st && st.外貌);
+    var key = 'west';
+    if (/(妖狐|猫又|刑部狸|雪女|鬼|天狗|河童|濡女子|唐伞|灯笼|垢舐鬼|落武者|女忍|一反木棉|巫女|和风|东瀛)/.test(rc)) key = 'jp';
+    else if (/(狐仙|白蛇|龍|白泽|熊猫人|僵尸|太岁|火鼠|仙|剑|道|中原|雾陆)/.test(rc)) key = 'cn';
+    else if (/(法老|木乃伊|斯芬克斯|阿努比斯|凯布利|阿波菲斯|蝎子人|灯精|沙|金字塔)/.test(rc)) key = 'sand';
+    var pool = FALLBACK_RES_POOLS[key].filter(function (n) { return !isBannedResName(n) && recentMcrNames.indexOf(n) < 0 && n !== clean(st && st.名字); });
+    if (!pool.length) pool = FALLBACK_RES_POOLS[key].filter(function (n) { return !isBannedResName(n); });
+    var picked = pool[Math.floor(Math.random() * pool.length)] || '艾丝缇娅';
+    recentMcrNames.push(picked);
+    if (recentMcrNames.length > 10) recentMcrNames.shift();
+    return picked;
+  }
+  async function generateName(st, gid) {
+    var gr = host('generateRaw');
+    if (gr) {
+      try {
+        var avoid = PRESET_RES_BAN.concat(recentMcrNames);
+        if (clean(st.名字)) avoid.push(clean(st.名字));
+        var prompt = [
+          '请为《魔物娘图鉴》世界观的主角「心界住民」（灵魂共生的唯一女性魔物娘伴侣）起 1 个贴切好听的名字。',
+          '种族：' + (clean(st.种族) || '未指定（奇幻魔物娘）'),
+          clean(st.定位) ? ('与主角关系定位：' + clean(st.定位)) : '',
+          clean(st.设定) ? ('性格设定：' + clean(st.设定)) : '',
+          clean(st.外貌) ? ('外貌线索：' + clean(st.外貌)) : '',
+          clean(st.核心梗) ? ('核心反差：' + clean(st.核心梗)) : '',
+          '严禁与以下名字相同或包含其中词根：' + avoid.join('、'),
+          '要求：东瀛妖怪用雅致和风名，东方仙妖用古典闺名，沙漠神兽用法老砂金风名，西幻魔物用欧陆奇幻译名。只输出 1 个名字本身（2~6个汉字，不要种族前缀、不要引号、不要括号、不要标点、不要任何解释）。'
+        ].filter(Boolean).join('\n');
+        var raw = await gr({
+          ordered_prompts: [
+            { role: 'system', content: '你是《魔物娘图鉴》角色命名助手。只输出一个纯净的角色名字（2~6个汉字），不输出任何标点或解释。' },
+            { role: 'user', content: prompt }
+          ],
+          should_silence: true,
+          generation_id: gid || ('mcr-nm-' + Date.now().toString(36))
+        });
+        var s = String(raw == null ? '' : (typeof raw === 'object' && raw.content != null ? raw.content : raw));
+        s = s.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```[\s\S]*?```/g, '');
+        s = s.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean)[0] || '';
+        s = s.replace(/^(?:名字|姓名|赐名|推荐)[：:\s]*/, '').replace(/[「」『』“”"'《》【】（）()\[\]，。！？、；：\s]/g, '');
+        if (s.indexOf('·') > 0 && clean(st.种族) && s.split('·')[0] === clean(st.种族)) s = s.split('·').slice(1).join('·');
+        s = cut(cleanLine(s, BASE_LIM.名字), BASE_LIM.名字);
+        if (len(s) >= 2 && !isBannedResName(s)) {
+          recentMcrNames.push(s);
+          if (recentMcrNames.length > 10) recentMcrNames.shift();
+          return { name: s, viaAi: true };
+        }
+      } catch (e) {}
+    }
+    return { name: pickFallbackResName(st), viaAi: false };
+  }
   var busyMap = new WeakMap();
   var uiMap = new WeakMap();
 
@@ -468,6 +536,9 @@
     '.mcr-chip.on{background:rgba(150,55,46,.12);border-color:#96372E}',
     '.mcr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
     '.mcr-btn{border:1px solid rgba(169,138,70,.7);border-radius:4px;padding:5px 14px;background:rgba(255,252,242,.6);cursor:pointer;font:inherit;font-size:13px;color:inherit}',
+    '.mcr-nm-row{display:flex;gap:6px;align-items:center}',
+    '.mcr-nm-row input{flex:1;min-width:0}',
+    '.mcr-aibtn{flex:none;white-space:nowrap;padding:5px 10px;font-size:12px}',
     '.mcr-btn.hot{background:#96372E;border-color:#96372E;color:#F6F0DE}',
     '.mcr-btn[disabled]{opacity:.5;cursor:default}',
     '.mcr-st{font-size:12.5px;color:var(--gilt-dim,#8A7040)}',
@@ -522,7 +593,10 @@
     var ro = !!opts.inGame;
     var chips = '<div class="mcr-chips">' + ROLE_CHIPS.map(function (c) { return '<button type="button" class="mcr-chip' + (clean(st.定位) === c ? ' on' : '') + '" data-mcr-chip="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
     return '<div class="mcr-grid">' +
-      field({ key: '名字', label: '名字', max: BASE_LIM.名字, value: st.名字, need: 1, ph: '例：艾丝缇', ro: ro }) +
+      (ro
+        ? field({ key: '名字', label: '名字', max: BASE_LIM.名字, value: st.名字, need: 1, ph: '例：艾丝缇', ro: ro })
+        : '<label><span class="mcr-lab">名字<em>*</em>' + counter(st.名字, BASE_LIM.名字) + '</span><span class="mcr-nm-row"><input data-mcr="名字" type="text" value="' + esc(st.名字 == null ? '' : String(st.名字)) + '" placeholder="手填或点右侧 AI 取名"><button type="button" class="mcr-btn mcr-aibtn" data-mcr-act="ainame" title="结合已选种族与设定一键请 AI 赐名（再点可换）">✨ AI取名</button></span></label>'
+      ) +
       field({ key: '种族', label: '种族', max: BASE_LIM.种族, value: st.种族, need: 1, ph: '图鉴种族，例：半人马', list: listId, ro: ro }) +
       field({ key: '定位', label: '与你的关系定位', max: BASE_LIM.定位, value: st.定位, wide: 1, ph: '她和你是什么关系，可点下面的快捷或自己写', extra: chips }) +
       field({ key: '设定', label: '设定', max: BASE_LIM.设定, value: st.设定, wide: 1, multi: 1, ph: '一两句话：性格、反差、口癖。会写进变量 心界住民.设定，全程常驻' }) +
@@ -663,8 +737,34 @@
         if (bz && stop) { try { stop(bz.gid); } catch (e) {} }
         busyMap.delete(st); rerender(); return;
       }
+      if (act === 'ainame') {
+        if (opts.inGame || busyMap.get(st) || b.disabled) return;
+        b.disabled = true;
+        var oldTxt = b.textContent;
+        b.textContent = '取名中…';
+        try {
+          var nmRes = await generateName(st);
+          st.名字 = nmRes.name;
+          var nmInp = root.querySelector('[data-mcr="名字"]');
+          if (nmInp) { nmInp.value = st.名字; bump(nmInp); }
+          changed();
+          status((nmRes.viaAi ? 'AI 赐名：「' : '灵签赐名：「') + st.名字 + '」（再点可换）');
+          notify((nmRes.viaAi ? 'AI 赐名：「' : '灵签赐名：「') + st.名字 + '」', 'gild');
+        } finally {
+          b.disabled = false;
+          b.textContent = oldTxt;
+        }
+        return;
+      }
       if (act === 'gen' || act === 'regen') {
         if (busyMap.get(st)) return;
+        if (!clean(st.种族)) { status('请先填写种族（名字可手填或点「✨ AI取名」）', true); return; }
+        if (!clean(st.名字)) {
+          status('正在先为她拟定名字……');
+          var autoNm = await generateName(st);
+          st.名字 = autoNm.name;
+          changed();
+        }
         if (!isReady(st)) { status('先填名字和种族', true); return; }
         if (act === 'gen' && hasDossier(st) && typeof window.confirm === 'function' && !window.confirm('整份重写会覆盖你手改过的内容，继续吗？')) return;
         var gid = 'mcr-' + Date.now().toString(36);
