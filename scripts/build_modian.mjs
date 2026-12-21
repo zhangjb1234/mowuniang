@@ -244,6 +244,16 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
   for (const tok of ['pnpc_malef', 'pnpc_apophis_first', 'pnpc_abaddon_queen', 'pnpc_tiamat', 'pnpc_cursed_smith', 'data-fac-preset', 'canon_lescatie_all', 'canon_lescatie_knights', 'canon_lescatie_childhood', 'ancient_hero', 'young_priest']) {
     if (!rvCode.includes(tok)) throw new Error(`[Gate 5 FAIL] Missing expected feature in ritual-v2.js: ${tok}`);
   }
+  const mNpcs = rvCode.match(/const CANON_NPCS\s*=\s*(\[[\s\S]*?\n\]);/);
+  if (!mNpcs) throw new Error('[Gate 5 FAIL] CANON_NPCS missing in dist ritual-v2.js');
+  const distNpcs = eval(mNpcs[1]);
+  const npcById = new Map(distNpcs.map(x => [x.id, x]));
+  if (npcById.get('pnpc_tiphina')?.lv >= 139 || npcById.get('pnpc_asura')?.lv >= 139) {
+    throw new Error('[Gate 5 FAIL] Cote Alf divas must remain below Druella (Lv.139)!');
+  }
+  if (npcById.get('pnpc_eudephilis')?.lv >= 95 || npcById.get('pnpc_marina_ca')?.lv > 40) {
+    throw new Error('[Gate 5 FAIL] Tourism guides power inflation detected!');
+  }
 }
 console.log('  [PASS Gate 5] Ritual bonds, 5 Demon Lords, faction presets & canon male-lead openings verified');
 
