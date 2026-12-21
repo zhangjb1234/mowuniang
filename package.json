@@ -1,0 +1,11 @@
+{
+  "name": "modian-mge-frontend",
+  "version": "1.22.1",
+  "private": true,
+  "description": "魔物娘图鉴世界 · 魔典前端构建与自动化回归验收管线（Phase 4）",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build_modian.mjs",
+    "verify": "node scripts/build_modian.mjs --verify-only"
+  }
+}

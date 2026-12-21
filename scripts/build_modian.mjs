@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/**
+ * 魔典前端 · 第四期统一构建收口与 7 道自动化回归验收管线
+ * Usage:
+ *   node scripts/build_modian.mjs             # 完整构建 dist/魔典原型.inline.html 并执行全部 7 道验收门禁
+ *   node scripts/build_modian.mjs --verify-only # 只执行 7 道只读验收门禁，不写盘
+ */
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+const PROTO_DIR = path.join(REPO_ROOT, 'src', '魔典', '原型');
+const HTML_PATH = path.join(PROTO_DIR, '魔典原型.html');
+const DIST_PATH = path.join(PROTO_DIR, 'dist', '魔典原型.inline.html');
+
+const VERIFY_ONLY = process.argv.includes('--verify-only');
+
+const INLINE_MODULES = [
+  'content-data.js',
+  'world-data.js',
+  'demo-floors.js',
+  'dex-races.js',
+  'ritual-data.js',
+  '魔典-自定义住民.js',
+  'ritual-v2.js',
+  '魔典-装帧二.js'
+];
+
+const REQUIRED_DIST_CSS = [
+  {
+    anchor: '.bnd-item .rchip-row{padding:0 11px}',
+    marker: '.bnd-item .rit-hint{padding:0 13px;margin:4px 0 6px}',
+    css: '.bnd-item .rit-hint{padding:0 13px;margin:4px 0 6px}'
+  },
+  {
+    anchor: '.bnd-item .rchip-row{padding:0 11px}',
+    marker: '.mdx-alm-strip{',
+    css: `.mdx-alm-strip{margin-top:7px;padding:7px 10px;border-radius:7px;border:1px solid rgba(180,140,70,.32);background:rgba(180,140,70,.08);font-size:11.5px;line-height:1.55}
+.mdx-alm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mdx-alm-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600;border:1px solid rgba(180,140,70,.4);background:rgba(180,140,70,.12)}
+.mdx-alm-pill.live{border-color:rgba(196,69,54,.65);background:rgba(196,69,54,.16);color:#c44536}
+[data-theme="dark"] .mdx-alm-pill.live,.theme-dark .mdx-alm-pill.live{color:#f87171;background:rgba(220,38,38,.2)}
+.mdx-alm-sub{margin-top:3px;opacity:.92;font-size:11px}
+.mdx-mc-alm{margin:6px 0 8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(180,140,70,.34);background:rgba(180,140,70,.07);font-size:11.5px;line-height:1.55}
+.mdx-mc-alm b{font-weight:700;margin-right:4px}
+.mdx-mc-alm-fests{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.mdx-mc-fchip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;border:1px solid rgba(180,140,70,.38);background:rgba(180,140,70,.1)}
+.mdx-mc-fchip.live{border-color:rgba(196,69,54,.7);background:rgba(196,69,54,.16);color:#b91c1c;font-weight:700}
+[data-theme="dark"] .mdx-mc-fchip.live,.theme-dark .mdx-mc-fchip.live{color:#fca5a5;background:rgba(220,38,38,.22)}`
+  }
+];
+
+function sha256(str) {
+  return crypto.createHash('sha256').update(str, 'utf8').digest('hex').slice(0, 16);
+}
+
+function normLf(str) {
+  return str.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+
+function extractKernel(html) {
+  const startTok = '<script src="dex-races.js"></script>';
+  const endTok = '<script src="ritual-data.js"></script>';
+  const a = html.indexOf(startTok);
+  const b = html.indexOf(endTok, a);
+  if (a < 0 || b < 0) throw new Error('Could not locate kernel script anchors in 魔典原型.html');
+  return html.slice(a + startTok.length, b);
+}
+
+function syncInlineTag(distSrc, fileName, content) {
+  const openTag = `<script data-modian-inline="${fileName}">`;
+  const a = distSrc.indexOf(openTag);
+  if (a < 0) throw new Error(`Missing ${openTag} in dist/魔典原型.inline.html`);
+  const b = distSrc.indexOf('</script>', a);
+  if (b < 0) throw new Error(`Missing closing </script> for ${openTag}`);
+  return distSrc.slice(0, a + openTag.length) + '\n' + content + distSrc.slice(b);
+}
+
+function readInlineTag(distSrc, fileName) {
+  const openTag = `<script data-modian-inline="${fileName}">`;
+  const a = distSrc.indexOf(openTag);
+  if (a < 0) throw new Error(`Missing ${openTag} in dist`);
+  const b = distSrc.indexOf('</script>', a);
+  if (b < 0) throw new Error(`Missing </script> for ${openTag}`);
+  return distSrc.slice(a + openTag.length + 1, b);
+}
+
+// =========================================================================
+// STAGE 1: DETERMINISTIC BUILD (when not --verify-only)
+// =========================================================================
+let html = normLf(fs.readFileSync(HTML_PATH, 'utf8'));
+let dist = normLf(fs.readFileSync(DIST_PATH, 'utf8'));
+
+if (!VERIFY_ONLY) {
+  // Normalize pure LF on source HTML if needed
+  const rawHtml = fs.readFileSync(HTML_PATH, 'utf8');
+  if (rawHtml !== html) fs.writeFileSync(HTML_PATH, html, 'utf8');
+
+  // Sync every inline module from source -> dist
+  for (const fn of INLINE_MODULES) {
+    const p = path.join(PROTO_DIR, fn);
+    if (!fs.existsSync(p)) continue;
+    const raw = fs.readFileSync(p, 'utf8');
+    const clean = normLf(raw);
+    if (raw !== clean) fs.writeFileSync(p, clean, 'utf8');
+    if (dist.includes(`<script data-modian-inline="${fn}">`)) {
+      dist = syncInlineTag(dist, fn, clean);
+    }
+  }
+
+  // Sync main kernel <script> from 魔典原型.html -> dist
+  const kernel = extractKernel(html);
+  const dexTag = '<script data-modian-inline="dex-races.js">';
+  const dDexStart = dist.indexOf(dexTag);
+  const dDexEnd = dist.indexOf('</script>', dDexStart) + '</script>'.length;
+  const dRitStart = dist.indexOf('<script data-modian-inline="ritual-data.js">', dDexEnd);
+  if (dDexStart < 0 || dDexEnd < 10 || dRitStart < 0) {
+    throw new Error('Could not locate kernel anchors in dist/魔典原型.inline.html');
+  }
+  dist = dist.slice(0, dDexEnd) + kernel + dist.slice(dRitStart);
+
+  // Ensure required CSS rules stay in sync
+  for (const rule of REQUIRED_DIST_CSS) {
+    if (!dist.includes(rule.marker)) {
+      if (!dist.includes(rule.anchor)) throw new Error(`CSS anchor missing in dist: ${rule.anchor}`);
+      dist = dist.replace(rule.anchor, rule.css + '\n' + rule.anchor);
+    }
+  }
+
+  dist = normLf(dist);
+  fs.writeFileSync(DIST_PATH, dist, 'utf8');
+  console.log(`[BUILD] Synced dist/魔典原型.inline.html (${(Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1)} KB, sha256:${sha256(dist)})`);
+}
+
+// =========================================================================
+// STAGE 2: 7-GATE AUTOMATED REGRESSION SUITE
+// =========================================================================
+console.log('[VERIFY] Running 7-gate automated regression suite...');
+
+// Gate 1: Pure LF check across HTML, dist, and all inline modules
+const lfFiles = [HTML_PATH, DIST_PATH, ...INLINE_MODULES.map(f => path.join(PROTO_DIR, f)).filter(p => fs.existsSync(p))];
+for (const f of lfFiles) {
+  if (fs.readFileSync(f, 'utf8').includes('\r')) {
+    throw new Error(`[Gate 1 FAIL] CR byte found in ${path.relative(REPO_ROOT, f)}`);
+  }
+}
+console.log('  [PASS Gate 1] Pure LF verified across all source & dist files');
+
+// Gate 2: Full JS Syntax Check on EVERY <script> block in HTML & dist
+let distScriptCount = 0;
+for (const m of dist.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
+  new vm.Script(m[1]);
+  distScriptCount++;
+}
+let srcScriptCount = 0;
+for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+  new vm.Script(m[1]);
+  srcScriptCount++;
+}
+console.log(`  [PASS Gate 2] JS syntax 100% valid (dist=${distScriptCount} scripts, source inline=${srcScriptCount} scripts)`);
+
+// Gate 3: Source <-> Dist SHA-256 Zero-Drift Parity
+const syncedReport = [];
+for (const fn of INLINE_MODULES) {
+  const p = path.join(PROTO_DIR, fn);
+  if (!fs.existsSync(p) || !dist.includes(`<script data-modian-inline="${fn}">`)) continue;
+  const srcTxt = fs.readFileSync(p, 'utf8');
+  const distTxt = readInlineTag(dist, fn);
+  if (sha256(srcTxt) !== sha256(distTxt)) {
+    throw new Error(`[Gate 3 FAIL] Source <-> Dist drift detected in ${fn}!`);
+  }
+  syncedReport.push({ fn, kb: (Buffer.byteLength(srcTxt, 'utf8') / 1024).toFixed(1), hash: sha256(srcTxt) });
+}
+const srcKernel = extractKernel(html);
+const dDexStart = dist.indexOf('<script data-modian-inline="dex-races.js">');
+const dDexEnd = dist.indexOf('</script>', dDexStart) + '</script>'.length;
+const dRitStart = dist.indexOf('<script data-modian-inline="ritual-data.js">', dDexEnd);
+const distKernel = dist.slice(dDexEnd, dRitStart);
+if (sha256(srcKernel) !== sha256(distKernel)) {
+  throw new Error('[Gate 3 FAIL] Main kernel script drift between 魔典原型.html and dist/魔典原型.inline.html!');
+}
+console.log(`  [PASS Gate 3] SHA-256 zero-drift parity verified (${syncedReport.length} inline modules + main kernel)`);
+
+// Gate 4: Almanac & Covert Realm Anti-Spoiler Runtime VM Test (against dist!)
+{
+  const start = dist.indexOf('const MODIAN_ALMANAC =');
+  const end = dist.indexOf('function renderHome(){', start);
+  if (start < 0 || end < 0) throw new Error('[Gate 4 FAIL] MODIAN_ALMANAC missing in dist');
+  const code = dist.slice(start, end);
+  const sb = {
+    esc: s => String(s ?? ''),
+    mappaCovertIdOf: loc => /蒙特福尔|奥菲莉亚|圣克莱尔/.test(loc) ? 'burgund_wyrm' : '',
+    mappaCovertPeekOn: () => false
+  };
+  vm.createContext(sb);
+  vm.runInContext(code + '\nthis._ex={MODIAN_ALMANAC,modianAlmanacCompute,modianRenderHomeAlmanac,modianRenderDrawerAlmanac};', sb);
+  const { MODIAN_ALMANAC, modianAlmanacCompute, modianRenderHomeAlmanac, modianRenderDrawerAlmanac } = sb._ex;
+  const mockW = { 时间: '魔王历1205年 · 圣历3051年 4月15日', 季节: '夏', 地点: '龙皇国多拉贡尼亚·云上都市', 月相: '满月·第2日', 雷斯卡特耶沦陷: '已沦陷' };
+  const drag = modianAlmanacCompute(mockW, { id: 'dragonia', name: '龙皇国多拉贡尼亚', layer: 'surface', pol: 'MAK' }, true, false);
+  const cov = modianAlmanacCompute(mockW, { id: 'burgund_wyrm', name: '蒙特福尔玫瑰公国', layer: 'surface', pol: 'DRK' }, true, true);
+  const covHome = modianRenderHomeAlmanac({ ...mockW, 地点: '蒙特福尔玫瑰公国·郁金玫瑰港堡' });
+  const dragDrawer = modianRenderDrawerAlmanac(mockW, { id: 'dragonia', name: '龙皇国多拉贡尼亚', layer: 'surface', pol: 'MAK' }, true, false);
+  if (Object.keys(MODIAN_ALMANAC.profiles).length !== 19) throw new Error('[Gate 4 FAIL] Expected 19 almanac profiles');
+  if (!drag.activeFest || drag.activeFest.name !== '龙都云上斗技大会') throw new Error('[Gate 4 FAIL] Dragonia 4/15 festival miss');
+  if (cov.profile.label !== '西陆主神教团诸国' || /邪龙|暗黑/.test(covHome)) throw new Error('[Gate 4 FAIL] Covert Realm spoiler leak!');
+  if (!dragDrawer.includes('🎉 今日正值年度大节')) throw new Error('[Gate 4 FAIL] Drawer live festival badge missing');
+}
+console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM check passed');
+
+// Gate 5: Ritual Data, 5 Former Demon Lords, Bidirectional Bonds & Canon Male-Lead Openings
+{
+  const rdCode = readInlineTag(dist, 'ritual-data.js');
+  const sb = { window: {} };
+  vm.createContext(sb);
+  vm.runInContext(rdCode, sb);
+  const rt = sb.window.MODIAN_RITUAL;
+  if (!rt || !Array.isArray(rt.relations)) throw new Error('[Gate 5 FAIL] MODIAN_RITUAL.relations missing');
+  const allRelVs = new Set(rt.relations.flatMap(c => c.rels.map(r => r.v)));
+  for (const reqV of ['father', 'adoptive_father', 'adopted_child', 'brother', 'siblings', 'mentor', 'apprentice', 'political_marriage', 'past_era_tie']) {
+    if (!allRelVs.has(reqV)) throw new Error(`[Gate 5 FAIL] Missing bond relation: ${reqV}`);
+  }
+  const rvCode = readInlineTag(dist, 'ritual-v2.js');
+  for (const tok of ['pnpc_malef', 'pnpc_apophis_first', 'pnpc_abaddon_queen', 'pnpc_tiamat', 'pnpc_cursed_smith', 'data-fac-preset', 'canon_lescatie_all', 'canon_lescatie_knights', 'canon_lescatie_childhood', 'ancient_hero', 'young_priest']) {
+    if (!rvCode.includes(tok)) throw new Error(`[Gate 5 FAIL] Missing expected feature in ritual-v2.js: ${tok}`);
+  }
+}
+console.log('  [PASS Gate 5] Ritual bonds, 5 Demon Lords, faction presets & canon male-lead openings verified');
+
+// Gate 6: Structural & CSS Parity Guards (no duplicate bindMappa root click listener, required CSS present)
+if (dist.includes("root.addEventListener('click', (e) => {\n    const t = e.target;")) {
+  throw new Error('[Gate 6 FAIL] Regression: duplicate root.addEventListener in bindMappa!');
+}
+for (const rule of REQUIRED_DIST_CSS) {
+  if (!dist.includes(rule.marker)) throw new Error(`[Gate 6 FAIL] Required CSS missing in dist: ${rule.marker}`);
+}
+console.log('  [PASS Gate 6] Event listener hygiene & CSS parity guards verified');
+
+// Gate 7: Telemetry Summary
+const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
+console.log(`  [PASS Gate 7] Telemetry -> dist/魔典原型.inline.html = ${totalKb} KB | sha256:${sha256(dist)}`);
+for (const item of syncedReport) {
+  console.log(`    · ${item.fn.padEnd(20)} ${item.kb.padStart(7)} KB  [${item.hash}]`);
+}
+console.log('\nALL 7 PHASE-4 BUILD & REGRESSION GATES 100% PASS!');

@@ -3658,7 +3658,10 @@ function bodyStep0(){
     <label class="wide">势力<input data-hero="faction" type="text" value="${esc(R.hero.faction)}" placeholder="留空由命运与基调斟酌，或点上方快捷势力一键填入"></label>
     <div class="wide" style="margin-bottom:-2px">
       <div class="rchip-row" style="margin-bottom:4px">
-        <span style="font-size:11px;opacity:.78;margin-right:2px">快捷身世模板：</span>
+        <span style="font-size:11px;opacity:.78;margin-right:2px">快捷身世模板（含原著女主线男主）：</span>
+        <button type="button" class="rchip" data-bg-preset="canon_lescatie_all" title="《世界观I 堕落的少女们》正典男主「归来的故人」——曾与威尔玛丽娜、芙兰杰西卡、莎夏、米米露、奥莉薇耶、卢茜安、琪尔修等女主皆有昔日牵绊，离城数年今朝重返！">🌹 原著男主 · 归来的雷斯卡特耶故人</button>
+        <button type="button" class="rchip" data-bg-preset="canon_lescatie_childhood" title="原著男主精简侧重版：诺斯库里姆宅邸、王室偏殿与贫民区修道院的青梅竹马线">🏛️ 原著男主 · 王都偏殿与修道院故人</button>
+        <button type="button" class="rchip" data-bg-preset="canon_lescatie_knights" title="原著男主精简侧重版：圣冰华骑士团同袍、梅露塞麾下新兵、埃瓦战友与三铳士线">🛡️ 原著男主 · 骑士团昔日同袍</button>
         <button type="button" class="rchip" data-bg-preset="ancient_hero" title="自动激活「前魔王时代苏醒勇者」时代错位与前魔王宿敌重逢奇遇！">🗡️ 前魔王时代苏醒勇者</button>
         <button type="button" class="rchip" data-bg-preset="young_priest" title="适配教堂地下墓地「前代圣女巫妖」与暗黑女武神/天使堕落等教团线">⛪ 教堂小牧师</button>
         <button type="button" class="rchip" data-bg-preset="isekai" title="自动启用穿越者安全锁（不强行塞原住民童年养母等暗线）">🌍 异界来客（穿越者）</button>
@@ -4668,18 +4671,29 @@ function renderRitual(keepScroll){
     }
     renderRitual(true);
   }));
-  /* [修改 80 · UI v1221m] 快捷身世模板（前魔王时代苏醒勇者 / 教堂小牧师 / 异界来客） */
+  /* [修改 80 → 修改 82 · UI v1221o] 快捷身世模板（原著雷斯卡特耶男主三档 / 前魔王时代苏醒勇者 / 教堂小牧师 / 异界来客） */
   rit.querySelectorAll('[data-bg-preset]').forEach(b=>b.addEventListener('click', ()=>{
     const k = b.dataset.bgPreset;
     if(k === 'clear'){ R.hero.bg = ''; renderRitual(true); return; }
     const map = {
+      canon_lescatie_all: '原著男主开局（《世界观I · 堕落的少女们》雷斯卡特耶归来的故人）：昔年你在雷斯卡特耶度过少年时光——曾常翻进庭院陪被家族压抑的威尔玛丽娜与病弱四公主芙兰杰西卡看外面的风景；曾被莎夏捡回贫民区修道院一起劈柴记账、温柔接纳不歧视半精灵普莉美拉；在魔导院与宅邸里管束爱捣蛋的米米露与傲娇天才帕露谢；在骑士团帮泊拉引荐、陪阿拉梅莉娅深夜解忧、与埃瓦并肩作战、受梅露塞单独开小灶训练；替中庭花圃里的奥莉薇耶编花冠并许诺「总有一天来接你」；在面包店随口一句话令卢茜安立志挥剑成勇者；更曾给暗中监视你的琪尔修递热食让她撒谎「跟丢了」放走你，也在东瀛道场廊下听过天之宫今宵泡茶。数年前你因不明原因离开雷斯卡特耶，如今终于重返故地——无论城邦尚在沦陷前夜，还是早已化为全员思念成狂的魔界王国萨尔瓦里希恩，重逢的命运齿轮已然转动。',
+      canon_lescatie_childhood: '原著男主开局（王都偏殿与修道院的青梅竹马）：昔年你在雷斯卡特耶长大——曾是陪伴诺斯库里姆家首席勇者威尔玛丽娜与病弱第四公主芙兰杰西卡的童年玩伴（连近卫贝尔摩特都在听主君讲你的故事中暗生憧憬）；也曾在莎夏的贫民区修道院一同生活、温柔接纳半精灵普莉美拉，并在街头面包店令少女卢茜安为你立志成为勇者。离开王都数年后，今日你再次踏入雷斯卡特耶城门。',
+      canon_lescatie_knights: '原著男主开局（圣冰华骑士团昔日同袍）：昔年你曾以普通见习兵/后勤随从身份在雷斯卡特耶骑士团与魔导院度过一段难忘岁月——是教官梅露塞单独开小灶带过的新兵、与战术士少年埃瓦同组生死相托的搭档、帮泊拉引荐并陪阿拉梅莉娅深夜解忧的知己、向中庭花圃里的奥莉薇耶许诺过「总有一天来接你」的故人，也是暗部处刑人琪尔修唯一撒谎「跟丢了」悄悄放走的目标。数年后你重返雷斯卡特耶，故人们却早已物是人非。',
       ancient_hero: '前魔王时代苏醒勇者：昔年讨伐旧时代残暴前魔王后身受重伤，被古代疗伤结界冰封昏迷千年直至今日方才苏醒；记忆仍停留在人魔血战的旧纪元，尚不知世界早已被现任魅魔魔王改写为纯爱共存的新时代。',
       young_priest: '教堂小牧师：主神教团基层教堂里心地善良的年轻见习牧师，平日负责照料礼拜堂、整理地下墓地古籍与为旅人祝福祷告，对世间魔物与教廷尘封旧史仍怀着纯真与好奇。',
       isekai: '异界来客（穿越者）：因未知契机初临此世的现代旅人，在原世界并无此界血亲与旧怨，正以全新的目光踏上魔物娘图鉴世界的未知旅途。'
     };
     if(map[k]){
       R.hero.bg = map[k];
-      notify('已填入身世模板（可继续自由改写；旅途中奇遇引擎将自动联动对应剧情！）','gild',3000);
+      if(k.startsWith('canon_lescatie')){
+        if(!R.identity || R.identity === 'custom') R.identity = 'human_m';
+        if(!String(R.hero.gender||'').trim()) R.hero.gender = '男';
+        if(!String(R.hero.faction||'').trim()) R.hero.faction = (k==='canon_lescatie_knights' ? '雷斯卡特耶 · 原骑士团故人' : '雷斯卡特耶 · 归来的昔日故人');
+        if(!R.region) R.region = 'lescatie';
+        notify('已填入雷斯卡特耶原著男主开局（已自动设起点为雷斯卡特耶，可去第 Ⅲ 步自由勾选要重逢的女主与年份！）','gild',3800);
+      } else {
+        notify('已填入身世模板（可继续自由改写；旅途中奇遇引擎将自动联动对应剧情！）','gild',3000);
+      }
       renderRitual(true);
     }
   }));
