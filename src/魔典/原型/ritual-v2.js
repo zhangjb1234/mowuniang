@@ -1269,10 +1269,51 @@ function rgLoc(r, s){
 const rgSubD = s => [s.lv ? '危险度 '+s.lv : '', s.pos ? '位置：'+s.pos : '', RG_V(s.d)||''].filter(Boolean).join(' · ');
 const rgSrc = m => (m.src||[]).map(x=>'〈'+x+'〉').join('');
 /* [修改 47] 开场消息里的开局地点：第一行与旧版同口径，后两行只放世界书摘录、出处与地名 */
+const CUST_CONT_OPTS = [
+  ['','不指定（自由未测绘边陲 · 最大随机性）'],
+  ['central','维斯帕拉中央巨陆（三皇/王魔界/龙都/常夜）'],
+  ['north','许珀耳玻瑞亚极北冻陆'],
+  ['south','索拉利亚南大陆（沙海/绿洲/雨林）'],
+  ['east_main','雾之大陆广域东洲'],
+  ['sub_ocean','婆罗多次大陆与南溟千岛'],
+  ['dongying','东瀛列岛'],
+  ['ocean','考特阿尔弗七歌岛与四洋'],
+  ['west','赫斯珀里亚远西新大陆']
+];
+const CUST_BIOME_OPTS = [
+  ['','不指定（由地名与AI自由推演）'],
+  ['forest','森林 / 山谷 / 草原'],
+  ['humantown','人类城镇 / 商埠 / 边镇'],
+  ['coast','海港 / 群岛 / 河泽'],
+  ['snow','极地雪原 / 冰川冻土'],
+  ['desert','沙海 / 绿洲 / 古陵'],
+  ['ancient','古遗迹 / 洞窟 / 地下迷宫'],
+  ['dongying','东瀛旅宿 / 温泉乡'],
+  ['makai','魔界秘境 / 暗黑领地']
+];
+const CUST_POL_OPTS = [
+  ['','不指定（交由AI按地名氛围自定）'],
+  ['ORD','主神教团秩序（反魔戒严）'],
+  ['COEX','人魔礼法共治'],
+  ['NEUT','世俗契约中立商邦'],
+  ['MAK','魔界稳健领地'],
+  ['DRK','暗黑魔界猎夫领'],
+  ['WLD','荒野自治边陲']
+];
+const custOptLabel = (list, val) => { const f = list.find(x => x[0] === val); return (f && val) ? f[1] : ''; };
+
 function regionMsg(){
   const r = regionOf(R.region);
   if(!r) return '开局地点：随机（由 AI 按命运基调与身份选定；世界.地点 按「大区域·小地点」初始化）\n';
-  if(r.id==='custom') return '开局地点：自定义'+(R.regionCustom?'（'+R.regionCustom+'）':'')+'\n';
+  if(r.id==='custom'){
+    const nm = String(R.regionCustom||'').trim();
+    const bits = [
+      custOptLabel(CUST_CONT_OPTS, R.regionCustomCont) ? '归属大洲：'+custOptLabel(CUST_CONT_OPTS, R.regionCustomCont) : '',
+      custOptLabel(CUST_BIOME_OPTS, R.regionCustomBiome) ? '地貌：'+custOptLabel(CUST_BIOME_OPTS, R.regionCustomBiome) : '',
+      custOptLabel(CUST_POL_OPTS, R.regionCustomPol) ? '治权基调：'+custOptLabel(CUST_POL_OPTS, R.regionCustomPol) : ''
+    ].filter(Boolean);
+    return '开局地点：自定义'+(nm?'（'+nm+'）':'')+(bits.length?'｜可选地理锚点：'+bits.join(' / '):'（自由未测绘边陲，地理与生态由AI自然展开）')+'\n';
+  }
   const m = r.meta || {}, s = subOf(r, R.regionSub), subs = rgSubs(r);
   let t = '开局地点：'+rgFull(r)+(s?' · '+s.n:(subs.length?'（具体落脚处由命运安排）':''))+'\n';
   const tags = rgTags(m).join(' / ');
@@ -1286,7 +1327,10 @@ function regionMsg(){
 }
 function sumRegion(){
   const r = regionOf(R.region); if(!r) return '';
-  if(r.id==='custom') return '自定义'+(R.regionCustom?' — '+R.regionCustom:'');
+  if(r.id==='custom'){
+    const cLb = custOptLabel(CUST_CONT_OPTS, R.regionCustomCont).split('（')[0];
+    return '自定义'+(R.regionCustom?' — '+R.regionCustom:'')+(cLb?'（'+cLb+'）':'');
+  }
   const s = subOf(r, R.regionSub);
   return rgFull(r)+(s?' · '+s.n:(rgSubs(r).length?' · 落脚处由命运':''));
 }
@@ -3313,7 +3357,7 @@ function freshR(){
     pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
     companion:null, customRes: null,
-    bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', regQ:'', regFold:{},
+    bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', regionCustomCont:'', regionCustomBiome:'', regionCustomPol:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', regQ:'', regFold:{},
     customNpcForm:false, cnp:{name:'',race:'',desc:''}, cnpNaming:false,
     mapReveal:'fog',
     npcQ:'', npcOnlySel:false, npcFold:{},
@@ -3413,6 +3457,13 @@ function closeRitualNow(enter){
   tome.classList.remove('rit-on');
   if(enter){
     try{ if(typeof window.__modianApplyOpeningMapReveal === 'function') window.__modianApplyOpeningMapReveal(R.mapReveal || 'fog'); }catch(e){}
+    try{
+      if(typeof window.__modianSyncCustomAnchor === 'function'){
+        window.__modianSyncCustomAnchor(R.region === 'custom'
+          ? { name: String(R.regionCustom||'').trim(), continent: R.regionCustomCont||'', biome: R.regionCustomBiome||'', policy: R.regionCustomPol||'' }
+          : { name: '', continent: '', biome: '', policy: '' });
+      }
+    }catch(e){}
     /* [修改 32c] 启程时不再清暂存（改为第一页正文到达时清），中途刷新可回到 Ⅵ 重新启程 */
     saveDraft();
     const msg = buildMsg();
@@ -4037,7 +4088,25 @@ function bodyRegion(){
     </div>`;
   })() : ''}
   ${groups}
-  ${R.region==='custom'?`<div class="rit-form cwrap"><label class="wide">自定义开局地点<input data-rc="regionCustom" type="text" value="${esc(R.regionCustom)}" placeholder="写下自定义的开局地点"></label></div>`:''}
+  ${R.region==='custom'?`<div class="rit-form cwrap">
+    <label class="wide">自定义开局地点（地图外自创地名亦可，系统会自动按地貌推演奇遇与生态）<input data-rc="regionCustom" type="text" value="${esc(R.regionCustom)}" placeholder="例如：银霜边城、迷雾酒馆镇、云海孤岛…"></label>
+    <label>归属大洲（可选 · 留空则保持最大随机）<select data-rc-sel="regionCustomCont">${CUST_CONT_OPTS.map(([v,lb])=>`<option value="${v}"${R.regionCustomCont===v?' selected':''}>${esc(lb)}</option>`).join('')}</select></label>
+    <label>自然地貌（可选 · 留空则按地名推演）<select data-rc-sel="regionCustomBiome">${CUST_BIOME_OPTS.map(([v,lb])=>`<option value="${v}"${R.regionCustomBiome===v?' selected':''}>${esc(lb)}</option>`).join('')}</select></label>
+    <label>治权底色（可选 · 留空交由AI定调）<select data-rc-sel="regionCustomPol">${CUST_POL_OPTS.map(([v,lb])=>`<option value="${v}"${R.regionCustomPol===v?' selected':''}>${esc(lb)}</option>`).join('')}</select></label>
+  </div>`:''}
+  ${(function(){
+    const ec = (typeof window.__modianGetEncounterCfg === 'function') ? window.__modianGetEncounterCfg() : { fateBlindbox:true, fateShortArcs:true, fateItemAwaken:true, fatePersonalTwist:true, fateAlpTwist:false };
+    return `<div class="rg-detail" style="margin-top:10px">
+      <div class="rg-dt-hd"><b>🎭 路途短篇奇遇与未知宿命盲盒（可选 · 后台暗箱绝不剧透具体剧情）</b></div>
+      <div class="rchip-row" style="margin:6px 0 2px;gap:6px">
+        <button type="button" class="rchip${ec.fateShortArcs?' on':''}" data-rit-enc="fateShortArcs">${ec.fateShortArcs?'✓ ':''}侦探/同行/旅宿多幕短篇</button>
+        <button type="button" class="rchip${ec.fateItemAwaken?' on':''}" data-rit-enc="fateItemAwaken">${ec.fateItemAwaken?'✓ ':''}装备/奇物魔力觉醒</button>
+        <button type="button" class="rchip${ec.fatePersonalTwist?' on':''}" data-rit-enc="fatePersonalTwist">${ec.fatePersonalTwist?'✓ ':''}隐秘身世与身边人宿命暗线</button>
+        <button type="button" class="rchip${ec.fateAlpTwist?' on':''}" data-rit-enc="fateAlpTwist">${ec.fateAlpTwist?'✓ ':''}挚友性转暗线（艾露普 · 默认关）</button>
+      </div>
+      <p class="rit-hint" style="margin:3px 0 0">无需手动触发，旅途中自动按地貌、装备与身世节奏浮现；「穿越者/异界来客」身份会自动跳过童年原生家庭暗线。入世后随时可在「图鉴 → 奇遇罗盘」细调五大通道。</p>
+    </div>`;
+  })()}
   <p class="rit-hint">深渊（大海最深处无光海沟）与天界不作开局地点。</p>`;
 }
 
@@ -4259,7 +4328,7 @@ function collectProfile(){
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
     bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
-    region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,mapReveal:R.mapReveal||'fog',comps:comps,customNpcs:R.customNpcs,
+    region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,regionCustomCont:R.regionCustomCont||'',regionCustomBiome:R.regionCustomBiome||'',regionCustomPol:R.regionCustomPol||'',mapReveal:R.mapReveal||'fog',comps:comps,customNpcs:R.customNpcs,
     companion:R.companion,
     customRes:(R.customRes && MCR()) ? MCR().exportable(R.customRes) : null,   // [修改 41] 含五阶段档案，约 6–10KB
     faith:R.faith,faithCustom:R.faithCustom};
@@ -4293,7 +4362,7 @@ function profileApply(d, step){
   nr.hero.faction=d.faction||''; nr.hero.bg=d.bg||''; nr.hero.outfit=d.outfit||''; nr.hero.inventory=d.inventory||'';
   nr.pLevel=d.pLevel||''; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
   { const mg = rgMigrate(d.region, d.regionSub); nr.region = mg.region; nr.regionSub = mg.sub; }   // [修改 47] 旧的子级 id 迁成「大区 + 落脚处」
-  nr.regionCustom=d.locCustom||'';
+  nr.regionCustom=d.locCustom||''; nr.regionCustomCont=d.regionCustomCont||''; nr.regionCustomBiome=d.regionCustomBiome||''; nr.regionCustomPol=d.regionCustomPol||'';
   nr.mapReveal=['fog','surface','all'].includes(d.mapReveal)?d.mapReveal:'fog';
   nr.customNpcs=(d.customNpcs||[]).filter(n=>n && n.id && !isPresetId(n.id) && !isCanonNpcId(n.id));
   nr.companion=d.companion||null;
@@ -4702,6 +4771,19 @@ function renderRitual(keepScroll){
   /* 输入框（不触发重绘） */
   rit.querySelectorAll('[data-hero]').forEach(el=>el.addEventListener('input', ()=>{ R.hero[el.dataset.hero]=el.value; }));
   rit.querySelectorAll('[data-rc]').forEach(el=>el.addEventListener('input', ()=>{ R[el.dataset.rc]=el.value; }));
+  rit.querySelectorAll('[data-rc-sel]').forEach(el=>el.addEventListener('change', ()=>{ R[el.dataset.rcSel]=el.value; saveDraftSoon(); }));
+  rit.querySelectorAll('[data-rit-enc]').forEach(b=>b.addEventListener('click', ()=>{
+    const k = b.dataset.ritEnc;
+    if(typeof window.__modianGetEncounterCfg === 'function' && typeof window.__modianSetEncounterCfg === 'function'){
+      const cur = window.__modianGetEncounterCfg();
+      const nv = !cur[k];
+      const patch = { [k]: nv };
+      if(k === 'fateShortArcs') patch.chMiniArc = nv;
+      if(nv && (k === 'fatePersonalTwist' || k === 'fateAlpTwist')) patch.fateBlindbox = true;
+      window.__modianSetEncounterCfg(patch);
+      renderRitual(true);
+    }
+  }));
   rit.querySelectorAll('[data-maprev]').forEach(b=>b.addEventListener('click', ()=>{
     const v = b.dataset.maprev || 'fog';
     R.mapReveal = v;
