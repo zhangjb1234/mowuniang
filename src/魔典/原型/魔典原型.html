@@ -7289,6 +7289,81 @@ const MGE_WORLD_MAP = (function(){
   REGIONS.forEach(indexNodeRaces);
   SUB_FIEFS.forEach(indexNodeRaces);
 
+  /* [修改 55] 零冗余桥接：向启封仪典「宿命羁绊」实时提供全舆图住民目录（严格遵循里层伪装防剧透） */
+  let _mapNpcCache = null;
+  const _regGroupById = new Map();
+  if(Array.isArray(MAPPA_GROUPS)){
+    MAPPA_GROUPS.forEach(g => {
+      (g.ids || []).forEach(id => _regGroupById.set(id, g.key));
+    });
+  }
+  const _MAP_TIER_LVS = [14, 32, 50, 70, 90, 110, 130, 150, 170, 188, 210];
+  window.__modianGetMapNpcCatalog = function(){
+    const peekOn = (typeof mappaCovertPeekOn === 'function' && mappaCovertPeekOn()) ? 1 : 0;
+    if(_mapNpcCache && _mapNpcCache.peekOn === peekOn) return _mapNpcCache;
+    const groups = (Array.isArray(MAPPA_GROUPS) ? MAPPA_GROUPS : []).map(g => ({
+      id: g.key,
+      n: g.title,
+      layer: g.layer || 'surface'
+    }));
+    const list = [];
+    const mapById = new Map();
+    const allNodes = [...REGIONS, ...SUB_FIEFS];
+    for(const r of allNodes){
+      const covMasked = (typeof mappaIsCovertMasked === 'function') && mappaIsCovertMasked(r);
+      let srcNpcs = [];
+      let idPrefix = 'mnpc_';
+      if(covMasked){
+        if(r.isSubFief) continue;
+        const cov = (typeof mappaCovertFacadeOf === 'function') ? mappaCovertFacadeOf(r) : null;
+        srcNpcs = (cov && Array.isArray(cov.npcs)) ? cov.npcs : [];
+        idPrefix = 'mnpc_cov_';
+      }else{
+        srcNpcs = Array.isArray(r.npcs) ? r.npcs : [];
+      }
+      if(!srcNpcs.length) continue;
+      const parentNode = r.parentId ? byId.get(r.parentId) : null;
+      const gKey = _regGroupById.get(r.id) || (r.parentId ? _regGroupById.get(r.parentId) : '') || (r.layer === 'under' ? 'under' : r.layer === 'astral' ? 'astral' : 'central');
+      const ritualId = r.ritualId || (parentNode && parentNode.ritualId) || '';
+      srcNpcs.forEach((rawNpc, idx) => {
+        const raw = String((rawNpc && rawNpc.name) || '').trim();
+        if(!raw) return;
+        const pm = raw.match(/^(.*?)（([^（）]+)）\s*$/);
+        const nm = pm ? pm[1].trim() : raw;
+        const rc = pm ? pm[2].trim() : '未知';
+        const tierStr = String((rawNpc && rawNpc.tier) || '').trim();
+        const tm = tierStr.match(/T(\d+)/i);
+        const tNum = tm ? Math.min(11, Math.max(1, parseInt(tm[1], 10))) : 3;
+        const lv = _MAP_TIER_LVS[tNum - 1] || 50;
+        const item = {
+          id: idPrefix + r.id + '_' + idx,
+          mapNpc: true,
+          g: gKey,
+          rid: r.id,
+          parentId: r.parentId || '',
+          isSub: !!r.isSubFief,
+          ritualId: ritualId,
+          reg: r.name || r.short || r.id,
+          regShort: r.short || r.mapLabel || r.name || r.id,
+          layer: r.layer || 'surface',
+          n: nm,
+          rc: rc,
+          lv: lv,
+          tier: tierStr || ('T' + tNum),
+          lvShow: (tierStr || ('T' + tNum)) + ' · 约Lv.' + lv,
+          lvMsg: '约Lv.' + lv + '（' + (tierStr || ('T' + tNum)) + '）',
+          d: String((rawNpc && rawNpc.note) || '').trim(),
+          rawName: raw,
+          covFacade: !!covMasked
+        };
+        list.push(item);
+        mapById.set(item.id, item);
+      });
+    }
+    _mapNpcCache = { peekOn, groups, list, byId: mapById };
+    return _mapNpcCache;
+  };
+
   const SURFACE_SORTED = REGIONS
     .filter(r => r.layer === 'surface' && !r.parentId)
     .sort((a, b) => (b.area || 0) - (a.area || 0));

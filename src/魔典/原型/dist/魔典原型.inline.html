@@ -11416,6 +11416,81 @@ const MGE_WORLD_MAP = (function(){
   REGIONS.forEach(indexNodeRaces);
   SUB_FIEFS.forEach(indexNodeRaces);
 
+  /* [修改 55] 零冗余桥接：向启封仪典「宿命羁绊」实时提供全舆图住民目录（严格遵循里层伪装防剧透） */
+  let _mapNpcCache = null;
+  const _regGroupById = new Map();
+  if(Array.isArray(MAPPA_GROUPS)){
+    MAPPA_GROUPS.forEach(g => {
+      (g.ids || []).forEach(id => _regGroupById.set(id, g.key));
+    });
+  }
+  const _MAP_TIER_LVS = [14, 32, 50, 70, 90, 110, 130, 150, 170, 188, 210];
+  window.__modianGetMapNpcCatalog = function(){
+    const peekOn = (typeof mappaCovertPeekOn === 'function' && mappaCovertPeekOn()) ? 1 : 0;
+    if(_mapNpcCache && _mapNpcCache.peekOn === peekOn) return _mapNpcCache;
+    const groups = (Array.isArray(MAPPA_GROUPS) ? MAPPA_GROUPS : []).map(g => ({
+      id: g.key,
+      n: g.title,
+      layer: g.layer || 'surface'
+    }));
+    const list = [];
+    const mapById = new Map();
+    const allNodes = [...REGIONS, ...SUB_FIEFS];
+    for(const r of allNodes){
+      const covMasked = (typeof mappaIsCovertMasked === 'function') && mappaIsCovertMasked(r);
+      let srcNpcs = [];
+      let idPrefix = 'mnpc_';
+      if(covMasked){
+        if(r.isSubFief) continue;
+        const cov = (typeof mappaCovertFacadeOf === 'function') ? mappaCovertFacadeOf(r) : null;
+        srcNpcs = (cov && Array.isArray(cov.npcs)) ? cov.npcs : [];
+        idPrefix = 'mnpc_cov_';
+      }else{
+        srcNpcs = Array.isArray(r.npcs) ? r.npcs : [];
+      }
+      if(!srcNpcs.length) continue;
+      const parentNode = r.parentId ? byId.get(r.parentId) : null;
+      const gKey = _regGroupById.get(r.id) || (r.parentId ? _regGroupById.get(r.parentId) : '') || (r.layer === 'under' ? 'under' : r.layer === 'astral' ? 'astral' : 'central');
+      const ritualId = r.ritualId || (parentNode && parentNode.ritualId) || '';
+      srcNpcs.forEach((rawNpc, idx) => {
+        const raw = String((rawNpc && rawNpc.name) || '').trim();
+        if(!raw) return;
+        const pm = raw.match(/^(.*?)（([^（）]+)）\s*$/);
+        const nm = pm ? pm[1].trim() : raw;
+        const rc = pm ? pm[2].trim() : '未知';
+        const tierStr = String((rawNpc && rawNpc.tier) || '').trim();
+        const tm = tierStr.match(/T(\d+)/i);
+        const tNum = tm ? Math.min(11, Math.max(1, parseInt(tm[1], 10))) : 3;
+        const lv = _MAP_TIER_LVS[tNum - 1] || 50;
+        const item = {
+          id: idPrefix + r.id + '_' + idx,
+          mapNpc: true,
+          g: gKey,
+          rid: r.id,
+          parentId: r.parentId || '',
+          isSub: !!r.isSubFief,
+          ritualId: ritualId,
+          reg: r.name || r.short || r.id,
+          regShort: r.short || r.mapLabel || r.name || r.id,
+          layer: r.layer || 'surface',
+          n: nm,
+          rc: rc,
+          lv: lv,
+          tier: tierStr || ('T' + tNum),
+          lvShow: (tierStr || ('T' + tNum)) + ' · 约Lv.' + lv,
+          lvMsg: '约Lv.' + lv + '（' + (tierStr || ('T' + tNum)) + '）',
+          d: String((rawNpc && rawNpc.note) || '').trim(),
+          rawName: raw,
+          covFacade: !!covMasked
+        };
+        list.push(item);
+        mapById.set(item.id, item);
+      });
+    }
+    _mapNpcCache = { peekOn, groups, list, byId: mapById };
+    return _mapNpcCache;
+  };
+
   const SURFACE_SORTED = REGIONS
     .filter(r => r.layer === 'surface' && !r.parentId)
     .sort((a, b) => (b.area || 0) - (a.area || 0));
@@ -20352,6 +20427,49 @@ const CANON_NPCS = [
 ];
 const CANON_NPC_MAP = new Map(CANON_NPCS.map(x=>[x.id, x]));
 const isCanonNpcId = id => CANON_NPC_MAP.has(id);
+const isMapNpcId = id => /^mnpc_/.test(String(id || ''));
+
+/* [修改 55] 宿命羁绊 · 舆图全量住民动态接入（自动剔除已在 16 位女主 / 85 位原著人物名册中的重复条目） */
+const MAP_DEDUP_PLACE_COLLIDE = new Set(['阿波菲斯','提亚马特','赫尔','厄洛斯','巴丝提特','龙泉','莫莫妮卡','希洛克托','阿斯拉','爱丽丝','芙兰']);
+const MAP_DEDUP_EXACT_RE = /巨大阿波菲斯|魔物之母·提亚马特|生死女神赫尔|爱之女神·厄洛斯|猫老大』?巴丝提特|^巴丝提特$|水之治愈女神』龙泉|游园之色山羊』莫莫妮卡|睿智之白山羊』希洛克托|阿斯拉·米斯拉|爱丽丝·卡萝尔|现任魅魔魔王|梅列夫|怜露西卡|巴风大人|第一莉莉姆|诅咒之剑魔王|亚巴顿女王|萨布里艾多|梅米丽|卢比亚娜|薇耶塔|堤露埃拉/;
+let _mapNpcTokenRe = null;
+function mapNpcCanonTokenRe(){
+  if(_mapNpcTokenRe) return _mapNpcTokenRe;
+  const toks = new Set();
+  const allCanon = [...(RT.bonds || []), ...CANON_NPCS];
+  for(const x of allCanon){
+    const full = String((x && x.n) || '').replace(/（[^（）]*）/g, '').trim();
+    const base = full.split('·')[0].trim();
+    if(full && !MAP_DEDUP_PLACE_COLLIDE.has(full)) toks.add(full);
+    if(base && base.length >= 2 && !MAP_DEDUP_PLACE_COLLIDE.has(base)) toks.add(base);
+  }
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  _mapNpcTokenRe = new RegExp('(?:^|[·『「【\\s—]|之|长|女|姐|妹|王|姬|主|师|官|督|将|者|人|士)(' + [...toks].map(escRe).join('|') + ')(?:$|[·』」】\\s（(])');
+  return _mapNpcTokenRe;
+}
+let _dedupMapCat = null;
+function getMapNpcCatalog(){
+  if(typeof window.__modianGetMapNpcCatalog !== 'function') return { groups: [], list: [], byId: new Map(), byGroup: new Map() };
+  const raw = window.__modianGetMapNpcCatalog();
+  if(_dedupMapCat && _dedupMapCat._src === raw) return _dedupMapCat;
+  const tokRe = mapNpcCanonTokenRe();
+  const list = [];
+  const byId = new Map();
+  const byGroup = new Map();
+  (raw.groups || []).forEach(g => byGroup.set(g.id, []));
+  for(const item of (raw.list || [])){
+    const head = String(item.n || '').trim();
+    if(MAP_DEDUP_EXACT_RE.test(head) || tokRe.test(head)) continue;
+    list.push(item);
+    byId.set(item.id, item);
+    if(!byGroup.has(item.g)) byGroup.set(item.g, []);
+    byGroup.get(item.g).push(item);
+  }
+  _dedupMapCat = { _src: raw, groups: raw.groups || [], list, byId, byGroup };
+  return _dedupMapCat;
+}
+const getMapNpcById = id => getMapNpcCatalog().byId.get(id) || null;
+
 const npcTier = lv => Math.min(11, Math.max(1, Math.ceil((Number(lv)||1)/20)));
 function npcPersona(npc, off){
   if(!npc || !npc.rc0){
@@ -20382,7 +20500,7 @@ function npcRaceLabel(npc, off){
   const P = npcPersona(npc, off === undefined ? (R ? R.tOff : null) : off);
   return P ? P.rc : (npc.rc0 + ' → ' + npc.rc);
 }
-const bondNpcOf = id => CANON_NPC_MAP.get(id) || ((R && R.customNpcs) || []).find(n=>n.id===id) || null;
+const bondNpcOf = id => CANON_NPC_MAP.get(id) || getMapNpcById(id) || ((R && R.customNpcs) || []).find(n=>n.id===id) || null;
 
 const tomeEl = document.getElementById('tome');
 const rit = document.createElement('section');
@@ -20399,7 +20517,7 @@ function freshR(){
     bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', regionCustomCont:'', regionCustomBiome:'', regionCustomPol:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', regQ:'', regFold:{},
     customNpcForm:false, cnp:{name:'',race:'',desc:''}, cnpNaming:false,
     mapReveal:'fog',
-    npcQ:'', npcOnlySel:false, npcFold:{},
+    npcQ:'', npcOnlySel:false, npcFold:{}, mapNpcFold:{}, mapNpcLim:{},
     rollSummary:'' };
 }
 const aptSum = ()=> APT_DEFS.reduce((s,[k])=>s+R.apt[k],0);
@@ -20968,11 +21086,38 @@ function canonNpcCard(npc){
     + (act ? '<div class="npc-src">所属：'+esc(npc.reg||'')+'　｜　世界书：〈'+esc(npc.src||'')+'〉</div><div class="npc-relbox">'+buildRelBar(npc, entry)+'</div>' : '')
     + '</div>';
 }
+function mapNpcHit(npc, ql){
+  if(!ql) return true;
+  const hay = [npc.n, npc.rc, npc.reg, npc.regShort, npc.tier, npc.d].filter(Boolean).join(' ').toLowerCase();
+  return hay.indexOf(ql) >= 0;
+}
+function mapNpcCard(npc){
+  const entry = R.bonds.get(npc.id), act = !!entry;
+  const stBadge = !act ? ''
+    : entry.rel ? '<span class="bnd-rel">'+esc(entry.rel.n)+(entry.dir?(' · '+esc(entry.dir.n)):'')+'</span>'
+    : '<span class="bnd-need">待选关系</span>';
+  const tagTxt = npc.layer === 'under' ? '地下秘境' : npc.layer === 'astral' ? '异界神域' : (npc.isSub ? '二级子领' : '舆图住民');
+  return '<div class="bnd-item hr-card npc-card'+(act?' active':'')+'">'
+    + '<button type="button" class="hr-hd npc-hd" data-bnpc="'+esc(npc.id)+'" aria-pressed="'+(act?'true':'false')+'">'
+    + '<span class="bnd-nm">'+esc(npc.n)+'</span>'
+    + '<span class="bnd-rc">'+esc(npc.rc)+'</span>'
+    + '<span class="hr-lv">'+esc(npc.lvShow)+'</span>'
+    + stBadge
+    + '<span class="hr-sw" aria-hidden="true"></span>'
+    + '<span class="npc-tit">📍 '+esc(npc.reg)+' · '+esc(tagTxt)+'</span>'
+    + '</button>'
+    + '<div class="bnd-desc">'+esc(npc.d||'')+'</div>'
+    + (act ? '<div class="npc-src">所属：'+esc(npc.reg||'')+'　｜　来源：世界山海舆图（'+esc(tagTxt)+'）</div><div class="npc-relbox">'+buildRelBar(npc, entry)+'</div>' : '')
+    + '</div>';
+}
 function bodyNpc(){
   const max = MAX_BONDS;
   const q = String(R.npcQ || '').trim(), ql = q.toLowerCase();
   const onlySel = !!R.npcOnlySel;
   const fold = R.npcFold || (R.npcFold = {});
+  const mapFold = R.mapNpcFold || (R.mapNpcFold = {});
+  const mapLim = R.mapNpcLim || (R.mapNpcLim = {});
+  const mapCat = getMapNpcCatalog();
   const customList = (allBonds() || []).filter(npc => (!onlySel || R.bonds.has(npc.id)) && (!ql || [npc.n, npc.rc, npc.d].filter(Boolean).join(' ').toLowerCase().indexOf(ql) >= 0));
   const customHtml = customList.map(npc=>{
     const entry = R.bonds.get(npc.id);
@@ -21011,6 +21156,55 @@ function bodyNpc(){
     </div>`;
   }).join('');
 
+  /* [修改 55] 七洲三界 · 舆图住民名册（含当前选定开局地快捷分区 + 10 大官方舆图洲域折叠与分页） */
+  let shownMap = 0;
+  const curRegId = (R.region && R.region !== '__custom__') ? R.region : '';
+  const localMapAll = curRegId ? (mapCat.list || []).filter(n => n.rid === curRegId || n.parentId === curRegId || n.ritualId === curRegId) : [];
+  let localMapHtml = '';
+  if(localMapAll.length){
+    const localSel = localMapAll.filter(n => R.bonds.has(n.id)).length;
+    const localHit = localMapAll.filter(n => (!onlySel || R.bonds.has(n.id)) && mapNpcHit(n, ql));
+    if(!(ql || onlySel) || localHit.length){
+      const openLoc = !!ql || onlySel || (mapFold.__local__ !== undefined ? !!mapFold.__local__ : true);
+      const sortedLoc = localHit.slice().sort((a,b) => (R.bonds.has(b.id)?1:0) - (R.bonds.has(a.id)?1:0));
+      const limLoc = mapLim.__local__ || 24;
+      const sliceLoc = sortedLoc.slice(0, limLoc);
+      const remLoc = sortedLoc.length - sliceLoc.length;
+      localMapHtml = `<div class="npc-grp${openLoc?' open':''}">
+        <button type="button" class="npc-grp-hd${localSel?' has':''}" data-mapfold="__local__" aria-expanded="${openLoc?'true':'false'}">
+          <span class="npc-grp-t"><b>📍 当前选定开局地住民 · ${esc(regionLabel(R.region, R.regionSub))}</b><i>与所选出发地及其子领直接关联的当地住民</i></span>
+          ${localSel?`<span class="npc-grp-sel">已择 ${localSel} ✦</span>`:''}
+          <span class="npc-grp-cnt">${localHit.length} 位</span>
+        </button>
+        ${openLoc ? `<div class="hr-grid npc-grid">${sliceLoc.map(mapNpcCard).join('')}</div>${remLoc>0?`<div class="npc-map-more"><button type="button" class="rchip" data-mapmore="__local__">展开更多（+48 · 剩余 ${remLoc} 位）</button><button type="button" class="rchip" data-mapall="__local__">显示本区全部</button></div>`:''}` : ''}
+      </div>`;
+    }
+  }
+
+  const mapGroupsHtml = (mapCat.groups || []).map(g => {
+    const allInG = mapCat.byGroup.get(g.id) || [];
+    if(!allInG.length) return '';
+    const selInG = allInG.filter(n => R.bonds.has(n.id)).length;
+    const hit = allInG.filter(n => (!onlySel || R.bonds.has(n.id)) && mapNpcHit(n, ql));
+    if((ql || onlySel) && !hit.length) return '';
+    shownMap += hit.length;
+    const autoOpenSearch = !!ql && (ql.length >= 2 || hit.length <= 24);
+    const open = onlySel || autoOpenSearch || (mapFold[g.id] !== undefined ? !!mapFold[g.id] : selInG > 0);
+    const sorted = open ? hit.slice().sort((a,b) => (R.bonds.has(b.id)?1:0) - (R.bonds.has(a.id)?1:0)) : [];
+    const defaultLim = (ql && !mapLim[g.id]) ? 12 : 24;
+    const lim = mapLim[g.id] || defaultLim;
+    const slice = open ? sorted.slice(0, lim) : [];
+    const rem = open ? (sorted.length - slice.length) : 0;
+    return `<div class="npc-grp${open?' open':''}">
+      <button type="button" class="npc-grp-hd${selInG?' has':''}" data-mapfold="${esc(g.id)}" aria-expanded="${open?'true':'false'}">
+        <span class="npc-grp-t"><b>${esc(g.n)}</b></span>
+        ${selInG?`<span class="npc-grp-sel">已择 ${selInG} ✦</span>`:''}
+        <span class="npc-grp-cnt">${hit.length} 位</span>
+      </button>
+      ${open ? `<div class="hr-grid npc-grid">${slice.map(mapNpcCard).join('')}</div>${rem>0?`<div class="npc-map-more"><button type="button" class="rchip" data-mapmore="${esc(g.id)}">展开更多（+48 · 剩余 ${rem} 位）</button><button type="button" class="rchip" data-mapall="${esc(g.id)}">显示本洲全部 (${sorted.length})</button></div>`:''}` : ''}
+    </div>`;
+  }).join('');
+
   const selChips = [...R.bonds].map(([id,entry])=>{
     const npc = bondNpcOf(id) || entry.npc;
     const rc = npcRaceLabel(npc);
@@ -21020,10 +21214,11 @@ function bodyNpc(){
 
   return `
   <div class="sec-title">宿命羁绊 · 旅途中的旧识<span class="rit-pool">已择 <b>${R.bonds.size}</b> / ${max} 位</span></div>
-  <div class="rit-hintbar"><p class="rit-hint">安排开局时与你有过交集的角色（16 位原卡女主仍在「Ⅲ 时间与女主」勾选）：可从下方 9 大地区的原著人物中点选，亦可自定义或随机一位。选中角色后请为其定下具体关系（至多 ${max} 位）。</p>
+  <div class="rit-hintbar"><p class="rit-hint">安排开局时与你有过交集的角色（16 位原卡女主仍在「Ⅲ 时间与女主」勾选）：可从下方 9 大地区的原著人物（${CANON_NPCS.length} 位）或七洲三界舆图住民（${mapCat.list.length} 位）中点选，亦可自定义或随机一位。选中角色后请为其定下具体关系（至多 ${max} 位）。</p>
     <div class="rchip-row">
       <button type="button" class="rchip${R.customNpcForm?' on':''}" id="cnp-toggle">添加自定义角色</button>
       <button type="button" class="rchip" id="bond-rand-preset">随机原著人物</button>
+      <button type="button" class="rchip" id="bond-rand-map" title="从七洲三界世界舆图住民中随机结缘">随机舆图住民</button>
       <button type="button" class="rchip" id="bond-rand-npc">随机魔物娘羁绊</button>
     </div></div>
   ${selChips ? `<div class="chip-row npc-selbar">${selChips}</div>` : ''}
@@ -21055,12 +21250,20 @@ function bodyNpc(){
   ${customHtml ? `<div class="sec-title npc-subsec">自定义与随机邂逅</div>${customHtml}` : ''}
   <div class="sec-title npc-subsec">各地原著人物名册<span class="rit-pool" style="font-weight:400">${ql || onlySel ? `显示 ${shownPreset} / ${CANON_NPCS.length} 位` : `共 9 大区 · ${CANON_NPCS.length} 位（按地区与等级排序）`}</span></div>
   <div class="dw-searchbar npc-toolbar">
-    <input id="npc-q" type="search" autocomplete="off" value="${esc(q)}" aria-label="检索原著人物" placeholder="搜索人物姓名 / 称号 / 种族 / 地区……">
+    <input id="npc-q" type="search" autocomplete="off" value="${esc(q)}" aria-label="检索原著人物与舆图住民" placeholder="搜索原著人物 / 舆图住民 / 地区 / 种族 / 称号……">
     <button type="button" class="rchip${onlySel?' on':''}" data-npconly="1">只看已选${R.bonds.size?' ('+R.bonds.size+')':''}</button>
-    <button type="button" class="rchip" data-npcfoldall="1">全部展开</button>
-    <button type="button" class="rchip" data-npcfoldall="0">全部收起</button>
+    <button type="button" class="rchip" data-npcfoldall="1">展开原著</button>
+    <button type="button" class="rchip" data-npcfoldall="0">收起原著</button>
   </div>
-  ${presetGroupsHtml || `<div class="empty-note">${onlySel ? '（尚未选中任何原著人物——点「只看已选」返回完整名册）' : '（没有匹配的原著人物，可清空搜索词或添加自定义角色）'}</div>`}`;
+  ${presetGroupsHtml || `<div class="empty-note">${onlySel ? '（原著人物名册暂无已选——点「只看已选」返回完整名册）' : '（没有匹配的原著人物，可查看下方舆图住民或清空搜索词）'}</div>`}
+  ${mapCat.list.length ? `
+  <div class="sec-title npc-subsec">七洲三界 · 舆图住民名册<span class="rit-pool" style="font-weight:400">${ql || onlySel ? `显示 ${shownMap} / ${mapCat.list.length} 位` : `共 ${mapCat.groups.length} 大舆图分区 · ${mapCat.list.length} 位（已自动去重原著人物与女主；里层暗域默认隐匿剧透）`}</span></div>
+  <div class="rchip-row" style="margin:2px 0 8px">
+    <button type="button" class="rchip" data-mapfoldall="1">展开十洲</button>
+    <button type="button" class="rchip" data-mapfoldall="0">收起十洲</button>
+  </div>
+  ${localMapHtml}
+  ${mapGroupsHtml || `<div class="empty-note">${onlySel ? '（舆图住民名册暂无已选）' : '（没有匹配的舆图住民，可换个关键词搜索或添加自定义角色）'}</div>`}` : ''}`;
 }
 function buildRelBar(npc, entry){
   const RL = RT.relations||[];
@@ -21338,6 +21541,14 @@ function buildMsg(){
         msg += '  关系：'+entry.rel.n+dirExplain+'\n';
         msg += '  含义：'+entry.rel.d+'\n';
         if(npc.kw && npc.kw.length) msg += '  档案检索：'+npc.kw.join('、')+'\n';
+      }else if(npc.mapNpc){
+        msg += '- '+npc.n+'（'+(npc.rc||'未知')+(npc.reg ? ' · '+npc.reg : '')+'）\n';
+        if(npc.d) msg += '  舆图人设：'+npc.d+'\n';
+        if(npc.lvMsg) msg += '  等级参考：'+npc.lvMsg+'\n';
+        const dirExplainM = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
+        msg += '  关系：'+entry.rel.n+dirExplainM+'\n';
+        msg += '  含义：'+entry.rel.d+'\n';
+        msg += '  （此角色来自世界舆图【'+(npc.reg||'当地')+'】驻地住民：请严格沿用以上种族、阶级与性格线索自然融入剧情；若其称谓为地区职衔/绰号而非正式人名，请在首次登场时结合当地文化为其起一个自然贴切的正式名字，并以该正式名字作为 羁绊.{正式名字} 的变量键名）\n';
       }else{
         msg += '- '+npc.n+'（'+(npc.rc||'未知')+'）\n';
         const dirExplain2 = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
@@ -21398,7 +21609,14 @@ function heroMsg(){
 
 /* ---- 配置存档（与欢迎页面 mge_profiles_v2 兼容） ---- */
 function collectProfile(){
-  const comps=[]; R.bonds.forEach((entry,npcId)=>{ comps.push({npcId:npcId,rel:entry.rel?entry.rel.v:null,dir:entry.dir?entry.dir.v:null,catOpen:entry.catOpen}); });
+  const comps=[]; R.bonds.forEach((entry,npcId)=>{
+    const rec = {npcId:npcId,rel:entry.rel?entry.rel.v:null,dir:entry.dir?entry.dir.v:null,catOpen:entry.catOpen};
+    const np = bondNpcOf(npcId) || entry.npc;
+    if(np && np.mapNpc){
+      rec.mapSnap = { id:np.id, mapNpc:true, g:np.g, rid:np.rid, reg:np.reg, n:np.n, rc:np.rc, lv:np.lv, tier:np.tier, lvShow:np.lvShow, lvMsg:np.lvMsg, d:np.d };
+    }
+    comps.push(rec);
+  });
   const heroines=[]; R.heroines.forEach((h,id)=>{ heroines.push({id:id,fav:h.fav}); });
   return {mode:R.tone,timeline:R.tOff==null?null:(R.tOff<0?'before':'after'),tlCustom:R.tlCustom,tOff:R.tOff,heroines:heroines,layout:6,
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
@@ -21440,7 +21658,7 @@ function profileApply(d, step){
   { const mg = rgMigrate(d.region, d.regionSub); nr.region = mg.region; nr.regionSub = mg.sub; }   // [修改 47] 旧的子级 id 迁成「大区 + 落脚处」
   nr.regionCustom=d.locCustom||''; nr.regionCustomCont=d.regionCustomCont||''; nr.regionCustomBiome=d.regionCustomBiome||''; nr.regionCustomPol=d.regionCustomPol||'';
   nr.mapReveal=['fog','surface','all'].includes(d.mapReveal)?d.mapReveal:'fog';
-  nr.customNpcs=(d.customNpcs||[]).filter(n=>n && n.id && !isPresetId(n.id) && !isCanonNpcId(n.id));
+  nr.customNpcs=(d.customNpcs||[]).filter(n=>n && n.id && !isPresetId(n.id) && !isCanonNpcId(n.id) && !isMapNpcId(n.id));
   nr.companion=d.companion||null;
   /* [修改 34] 自定义住民（含档案）；旧配置里的 compName / compRace 迁过来 */
   nr.customRes = (d.customRes && MCR()) ? Object.assign(MCR().blank(), d.customRes) : null;
@@ -21456,7 +21674,7 @@ function profileApply(d, step){
       if(!Array.isArray(d.heroines) && !nr.heroines.has(c.npcId)) nr.heroines.set(c.npcId,{fav:0});
       return;
     }
-    const npc=CANON_NPC_MAP.get(c.npcId) || nr.customNpcs.find(n=>n.id===c.npcId);
+    const npc=CANON_NPC_MAP.get(c.npcId) || getMapNpcById(c.npcId) || nr.customNpcs.find(n=>n.id===c.npcId) || (c.mapSnap && c.mapSnap.mapNpc ? c.mapSnap : null);
     if(!npc) return;
     let rel=null;
     if(c.rel){ (RT.relations||[]).forEach(cat=>{ cat.rels.forEach(r=>{ if(r.v===c.rel) rel=r; }); }); }
@@ -21733,6 +21951,31 @@ function renderRitual(keepScroll){
     NPC_GROUPS.forEach(g=>{ R.npcFold[g.id] = on; });
     renderRitual(true);
   }));
+  rit.querySelectorAll('[data-mapfold]').forEach(b=>b.addEventListener('click', ()=>{
+    const gid = b.dataset.mapfold;
+    if(!R.mapNpcFold) R.mapNpcFold = {};
+    const curOpen = b.getAttribute('aria-expanded') === 'true';
+    R.mapNpcFold[gid] = !curOpen;
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-mapfoldall]').forEach(b=>b.addEventListener('click', ()=>{
+    const on = b.dataset.mapfoldall === '1';
+    if(!R.mapNpcFold) R.mapNpcFold = {};
+    (getMapNpcCatalog().groups || []).forEach(g=>{ R.mapNpcFold[g.id] = on; });
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-mapmore]').forEach(b=>b.addEventListener('click', ()=>{
+    const gid = b.dataset.mapmore;
+    if(!R.mapNpcLim) R.mapNpcLim = {};
+    R.mapNpcLim[gid] = (R.mapNpcLim[gid] || 24) + 48;
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-mapall]').forEach(b=>b.addEventListener('click', ()=>{
+    const gid = b.dataset.mapall;
+    if(!R.mapNpcLim) R.mapNpcLim = {};
+    R.mapNpcLim[gid] = 9999;
+    renderRitual(true);
+  }));
   rit.querySelectorAll('[data-npconly]').forEach(b=>b.addEventListener('click', ()=>{
     R.npcOnlySel = !R.npcOnlySel;
     renderRitual(true);
@@ -21744,6 +21987,10 @@ function renderRitual(keepScroll){
     if(npc.preset){
       if(!R.npcFold) R.npcFold = {};
       R.npcFold[npc.g] = true;
+      renderRitual(true);
+    }else if(npc.mapNpc){
+      if(!R.mapNpcFold) R.mapNpcFold = {};
+      R.mapNpcFold[npc.g] = true;
       renderRitual(true);
     }
     const t = rit.querySelector('[data-bnpc="'+id+'"]');
@@ -21874,6 +22121,20 @@ function renderRitual(keepScroll){
     if(!R.npcFold) R.npcFold = {};
     R.npcFold[npc.g] = true;
     notify('命运邂逅 · '+npc.n+'（'+npcRaceLabel(npc)+'）','gild',2800);
+    renderRitual(true);
+    const t = rit.querySelector('[data-bnpc="'+npc.id+'"]');
+    if(t && t.scrollIntoView) (t.closest('.bnd-item') || t).scrollIntoView({block:'nearest', behavior:'smooth'});
+  });
+  const randMap = rit.querySelector('#bond-rand-map');
+  if(randMap) randMap.addEventListener('click', ()=>{
+    if(R.bonds.size>=MAX_BONDS){ notify('宿命羁绊至多 '+MAX_BONDS+' 位——先放下一段，再拾起另一段。','warn',3000); return; }
+    const pool = (getMapNpcCatalog().list || []).filter(n=>!R.bonds.has(n.id));
+    const npc = pick(pool);
+    if(!npc){ notify('当前无可抽取的舆图住民','warn',2400); return; }
+    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
+    if(!R.mapNpcFold) R.mapNpcFold = {};
+    R.mapNpcFold[npc.g] = true;
+    notify('舆图邂逅 · '+npc.n+'（'+npc.rc+' · '+npc.regShort+'）','gild',3000);
     renderRitual(true);
     const t = rit.querySelector('[data-bnpc="'+npc.id+'"]');
     if(t && t.scrollIntoView) (t.closest('.bnd-item') || t).scrollIntoView({block:'nearest', behavior:'smooth'});
@@ -22243,6 +22504,7 @@ const CSS_V49 = `
 .bnd-need{font-size:11px;color:var(--cinnabar);border:1px dashed rgba(150,55,46,.6);border-radius:9px;padding:1px 7px;background:rgba(150,55,46,.06)}
 .npc-src{padding:0 13px 6px;font-size:11px;color:var(--ink-faint);letter-spacing:.03em}
 .npc-relbox{padding:4px 0 10px;border-top:1px dashed rgba(120,88,40,.25)}
+.npc-map-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px 0 10px}
 .bnd-item .rit-hint,.npc-relbox .rit-hint{padding:0 13px;margin:4px 0 6px}
 html[data-mdx-theme="night"] .npc-grp-hd{background:var(--nt-card);border-color:var(--nt-hair);color:var(--ink-soft)}
 html[data-mdx-theme="night"] .npc-grp-hd:hover{border-color:var(--nt-hair-strong);background:var(--nt-violet-dim)}
