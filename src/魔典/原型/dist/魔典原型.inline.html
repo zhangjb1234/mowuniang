@@ -888,6 +888,35 @@ html[data-mdx-theme="night"] .atlas-item .ai-tag.map{color:var(--lapis);border-c
 .dl-badge:focus-visible{outline:1px solid var(--cinnabar);outline-offset:2px}
 .dex-lock.shake{animation:dexShake .42s ease}
 @keyframes dexShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-7px)}38%{transform:translateX(6px)}58%{transform:translateX(-4px)}78%{transform:translateX(3px)}}
+/* ── [修改 74] 路途奇遇罗盘（图鉴第五分栏） ── */
+.enc-panel{display:flex;flex-direction:column;gap:12px;padding:2px 0 14px}
+.enc-card{border:1px solid rgba(169,138,70,.38);border-radius:10px;padding:11px 13px;background:rgba(120,96,56,.06)}
+.enc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.enc-hd-title{font-weight:700;font-size:13.5px;color:var(--ink)}
+.enc-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid rgba(169,138,70,.55);color:var(--gilt);background:rgba(169,138,70,.13)}
+.enc-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:7px;margin-top:6px}
+.enc-mbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border-radius:8px;border:1px solid rgba(120,96,56,.42);background:rgba(255,255,255,.03);color:var(--ink);cursor:pointer;text-align:left;transition:border-color .2s,background .2s}
+.enc-mbtn b{font-size:12.5px}
+.enc-mbtn small{font-size:10.8px;color:var(--ink-faint);line-height:1.35}
+.enc-mbtn:hover{border-color:rgba(169,138,70,.75)}
+.enc-mbtn.on{border-color:var(--gilt);background:rgba(169,138,70,.18);box-shadow:inset 0 0 0 1px rgba(169,138,70,.35)}
+.enc-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px}
+.enc-tgl{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:8px;border:1px solid rgba(120,96,56,.38);background:rgba(255,255,255,.02);cursor:pointer;text-align:left;color:var(--ink)}
+.enc-tgl.on{border-color:rgba(169,138,70,.72);background:rgba(169,138,70,.13)}
+.enc-tgl-txt b{display:block;font-size:12.3px;margin-bottom:2px}
+.enc-tgl-txt small{display:block;font-size:10.8px;color:var(--ink-faint);line-height:1.4}
+.enc-pill{flex:none;padding:2px 8px;border-radius:999px;font-size:10.8px;border:1px solid rgba(120,96,56,.45);color:var(--ink-faint)}
+.enc-tgl.on .enc-pill{border-color:var(--gilt);color:var(--gilt);font-weight:700}
+.enc-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px 12px;font-size:12px;line-height:1.55}
+.enc-kv div b{color:var(--gilt);margin-right:5px}
+.enc-act-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(120,96,56,.32)}
+.enc-rbtn{padding:5px 12px;border-radius:7px;border:1px solid rgba(169,138,70,.65);background:rgba(169,138,70,.14);color:var(--ink);font-size:12px;cursor:pointer}
+.enc-rbtn:hover{border-color:var(--cinnabar);color:var(--cinnabar)}
+.enc-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;font-size:11.3px;line-height:1.5}
+.enc-rule-item{padding:7px 9px;border-radius:7px;border:1px solid rgba(120,96,56,.28);background:rgba(120,96,56,.04)}
+.enc-rule-item b{display:block;color:var(--gilt);margin-bottom:2px;font-size:11.8px}
+.enc-credit{font-size:10.8px;color:var(--ink-faint);text-align:right;line-height:1.5}
+
 /* 锁徽排在标题栏最右：靠 order 压过 .sec-title::after 的撑线 */
 .sec-title .dl-badge{order:2}
 .sec-title::after{order:1}
@@ -6303,6 +6332,7 @@ function wireOneEvent(evtName, cb){
 /* ---------- 雕版画图标库（单线描金，手写不低级） ---------- */
 const I = (p, extra='') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ${extra}>${p}</svg>`;
 const ICON = {
+  compass: I('<circle cx="12" cy="12" r="8.5"/><polygon points="15.8 8.2 13.5 13.5 8.2 15.8 10.5 10.5 15.8 8.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>'),
   dex: I('<path d="M12 6.5C10 4.8 7 4.3 4 5v13c3-.7 6-.2 8 1.5 2-1.7 5-2.2 8-1.5V5c-3-.7-6-.2-8 1.5Z"/><path d="M12 6.5v13"/><ellipse cx="15.6" cy="10.5" rx="2.4" ry="2.9"/><circle cx="15.6" cy="10.5" r=".9" fill="currentColor" stroke="none"/>'),
   anima: I('<path d="M12 20.5c-3.6-2-6-4.9-6-7.6A3.4 3.4 0 0 1 12 11a3.4 3.4 0 0 1 6 1.9c0 2.7-2.4 5.6-6 7.6Z"/><path d="M12 3v2.4M12 6.2 10.7 5M12 6.2 13.3 5M4.4 10.2l2.1 1M4.4 10.2 5 8M19.6 10.2l-2.1 1M19.6 10.2 19 8"/>'),
   hero: I('<circle cx="12" cy="8" r="3.4"/><path d="M5 20.5c.6-4 3.4-6.2 7-6.2s6.4 2.2 7 6.2"/><path d="M9.2 5.2 12 3l2.8 2.2"/>'),
@@ -8513,7 +8543,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1221f';   // [修改 71] 全地图女NPC(除现任魅魔魔王外含大歌姬蒂菲娜)统一未婚单身化 + CK3战争迷雾
+const UI_VER = '1221g';   // [修改 71] 全地图女NPC(除现任魅魔魔王外含大歌姬蒂菲娜)统一未婚单身化 + CK3战争迷雾
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -8725,6 +8755,27 @@ function bindInsert(key){
     window.__heroineDetail = null;
     window.__atlasDetail = null;
     openInsert('dex', {top:true});
+  }));
+  insertEl.querySelectorAll('[data-enc-mode]').forEach(b=>b.addEventListener('click', ()=>{
+    const m = b.dataset.encMode;
+    setEncounterCfg({ mode: m });
+    notify(m === 'off' ? '路途奇遇罗盘已关闭' : '已切换路途奇遇频率：' + encModeShort(), 'gild');
+    openInsert('dex');
+  }));
+  insertEl.querySelectorAll('[data-enc-toggle]').forEach(b=>b.addEventListener('click', ()=>{
+    const k = b.dataset.encToggle;
+    const cur = getEncounterCfg();
+    const nv = !cur[k];
+    setEncounterCfg({ [k]: nv });
+    notify((k === 'preferUnseen' ? '冷门与未见种族优先：' : '跨生境正典游移奇遇：') + (nv ? '已开启' : '已关闭'), 'gild');
+    openInsert('dex');
+  }));
+  insertEl.querySelectorAll('[data-enc-reroll]').forEach(b=>b.addEventListener('click', ()=>{
+    const cur = getEncounterCfg();
+    const ns = ((cur.salt | 0) + 1);
+    setEncounterCfg({ salt: ns });
+    notify('已重摇奇遇种子（#' + ns + '），下一奇遇窗口生效', 'gild');
+    openInsert('dex');
   }));
   // 风土志（世界书地区实时阅览）：点击条目看详情 / 返回 / 搜索
   insertEl.querySelectorAll('[data-atlas]').forEach(b=>b.addEventListener('click', ()=>{
@@ -9284,11 +9335,190 @@ function renderHeroineDetail(i){
    现改为：点开「图鉴」→ 顶部内分栏切换三类，各自独立成页。
    分栏状态存 window.__dexTab；住民/女主/魔物娘互不干扰。 */
 const DEX_TABS = [
-  {k:'anima',   label:'心界住民', icon:'anima', render: renderDexAnima},
-  {k:'heroine', label:'女主',     icon:'hero',  render: renderDexHeroines},
-  {k:'monster', label:'魔物娘',   icon:'dex',   render: renderDexRaces},
-  {k:'atlas',   label:'风土',     icon:'atlas', render: renderDexAtlas},
+  {k:'anima',   label:'心界住民', icon:'anima',   render: renderDexAnima},
+  {k:'heroine', label:'女主',     icon:'hero',    render: renderDexHeroines},
+  {k:'monster', label:'魔物娘',   icon:'dex',     render: renderDexRaces},
+  {k:'atlas',   label:'风土',     icon:'atlas',   render: renderDexAtlas},
+  {k:'encounter', label:'奇遇',   icon:'compass', render: renderDexEncounter},
 ];
+/* —— 图鉴第五栏 · 路途奇遇罗盘（冷门生态加权偶遇引擎前端控制台） —— */
+const ENC_CFG_KEY = '__modian_encounter_cfg';
+function getEncounterCfg(){
+  const def = { mode: 'standard', preferUnseen: true, roamingWonder: true, salt: 0 };
+  try{
+    const h = dexHost();
+    let raw = (h && h[ENC_CFG_KEY] && typeof h[ENC_CFG_KEY] === 'object') ? h[ENC_CFG_KEY] : null;
+    if(!raw && h && h.localStorage){
+      const s = h.localStorage.getItem(ENC_CFG_KEY);
+      if(s) raw = JSON.parse(s);
+    }
+    if(raw && typeof raw === 'object'){
+      if(['off','low','standard','high'].includes(raw.mode)) def.mode = raw.mode;
+      if(typeof raw.preferUnseen === 'boolean') def.preferUnseen = raw.preferUnseen;
+      if(typeof raw.roamingWonder === 'boolean') def.roamingWonder = raw.roamingWonder;
+      if(typeof raw.salt === 'number') def.salt = raw.salt | 0;
+    }
+  }catch(e){}
+  return def;
+}
+function setEncounterCfg(patch){
+  const next = Object.assign(getEncounterCfg(), patch || {});
+  try{
+    const h = dexHost();
+    if(h){
+      h[ENC_CFG_KEY] = next;
+      if(h.localStorage) h.localStorage.setItem(ENC_CFG_KEY, JSON.stringify(next));
+    }
+    window[ENC_CFG_KEY] = next;
+    if(window.localStorage) window.localStorage.setItem(ENC_CFG_KEY, JSON.stringify(next));
+  }catch(e){}
+  return next;
+}
+function encModeShort(){
+  const m = getEncounterCfg().mode;
+  return m === 'off' ? '已关' : (m === 'low' ? '慢游' : (m === 'high' ? '寻奇' : '标准'));
+}
+function encQuickBadge(){
+  const cfg = getEncounterCfg();
+  const on = cfg.mode !== 'off';
+  return `<span class="dl-badge${on?' on':''}" data-dextab="encounter" role="button" tabindex="0" style="margin-left:6px"
+    title="打开「路途奇遇罗盘」调节冷门魔物娘路途奇遇频率与偏好">🧭 奇遇·${encModeShort()}</span>`;
+}
+function jumpToEncounterFromMappa(){
+  window.__dexTab = 'encounter';
+  window.__dexDetail = null;
+  window.__heroineDetail = null;
+  window.__atlasDetail = null;
+  openInsert('dex', {top:true});
+}
+function renderDexEncounter(){
+  const cfg = getEncounterCfg();
+  const wo = Stat.get('世界', g(D,'world', {})) || {};
+  const curLoc = String(wo.地点 || '未知之地').trim();
+  const tod = String(wo.时段 || '白昼').trim();
+  const moon = String(wo.月相 || '上弦').trim();
+  const lesFall = String(wo.雷斯卡特耶沦陷 || '未沦陷').trim();
+  const battle = Stat.get('战斗', {}) || {};
+  const inBattle = String(battle.状态 || '空闲') === '较量中';
+  const travel = (Stat.get('旅行', {}) || {}).当前行程 || {};
+  const inTransit = String(travel.状态 || '空闲') === '在途';
+  const hero = Stat.get('主角', {}) || {};
+  const lv = Number(hero.等级 || 1) || 1;
+  const tierNum = Math.max(1, Math.min(11, Math.ceil(lv / 20)));
+  const dexVar = Stat.get('图鉴', {}) || {};
+  const spouses = Array.isArray(dexVar.结缘对象) ? dexVar.结缘对象 : [];
+  const bonds = Stat.get('羁绊', {}) || {};
+  let isMarried = spouses.length > 0;
+  if(!isMarried && bonds && typeof bonds === 'object'){
+    for(const k of Object.keys(bonds)){
+      const b = bonds[k] || {};
+      if(Number(b.好感度) >= 100 || /(结缘|妻子|丈夫|伴侣|婚)/.test(String(b.关系 || ''))){ isMarried = true; break; }
+    }
+  }
+
+  const WM = window.MGE_WORLD_MAP || null;
+  const curNode = (WM && curLoc && curLoc !== '未知之地') ? WM.matchLocToNode(curLoc) : null;
+  const EV = dexRaceEvidence();
+  const localNos = [];
+  if(curNode && Array.isArray(curNode.races)){
+    for(const rc of curNode.races){
+      const m = String(rc).match(/NO\.(\d{3})/);
+      if(m && !localNos.includes(m[1])) localNos.push(m[1]);
+    }
+  }
+  const metLocalCount = localNos.filter(no => EV.ev.hasNo(no)).length;
+  const unseenLocalCount = Math.max(0, localNos.length - metLocalCount);
+
+  const isPreLes = curNode && (curNode.id === 'lescatie' || curNode.parentId === 'lescatie') && lesFall.includes('未沦陷');
+  const polText = curNode
+    ? (isPreLes ? '教团神权讨伐策（雷斯卡特耶沦陷前护教期覆写）' : (curNode.policyLabel || '世俗契约中立策'))
+    : '待进入具体地域后自动识别';
+  const isNight = /(夜|晚|黄昏|暮|拂晓|丑|子|亥|戌)/.test(tod) || (curNode && curNode.layer === 'under');
+  const isAntiDay = (!isNight) && (!inTransit) && curNode && curNode.layer === 'surface' &&
+    /(教团神权讨伐|主神世俗皇权|凡人武道退魔)/.test(polText);
+
+  let activeChannelDesc = '市井日常交集 / 旅途擦肩求助 / 风物委托';
+  if(cfg.mode === 'off') activeChannelDesc = '已手动关闭（仅由玩家主动行动与主线剧情触发）';
+  else if(inBattle) activeChannelDesc = '正式较量进行中 · 奇遇引擎自动静默让路（0 Token）';
+  else if(isAntiDay) activeChannelDesc = '反魔政权白昼戒严 · 仅开放「人类伪装潜伏破绽 / 主神圣职巡礼 / 酒馆近郊传闻」，严禁明牌野外魔物走上主街';
+  else if(curNode && curNode.layer === 'under') activeChannelDesc = '地底迷宫探索 · 开放「非杀伤试炼周旋 / 休整泉眼偶遇 / 奇物交换与夜巷烛灵」';
+  else if(/暗黑同化猎夫/.test(polText)) activeChannelDesc = '暗黑魔界猎夫主场 · 开放「热情求偶试探 / 领地邀约（仍严守零致死与四种代价货币法则）」';
+
+  const modeDefs = [
+    { k: 'off',      t: '关闭奇遇', d: '完全静默（0 Token），纯靠手动点名与剧情推进' },
+    { k: 'low',      t: '慢游低频', d: '每 8 轮开启 1 次窗口 · 锁种驻留 2 轮（适合重主线慢节奏）' },
+    { k: 'standard', t: '标准旅途', d: '每 5 轮开启 1 次窗口 · 锁种驻留 2 轮（推荐默认呼吸感）' },
+    { k: 'high',     t: '寻奇高频', d: '每 3 轮开启 1 次窗口 · 锁种驻留 2 轮（适合专门游历收集冷门图鉴）' },
+  ];
+
+  return `<div class="sec-title">路途奇遇罗盘 · 冷门生态偶遇引擎<span class="dl-badge${cfg.mode!=='off'?' on':''}">${cfg.mode!=='off'?'引擎运行中':'引擎已关闭'}</span></div>
+  <div class="enc-panel">
+    <div class="enc-card">
+      <div class="enc-hd">
+        <span class="enc-hd-title">一、触发频率与驻留节拍（先摇定单一种族再喂给 AI，破除热门偏置）</span>
+        <span class="enc-tag">冷却期净占 0 Token · 驻留期锁死外貌防变脸</span>
+      </div>
+      <div class="p-desc" style="margin:0 0 6px">无需你在输入框手动“报菜名”：到达节拍窗口且当前无紧凑冲突时，后台按所在地真实生态池预先抽定 <b>1 位未婚魔物娘 + 原版 NO.xxx 核心构造摘要</b> 供 AI 自然织入旅途；若当前正与同伴深谈或推进连续事件，AI 会自动忽略本签绝不硬插打断。</div>
+      <div class="enc-modes">
+        ${modeDefs.map(m => `<button type="button" class="enc-mbtn${cfg.mode===m.k?' on':''}" data-enc-mode="${m.k}">
+          <b>${esc(m.t)}${m.k==='standard'?' · 默认':''}</b>
+          <small>${esc(m.d)}</small>
+        </button>`).join('')}
+      </div>
+      <div class="enc-toggles">
+        <button type="button" class="enc-tgl${cfg.preferUnseen?' on':''}" data-enc-toggle="preferUnseen">
+          <div class="enc-tgl-txt">
+            <b>🎯 冷门与未收录种族优先加权</b>
+            <small>罕见栖息种最高 6× 基础权重，未入《图鉴》新种再获 2.2× 倾斜，已入羁绊同族自动降权防审美疲劳。</small>
+          </div>
+          <span class="enc-pill">${cfg.preferUnseen?'已开启':'均衡抽取'}</span>
+        </button>
+        <button type="button" class="enc-tgl${cfg.roamingWonder?' on':''}" data-enc-toggle="roamingWonder">
+          <div class="enc-tgl-txt">
+            <b>🐇 跨生境正典游移奇遇（约 6% 极小概率）</b>
+            <small>严守一设地貌与时段：仅幽林偶刷「不可思议兔子洞迷途客」、夜街古筑偶刷「烛灵」、村镇旧宅偶刷「布歌儿宝/凯西」。</small>
+          </div>
+          <span class="enc-pill">${cfg.roamingWonder?'已开启':'仅限本地常驻'}</span>
+        </button>
+      </div>
+      <div class="enc-act-row">
+        <span class="p-desc" style="margin:0">当前随机盐值：<b>#${cfg.salt}</b>（同一驻留窗口内外貌/性格恒定锁死；想换下一场奇遇组合可随时重摇）</span>
+        <button type="button" class="enc-rbtn" data-enc-reroll="1">🎲 换一枚奇遇种子</button>
+      </div>
+    </div>
+
+    <div class="enc-card">
+      <div class="enc-hd">
+        <span class="enc-hd-title">二、当前所在地生态与世界观护栏实时诊断</span>
+        <span class="enc-tag">主角 T${tierNum} ｜ ${isMarried ? '💍 已婚保护生效' : '🌿 单身游历态'}</span>
+      </div>
+      <div class="enc-kv">
+        <div><b>当前地点</b>${esc(curNode ? curNode.name : curLoc)}</div>
+        <div><b>时段 / 月相</b>${esc(tod)} · ${esc(moon)}${inTransit ? '（旅行在途）' : ''}</div>
+        <div><b>生效治权政策</b>${esc(polText)}</div>
+        <div><b>本地生态图鉴池</b>${curNode ? `常驻 ${localNos.length} 种（已收录 ${metLocalCount} / 待邂逅 ${unseenLocalCount}）` : '进入已知疆域后自动挂载'}</div>
+        <div style="grid-column:1/-1"><b>当前允许的切入通道</b>${esc(activeChannelDesc)}</div>
+        <div style="grid-column:1/-1"><b>婚姻与纯爱边界</b>${isMarried ? '检测到已有结缘伴侣：未婚魔物娘将自动识别并尊重已婚良夫，严禁发起求偶捕获，互动自动转为风物求助、交易或请教夫妻相处美谈（仅双角兽保留正典礼貌试探特性）。' : '主角当前未婚：魔物娘按各自种族通性、心防四道锁与好感规则自然互动，零致死伤害，结缘须好感满值且玩家自愿。'}</div>
+      </div>
+    </div>
+
+    <div class="enc-card">
+      <div class="enc-hd">
+        <span class="enc-hd-title">三、六大世界观合规玩法通道说明（全自动按地区/昼夜/阶位分流）</span>
+      </div>
+      <div class="enc-rules">
+        <div class="enc-rule-item"><b>① 市井风物 · 日常交集</b>在礼法共治、世俗商约与稳健魔界城镇，以摊铺小麻烦、茶肆避雨拼桌、热心指路或手艺小委托自然擦肩。</div>
+        <div class="enc-rule-item"><b>② 雾巷潜影 · 伪装破绽</b>在教团/帝国/退魔城邦白昼，仅允许具备人化术或人类外表的潜伏种（如库西、奇奇莫拉、矮人、次级魅魔）在暗巷露出一瞬破绽求助。</div>
+        <div class="enc-rule-item"><b>③ 圣职巡礼 · 天命微澜</b>主神系天使与女武神仅在主神信仰疆域合法巡防或修院讲武时交集，展现凛然公务与私下少女心事的反差。</div>
+        <div class="enc-rule-item"><b>④ 野径迷宫 · 生态周旋</b>在荒野、在途商道与地下城迷宫，触发非杀伤胆识试探、机关脱困搭救、休整泉眼偶遇或奇物指路交易。</div>
+        <div class="enc-rule-item"><b>⑤ 正典游移 · 跨界奇遇</b>严格校验森林/夜巷/村镇标签，低概率邂逅随机兔子洞迷路访客、暗处护送怕被抛弃的烛灵或穿熊偶服的布歌儿宝。</div>
+        <div class="enc-rule-item"><b>⑥ 坊间风声 · 传闻降级保护</b>若白昼反魔城内抽中野外大体型种，或低阶时抽中 T6+ 传说高位种（如不死鸟、邪龙、泰坦妮亚），自动降级为酒馆传闻或远方异象线索，严防战力与设定穿帮。</div>
+      </div>
+    </div>
+    <div class="enc-credit">模块化事件拼装与冷却/粘性节拍设计参考致谢：《终焉之刻NG》作者 我的世界YQ（已针对《魔物娘图鉴》世界观与 426 地域生态全新重构）</div>
+  </div>`;
+}
+
 
 /* —— 图鉴第四栏 · 世界风土志（实时读取角色卡世界书地区/名所条目） —— */
 /* [修改 48] 风土志收录与分组改成看标题形状，不再只认写死的地名名单（作者以后新增地区，前端不用改）：
@@ -9800,7 +10030,7 @@ function renderDexRaces(){
   /* 进度计数按名册逐条判定，与格子点亮用的是同一个 isMet —— 否则会出现
      「已收录 7」但只亮了 5 格」的自相矛盾（此前计数用 metSet.size 是另一个口径）。 */
   const metCount = cats.flatMap(c=>c.races).filter(r=>isMet(r.name)).length;
-  const head = `<div class="sec-title">种族总览 · ${esc(DX.stats||(cats.length+' 大类'))}${dexLockBadge()}</div>
+  const head = `<div class="sec-title">种族总览 · ${esc(DX.stats||(cats.length+' 大类'))}${dexLockBadge()}${encQuickBadge()}</div>
   <div class="plaque"><h4>收录进度<span class="k-latin">Collectio</span></h4>
     <div class="p-desc">已收录 <b>${metCount}</b> / ${total} 种族</div></div>`;
   /* 锁语义对齐（2026-10-04 裁决）：已收录种族永远完整可见、可点开详情；搜索与
@@ -11979,6 +12209,7 @@ function mappaBuildDrawerHtml(ctx, isPostFall, exp){
     <div class="mdx-mc-acts">
       ${drillKey ? `<button type="button" class="mdx-mact" data-mdrill="${esc(drillKey)}">进入辖区细图</button>` : ''}
       ${wbTarget ? `<button type="button" class="mdx-mact" data-mwb="${esc(wbTarget)}">查阅风土卷宗</button>` : ''}
+      <button type="button" class="mdx-mact" data-mopen-enc-cfg title="前往「图鉴→奇遇」配置路途冷门魔物娘偶遇频率与偏好">🧭 奇遇罗盘</button>
       <button type="button" class="mdx-mact pri" data-mgo="${esc(targetPlace)}" data-mhere="${isHere?'1':''}" ${blockedTravel ? 'disabled title="深渊与天界属凡人禁区，无法循常规旅路直接启程"' : ''}>
         ${blockedTravel ? '禁区不可直航' : (isHere ? `原地探索${S.selCity?'·'+esc(S.selCity.split(/[（(]/)[0]):''}` : `启程前往${S.selCity?'·'+esc(S.selCity.split(/[（(]/)[0]):''}`)}
       </button>
@@ -13256,6 +13487,12 @@ function bindMappa(root){
     if(openFogLockBtn){
       e.stopPropagation();
       jumpToAtlasLockFromMappa();
+      return;
+    }
+    const openEncCfgBtn = t.closest('[data-mopen-enc-cfg]');
+    if(openEncCfgBtn){
+      e.stopPropagation();
+      jumpToEncounterFromMappa();
       return;
     }
     const relockFogBtn = t.closest('[data-mrelock-fog]');
