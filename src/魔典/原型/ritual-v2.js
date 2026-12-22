@@ -3322,13 +3322,13 @@ const CANON_NPCS = [
     "id": "pnpc_cursed_smith",
     "g": "biomes",
     "n": "诅咒之剑魔王",
-    "t": "初代诅咒之剑创造者（未记名古代魔王）",
+    "t": "初代诅咒之剑创造者",
     "rc": "诅咒之剑",
     "lv": 150,
     "lvShow": "Lv.150→172",
-    "lvMsg": "剑灵具现初醒态 Lv.150（第八阶·权柄阶）/ 魔王旧威完全体 Lv.172（第九阶·半神阶）",
-    "reg": "旧魔王军黑森沉眠要塞 / 随缘回应魔剑",
-    "d": "数代前铸造出世界最初诅咒武器的未记名古代魔王（严守正典留白不杜撰真名，种族归属诅咒之剑）；骄傲毒舌、嗜武如痴，嘴硬把一切亲密都硬拗成「为剑鞘淬火」，未婚。",
+    "lvMsg": "沉眠初醒态 Lv.150（第八阶·权柄阶）/ 魔王旧威完全体 Lv.172（第九阶·半神阶）",
+    "reg": "旧魔王军黑森沉眠要塞 / 沉睡之中",
+    "d": "数代前锻造出世界最初诅咒武器的古代魔王，如今寄宿于初代魔剑之中长久沉睡。静谧倦怠、不问现世纷争，唯有契合的持剑者方能缓缓唤醒其意识，未婚。",
     "src": "人物·诅咒之剑魔王（初代诅咒之剑创造者·未记名）",
     "kw": [
       "诅咒之剑魔王",
@@ -3481,7 +3481,7 @@ function freshR(){
     pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
     companion:null, customRes: null,
-    bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', regionCustomCont:'', regionCustomBiome:'', regionCustomPol:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', regQ:'', regFold:{},
+    bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', regionCustomCont:'', regionCustomBiome:'', regionCustomPol:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', rmapZ:1, rmapTx:0, rmapTy:0, regQ:'', regFold:{},
     customNpcForm:false, cnp:{name:'',race:'',desc:''}, cnpNaming:false,
     mapReveal:'fog',
     npcQ:'', npcOnlySel:false, npcFold:{}, mapNpcFold:{}, mapNpcLim:{}, mapNpcReg:{},
@@ -4384,8 +4384,14 @@ function bodyRegion(){
         <span class="rchip-hint" style="margin-left:auto">点选国境或地标即择定大区，下方详情卡可继续挑落脚处</span>
       </div>
       ${ly === 'surface' && presets.length ? `<div class="rchip-row" style="margin:6px 0 0;gap:4px">${presets.map(([k,v])=>`<button type="button" class="mdx-mumb${fk===k?' on':''}" data-rmap-focus="${k}">${esc(v.label)}</button>`).join('')}</div>` : ''}
-      <div class="${stageCls}">
-        <div class="mdx-map-world">${WM.renderRitualVectorSvg(ly, fk, R.region, R.regionSub || '', isPreFall)}</div>
+      <div class="${stageCls}" data-rmap-stage="1">
+        <div class="mdx-map-zctrl" style="z-index:8">
+          <button type="button" data-rmzoom="in" title="放大选点舆图（最高 1000%，滚轮可缩放、按住可拖拽）" aria-label="放大">+</button>
+          <span class="mdx-mzpct" data-rmzpct="1">${Math.round((R.rmapZ||1)*100)}%</span>
+          <button type="button" data-rmzoom="out" title="缩小选点舆图" aria-label="缩小">−</button>
+          <button type="button" data-rmzoom="reset" title="重置视角" aria-label="重置">⟲</button>
+        </div>
+        <div class="mdx-map-world" data-rmap-world="1" style="transform-origin:0 0;transform:translate(${(R.rmapTx||0).toFixed(1)}px,${(R.rmapTy||0).toFixed(1)}px) scale(${(R.rmapZ||1).toFixed(3)})">${WM.renderRitualVectorSvg(ly, fk, R.region, R.regionSub || '', isPreFall)}</div>
       </div>
     </div>`;
   })() : ''}
@@ -5230,11 +5236,77 @@ function renderRitual(keepScroll){
   const rmt = rit.querySelector('[data-rmap-toggle]');
   if(rmt) rmt.addEventListener('click', ()=>{ R.rmapOpen = !R.rmapOpen; renderRitual(true); });
   rit.querySelectorAll('[data-rmap-layer]').forEach(b=>b.addEventListener('click', ()=>{
-    R.rmapLayer = b.dataset.rmapLayer || 'surface'; R.rmapFocus = 'all'; renderRitual(true);
+    R.rmapLayer = b.dataset.rmapLayer || 'surface'; R.rmapFocus = 'all'; R.rmapZ = 1; R.rmapTx = 0; R.rmapTy = 0; renderRitual(true);
   }));
   rit.querySelectorAll('[data-rmap-focus]').forEach(b=>b.addEventListener('click', ()=>{
-    R.rmapFocus = b.dataset.rmapFocus || 'all'; renderRitual(true);
+    R.rmapFocus = b.dataset.rmapFocus || 'all'; R.rmapZ = 1; R.rmapTx = 0; R.rmapTy = 0; renderRitual(true);
   }));
+  {
+    const rmStage = rit.querySelector('[data-rmap-stage]');
+    const rmWorld = rit.querySelector('[data-rmap-world]');
+    const rmPct = rit.querySelector('[data-rmzpct]');
+    if(rmStage && rmWorld){
+      const applyRm = ()=>{
+        const z = Math.max(1, Math.min(10, Number(R.rmapZ) || 1));
+        const rect = rmStage.getBoundingClientRect();
+        const w = Math.max(1, rect.width || 640), h = Math.max(1, rect.height || 360);
+        const minTx = w * (1 - z) - w * 0.15, maxTx = w * 0.15;
+        const minTy = h * (1 - z) - h * 0.15, maxTy = h * 0.15;
+        R.rmapZ = +z.toFixed(3);
+        R.rmapTx = z <= 1.001 ? 0 : Math.max(minTx, Math.min(maxTx, Number(R.rmapTx) || 0));
+        R.rmapTy = z <= 1.001 ? 0 : Math.max(minTy, Math.min(maxTy, Number(R.rmapTy) || 0));
+        rmWorld.style.transform = `translate(${R.rmapTx.toFixed(1)}px,${R.rmapTy.toFixed(1)}px) scale(${R.rmapZ.toFixed(3)})`;
+        if(rmPct) rmPct.textContent = Math.round(R.rmapZ * 100) + '%';
+      };
+      const zoomAround = (factor, cx, cy)=>{
+        const rect = rmStage.getBoundingClientRect();
+        const oldZ = Number(R.rmapZ) || 1;
+        const newZ = Math.max(1, Math.min(10, +(oldZ * factor).toFixed(3)));
+        const px = cx != null ? (cx - rect.left) : (rect.width / 2);
+        const py = cy != null ? (cy - rect.top) : (rect.height / 2);
+        R.rmapTx = px - ((px - (Number(R.rmapTx) || 0)) / oldZ) * newZ;
+        R.rmapTy = py - ((py - (Number(R.rmapTy) || 0)) / oldZ) * newZ;
+        R.rmapZ = newZ;
+        applyRm();
+      };
+      rmStage.querySelectorAll('[data-rmzoom]').forEach(b=>b.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const act = b.dataset.rmzoom;
+        if(act === 'reset'){ R.rmapZ = 1; R.rmapTx = 0; R.rmapTy = 0; applyRm(); }
+        else zoomAround(act === 'in' ? 1.4 : (1 / 1.4));
+      }));
+      rmStage.addEventListener('wheel', (e)=>{
+        e.preventDefault();
+        zoomAround(e.deltaY < 0 ? 1.22 : (1 / 1.22), e.clientX, e.clientY);
+      }, {passive:false});
+      let rmDrag = null;
+      rmStage.addEventListener('pointerdown', (e)=>{
+        if(e.target && e.target.closest && e.target.closest('.mdx-map-zctrl')) return;
+        if((Number(R.rmapZ) || 1) <= 1.001) return;
+        rmDrag = { id:e.pointerId, x0:e.clientX, y0:e.clientY, tx0:Number(R.rmapTx)||0, ty0:Number(R.rmapTy)||0, moved:false };
+      });
+      rmStage.addEventListener('pointermove', (e)=>{
+        if(!rmDrag || e.pointerId !== rmDrag.id) return;
+        const dx = e.clientX - rmDrag.x0, dy = e.clientY - rmDrag.y0;
+        if(!rmDrag.moved && Math.hypot(dx, dy) > 4){ rmDrag.moved = true; try{ rmStage.setPointerCapture(e.pointerId); }catch(err){} }
+        if(!rmDrag.moved) return;
+        R.rmapTx = rmDrag.tx0 + dx;
+        R.rmapTy = rmDrag.ty0 + dy;
+        applyRm();
+      });
+      const endRmDrag = (e)=>{
+        if(!rmDrag || (e && e.pointerId != null && e.pointerId !== rmDrag.id)) return;
+        if(rmDrag.moved){
+          const suppress = ev => { ev.stopPropagation(); ev.preventDefault(); };
+          rmStage.addEventListener('click', suppress, {capture:true, once:true});
+          setTimeout(()=>rmStage.removeEventListener('click', suppress, {capture:true}), 60);
+        }
+        rmDrag = null;
+      };
+      rmStage.addEventListener('pointerup', endRmDrag);
+      rmStage.addEventListener('pointercancel', endRmDrag);
+    }
+  }
   rit.querySelectorAll('[data-rg-fold]').forEach(b=>b.addEventListener('click', ()=>{
     const gid = b.dataset.rgFold; if(!gid) return;
     if(!R.regFold) R.regFold = {};
