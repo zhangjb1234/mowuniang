@@ -4384,9 +4384,9 @@ function bodyRegion(){
         <span class="rchip-hint" style="margin-left:auto">点选国境或地标即择定大区，下方详情卡可继续挑落脚处</span>
       </div>
       ${ly === 'surface' && presets.length ? `<div class="rchip-row" style="margin:6px 0 0;gap:4px">${presets.map(([k,v])=>`<button type="button" class="mdx-mumb${fk===k?' on':''}" data-rmap-focus="${k}">${esc(v.label)}</button>`).join('')}</div>` : ''}
-      <div class="${stageCls}" data-rmap-stage="1">
+      <div class="${stageCls}" data-rmap-stage="1" style="touch-action:none">
         <div class="mdx-map-zctrl" style="z-index:8">
-          <button type="button" data-rmzoom="in" title="放大选点舆图（最高 1000%，滚轮可缩放、按住可拖拽）" aria-label="放大">+</button>
+          <button type="button" data-rmzoom="in" title="放大选点舆图（最高 2500%，支持滚轮与手机双指捏合缩放）" aria-label="放大">+</button>
           <span class="mdx-mzpct" data-rmzpct="1">${Math.round((R.rmapZ||1)*100)}%</span>
           <button type="button" data-rmzoom="out" title="缩小选点舆图" aria-label="缩小">−</button>
           <button type="button" data-rmzoom="reset" title="重置视角" aria-label="重置">⟲</button>
@@ -5247,7 +5247,7 @@ function renderRitual(keepScroll){
     const rmPct = rit.querySelector('[data-rmzpct]');
     if(rmStage && rmWorld){
       const applyRm = ()=>{
-        const z = Math.max(1, Math.min(10, Number(R.rmapZ) || 1));
+        const z = Math.max(1, Math.min(25, Number(R.rmapZ) || 1));
         const rect = rmStage.getBoundingClientRect();
         const w = Math.max(1, rect.width || 640), h = Math.max(1, rect.height || 360);
         const minTx = w * (1 - z) - w * 0.15, maxTx = w * 0.15;
@@ -5261,7 +5261,7 @@ function renderRitual(keepScroll){
       const zoomAround = (factor, cx, cy)=>{
         const rect = rmStage.getBoundingClientRect();
         const oldZ = Number(R.rmapZ) || 1;
-        const newZ = Math.max(1, Math.min(10, +(oldZ * factor).toFixed(3)));
+        const newZ = Math.max(1, Math.min(25, +(oldZ * factor).toFixed(3)));
         const px = cx != null ? (cx - rect.left) : (rect.width / 2);
         const py = cy != null ? (cy - rect.top) : (rect.height / 2);
         R.rmapTx = px - ((px - (Number(R.rmapTx) || 0)) / oldZ) * newZ;
@@ -5273,19 +5273,48 @@ function renderRitual(keepScroll){
         e.stopPropagation();
         const act = b.dataset.rmzoom;
         if(act === 'reset'){ R.rmapZ = 1; R.rmapTx = 0; R.rmapTy = 0; applyRm(); }
-        else zoomAround(act === 'in' ? 1.4 : (1 / 1.4));
+        else zoomAround(act === 'in' ? 1.48 : (1 / 1.48));
       }));
       rmStage.addEventListener('wheel', (e)=>{
         e.preventDefault();
-        zoomAround(e.deltaY < 0 ? 1.22 : (1 / 1.22), e.clientX, e.clientY);
+        zoomAround(e.deltaY < 0 ? 1.24 : (1 / 1.24), e.clientX, e.clientY);
       }, {passive:false});
-      let rmDrag = null;
+      let rmDrag = null, rmPinch = null;
+      const rmPtrs = new Map();
       rmStage.addEventListener('pointerdown', (e)=>{
         if(e.target && e.target.closest && e.target.closest('.mdx-map-zctrl')) return;
+        rmPtrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+        if(rmPtrs.size >= 2){
+          const pts = [...rmPtrs.values()];
+          const rect = rmStage.getBoundingClientRect();
+          const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          rmDrag = null;
+          rmPinch = {
+            dist0: dist, z0: Number(R.rmapZ) || 1,
+            tx0: Number(R.rmapTx) || 0, ty0: Number(R.rmapTy) || 0,
+            px0: (pts[0].x + pts[1].x) * 0.5 - rect.left,
+            py0: (pts[0].y + pts[1].y) * 0.5 - rect.top
+          };
+          return;
+        }
         if((Number(R.rmapZ) || 1) <= 1.001) return;
         rmDrag = { id:e.pointerId, x0:e.clientX, y0:e.clientY, tx0:Number(R.rmapTx)||0, ty0:Number(R.rmapTy)||0, moved:false };
       });
       rmStage.addEventListener('pointermove', (e)=>{
+        if(rmPtrs.has(e.pointerId)) rmPtrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+        if(rmPinch && rmPtrs.size >= 2){
+          const pts = [...rmPtrs.values()];
+          const rect = rmStage.getBoundingClientRect();
+          const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          const newZ = Math.max(1, Math.min(25, +(rmPinch.z0 * (dist / rmPinch.dist0)).toFixed(3)));
+          const px = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+          const py = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+          R.rmapTx = px - ((rmPinch.px0 - rmPinch.tx0) / rmPinch.z0) * newZ;
+          R.rmapTy = py - ((rmPinch.py0 - rmPinch.ty0) / rmPinch.z0) * newZ;
+          R.rmapZ = newZ;
+          applyRm();
+          return;
+        }
         if(!rmDrag || e.pointerId !== rmDrag.id) return;
         const dx = e.clientX - rmDrag.x0, dy = e.clientY - rmDrag.y0;
         if(!rmDrag.moved && Math.hypot(dx, dy) > 4){ rmDrag.moved = true; try{ rmStage.setPointerCapture(e.pointerId); }catch(err){} }
@@ -5295,6 +5324,16 @@ function renderRitual(keepScroll){
         applyRm();
       });
       const endRmDrag = (e)=>{
+        if(e && e.pointerId != null) rmPtrs.delete(e.pointerId);
+        if(rmPinch){
+          if(rmPtrs.size < 2){
+            rmPinch = null;
+            const suppress = ev => { ev.stopPropagation(); ev.preventDefault(); };
+            rmStage.addEventListener('click', suppress, {capture:true, once:true});
+            setTimeout(()=>rmStage.removeEventListener('click', suppress, {capture:true}), 80);
+          }
+          return;
+        }
         if(!rmDrag || (e && e.pointerId != null && e.pointerId !== rmDrag.id)) return;
         if(rmDrag.moved){
           const suppress = ev => { ev.stopPropagation(); ev.preventDefault(); };
