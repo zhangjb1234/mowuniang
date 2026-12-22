@@ -3501,12 +3501,13 @@ const ttCompat = (()=>{
     }catch(e){ out.erProfile = 'unreadable'; }
     return out;
   }
-  /* 进入伪全屏：在所有宿主（标准 ST 手机/桌面 + TT）中和祖先链 containing-block 陷阱
-     （存原值，退出按原样恢复；幂等，先恢复上一轮）；TT 宿主额外打 fullscreen-window opt-in 标记 */
+  /* 进入伪全屏（TT only）：中和祖先链 containing-block 陷阱（存原值，退出按原样
+     恢复；幂等，先恢复上一轮）+ 打 fullscreen-window opt-in 标记（TT 几何防火墙
+     尊重已显式标记的节点，不再当异常浮层修正） */
   function enter(takeoverEl){
+    if(!isTauriTavern()) return;
     exit();
     if(!takeoverEl) return;
-    const isTT = isTauriTavern();
     let neutralized = 0;
     try{
       const doc = takeoverEl.ownerDocument;
@@ -3534,15 +3535,13 @@ const ttCompat = (()=>{
         node = node.parentElement;
       }
     }catch(err){ console.warn(LOG + ' 祖先链中和失败', err); }
-    if(isTT){
-      try{
-        if(!takeoverEl.hasAttribute(SURFACE_ATTR)){
-          takeoverEl.setAttribute(SURFACE_ATTR, SURFACE_VALUE);
-          taggedEls.push(takeoverEl);
-        }
-      }catch(e){}
-    }
-    if(isTT || neutralized > 0) console.info(LOG + ' 已接管:', Object.assign({ isTT, neutralized }, isTT ? readTTDiagnostics() : {}));
+    try{
+      if(!takeoverEl.hasAttribute(SURFACE_ATTR)){
+        takeoverEl.setAttribute(SURFACE_ATTR, SURFACE_VALUE);
+        taggedEls.push(takeoverEl);
+      }
+    }catch(e){}
+    console.info(LOG + ' 已接管:', Object.assign({ neutralized }, readTTDiagnostics()));
   }
   /* 退出伪全屏（TT only）：按原样恢复祖先链与标记（与 enter 成对调用，卸载兜底） */
   function exit(){
@@ -3603,35 +3602,8 @@ const ttCompat = (()=>{
 
 function isPseudoFS(){ return window.__modianFullscreen === true; }
 function isAnyFullscreen(){ return isPseudoFS() || !!document.fullscreenElement; }
-function isMobileTouchHost(){
-  try{
-    if(window.innerWidth <= 760) return true;
-    if(window.parent && window.parent !== window && window.parent.innerWidth <= 760) return true;
-    if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
-  }catch(e){}
-  return false;
-}
-function parentViewportHeight(){
-  try{
-    const p = window.parent;
-    if(p && p !== window){
-      const vh = (p.visualViewport && p.visualViewport.height) || p.innerHeight || 0;
-      if(vh > 200) return Math.round(vh);
-    }
-  }catch(e){}
-  return Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight || 700);
-}
-function notifyParentFsChange(active){
-  try{
-    if(window.parent && window.parent !== window){
-      window.parent.dispatchEvent(new window.parent.CustomEvent('modian-fs-change', { detail: { active: !!active } }));
-    }
-  }catch(e){}
-}
-let _nativeFsConfirmed = false;
-let _fsEnterTs = 0;
 
-/* ── 伪全屏接管（照幻璃镜 GameScreen applyPseudoFullscreen + 标准 ST 移动端边到边接管） ── */
+/* ── 伪全屏接管（照幻璃镜 GameScreen applyPseudoFullscreen） ── */
 function applyPseudoFullscreen(){
   const p$ = parentJQ(); if(!p$) return false;
   const iframe = selfIframe();
@@ -3639,51 +3611,30 @@ function applyPseudoFullscreen(){
   const floorId = $mes.attr('mesid');
   let hideStyle = p$('#' + FS_HIDE_ID);
   if(hideStyle.length === 0) hideStyle = p$('<style id="' + FS_HIDE_ID + '"></style>').appendTo('head');
-  const mesSel = floorId != null ? `#chat .mes[mesid="${floorId}"]` : '#chat .mes:last-child';
-  hideStyle.text([
-    floorId != null
-      ? `#chat .mes:not([mesid="${floorId}"]) { display: none !important; }`
-      : '#chat .mes { display: none !important; }',
-    '#top-settings-holder, #form_sheld, #send_form, #left-nav-panel, #right-nav-panel, #movingDivs { visibility: hidden !important; pointer-events: none !important; }',
-    '#sheld, #chat { z-index: 99998 !important; overflow: visible !important; }',
-    `${mesSel} { padding: 0 !important; margin: 0 !important; border: none !important; background: #120d0a !important; }`,
-    `${mesSel} > .mesAvatarWrapper, ${mesSel} .ch_name, ${mesSel} .mes_buttons, ${mesSel} .swipe_left, ${mesSel} .swipe_right, ${mesSel} .swipes-counter { display: none !important; }`,
-    `${mesSel} .mes_block, ${mesSel} .mes_text { width: 100% !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }`
-  ].join('\n'));
-  $mes.css({ position:'fixed', top:'0', left:'0', width:'100vw', height:'100dvh',
+  hideStyle.text(floorId
+    ? '#chat .mes:not([mesid="' + floorId + '"]) { display: none !important; }'
+    : '#chat .mes { display: none !important; }');
+  $mes.css({ position:'fixed', top:'0', left:'0', width:'100vw', height:'100vh',
     'z-index':'99999', 'max-width':'none', 'max-height':'none' });
   if(iframe){
     // 视口高写像素：iframe 与 .mes 之间的包裹链(height:auto)会让 height:100% 落空成 150px
-    const ph = parentViewportHeight();
-    p$(iframe).css({ width:'100%', height: ph + 'px' });
+    let ph = 0;
+    try{ ph = window.parent.innerHeight|0; }catch(e){}
+    p$(iframe).css({ width:'100%', height: (ph > 0 ? ph : window.innerHeight) + 'px' });
   }
   window.__modianFullscreen = true;
   ttCompat.enter($mes[0] || null);
-  notifyParentFsChange(true);
   return true;
 }
 /* ── 撤销伪全屏接管（照幻璃镜 GameScreen clearPseudoFullscreen） ── */
-function restoreHiddenChatFloors(p$){
-  if(!p$) return;
-  try{
-    p$('#chat .mes').each(function(){
-      if(this.style && this.style.display === 'none') this.style.display = '';
-    });
-    const lockStyle = window.parent && window.parent.document && window.parent.document.getElementById('modian-lock-floor-style');
-    if(lockStyle) lockStyle.remove();
-  }catch(e){}
-}
 function clearPseudoFullscreen(){
   const p$ = parentJQ(); if(!p$) return;
   const iframe = selfIframe();
   const $mes = iframe ? p$(iframe).closest('.mes') : p$('#chat .mes').last();
   $mes.css({ position:'', top:'', left:'', width:'', height:'', 'z-index':'', 'max-width':'', 'max-height':'' });
   p$('#' + FS_HIDE_ID).remove();
-  restoreHiddenChatFloors(p$);
   window.__modianFullscreen = false;
-  _nativeFsConfirmed = false;
   ttCompat.exit();
-  notifyParentFsChange(false);
 }
 /* 退出全屏后恢复 iframe（照 galgame-core/restoreIframeHeight）：清内联 → 写回目标高 */
 function restoreIframeHeight(){
@@ -3706,20 +3657,15 @@ function fsTabRefresh(){
 }
 function enterFullscreen(){
   if(isAnyFullscreen()) return true;
-  _fsEnterTs = Date.now();
-  _nativeFsConfirmed = false;
   const p$ = parentJQ();
   if(p$){
     applyPseudoFullscreen();
     console.info('[魔典] 已进入全屏模式');
     // 布防 .mes 样式守卫：全屏期间酒馆重渲染抹掉 position:fixed 时自动重接管
     try{ window.__modianGuardArm && window.__modianGuardArm(true); }catch(e){}
-    // 移动端/触屏宿主严禁对 iframe 调原生 requestFullscreen()：安卓 Chrome/WebView 极易瞬间弹回并触发 fullscreenchange 导致全屏闪退；
-    // 纯伪全屏已全宿主中和栈上下文并全屏边到边接管，且已通过 modian-fs-change 零延迟通知锁定前端。
-    if(!isMobileTouchHost() && document.documentElement && typeof document.documentElement.requestFullscreen === 'function'){
-      try{ document.documentElement.requestFullscreen().then(fsTabRefresh).catch(()=>{}); }
-      catch(e){ console.warn('[魔典] 浏览器原生全屏失败，使用伪全屏', e); }
-    }
+    // 原生全屏尽力而为：它是锁定前端的锁定触发器，Esc 归浏览器管；不可用（如 iframe 无 allowfullscreen）不影响伪全屏
+    try{ document.documentElement.requestFullscreen().then(fsTabRefresh).catch(()=>{}); }
+    catch(e){ console.warn('[魔典] 浏览器原生全屏失败，使用伪全屏', e); }
   }else{
     try{ document.documentElement.requestFullscreen().then(fsTabRefresh).catch(()=>{}); }
     catch(e){ console.warn('[魔典] 浏览器原生全屏失败，使用窗口最大化', e); }
@@ -3732,22 +3678,11 @@ function enterFullscreen(){
 function fsReturnToFloor(){
   try{
     const p$ = parentJQ(); if(!p$) return;
-    restoreHiddenChatFloors(p$);
     const iframe = selfIframe(); if(!iframe) return;
     const fid = p$(iframe).closest('.mes').attr('mesid');
     if(fid == null) return;
-    const latestAi = p$('#chat .mes[is_user="false"]').last()[0];
-    const latestId = latestAi ? latestAi.getAttribute('mesid') : null;
-    // 若全屏期间产生了更新的 AI 楼层，旧楼层很快会被旧楼收纳收起，退出全屏后直接滚到最新 AI 楼层（活魔典所在楼）
-    const targetEl = (latestAi && latestId != null && Number(latestId) > Number(fid))
-      ? latestAi
-      : p$('#chat .mes[mesid="' + fid + '"]')[0];
-    if(targetEl){
-      if(targetEl.style && targetEl.style.display === 'none') targetEl.style.display = '';
-      targetEl.scrollIntoView({ block: 'start' });
-    }
-    // 兜底：若旧版锁定前端脚本在 500ms 轮询窗口后再触发，延迟补扫一次确保无残余 display:none
-    setTimeout(()=>{ restoreHiddenChatFloors(p$); }, 650);
+    const el = p$('#chat .mes[mesid="' + fid + '"]')[0];
+    if(el) el.scrollIntoView({ block: 'start' });
   }catch(e){}
 }
 function exitFullscreen(){
@@ -3764,15 +3699,9 @@ function exitFullscreen(){
   fsReturnToFloor();
 }
 function toggleFullscreen(){ if(isAnyFullscreen()) exitFullscreen(); else enterFullscreen(); }
-/* 用户按 Esc / 浏览器 UI 退出原生全屏 → 仅当原生全屏曾真实进入并站稳后才同步退出伪全屏，绝不因进场瞬时弹回误杀伪全屏 */
+/* 用户按 Esc / 浏览器 UI 退出原生全屏 → 与按钮退出走完全相同的链（先撤防，缺一都锁层） */
 document.addEventListener('fullscreenchange', ()=>{
-  if(document.fullscreenElement){
-    _nativeFsConfirmed = true;
-    fsTabRefresh();
-    return;
-  }
-  if(_nativeFsConfirmed && isPseudoFS() && (Date.now() - _fsEnterTs > 500)){
-    _nativeFsConfirmed = false;
+  if(!document.fullscreenElement && isPseudoFS()){
     try{ window.__modianGuardArm && window.__modianGuardArm(false); }catch(e){}
     clearPseudoFullscreen();
     restoreIframeHeight();
@@ -3800,7 +3729,8 @@ const iframeGuard = (()=>{
       if(window.__modianFullscreen){
         // 全屏期间不静默：外部（酒馆/TT 的 iframe 自动高度）会把 iframe 写成定值（实见 150px 挤扁），
         // 这里盯住并重写成视口像素高（包裹链 height:auto 会让 100% 落空）。写前比实测矩形，到位不动笔。
-        const want = Math.max(400, parentViewportHeight());
+        let ph = 0; try{ ph = window.parent.innerHeight|0; }catch(e){}
+        const want = Math.max(400, ph > 0 ? ph : window.innerHeight);
         const cur = iframe.getBoundingClientRect().height;
         if(Math.abs(cur - want) > 2) p$(iframe).css({ width:'100%', height: want + 'px' });
         return;
@@ -3877,7 +3807,6 @@ try{
     if(!pinned){
       const hs = window.parent.document.getElementById(FS_HIDE_ID);
       if(hs){ hs.remove(); console.info('[魔典] 已摘除上一轮遗留的藏楼样式'); }
-      restoreHiddenChatFloors(p$);
     }
   }
 }catch(e){}
