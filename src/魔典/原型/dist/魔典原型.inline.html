@@ -7754,12 +7754,23 @@ function applyPseudoFullscreen(){
   return true;
 }
 /* ── 撤销伪全屏接管（照幻璃镜 GameScreen clearPseudoFullscreen） ── */
+function restoreHiddenChatFloors(p$){
+  if(!p$) return;
+  try{
+    p$('#chat .mes').each(function(){
+      if(this.style && this.style.display === 'none') this.style.display = '';
+    });
+    const lockStyle = window.parent && window.parent.document && window.parent.document.getElementById('modian-lock-floor-style');
+    if(lockStyle) lockStyle.remove();
+  }catch(e){}
+}
 function clearPseudoFullscreen(){
   const p$ = parentJQ(); if(!p$) return;
   const iframe = selfIframe();
   const $mes = iframe ? p$(iframe).closest('.mes') : p$('#chat .mes').last();
   $mes.css({ position:'', top:'', left:'', width:'', height:'', 'z-index':'', 'max-width':'', 'max-height':'' });
   p$('#' + FS_HIDE_ID).remove();
+  restoreHiddenChatFloors(p$);
   window.__modianFullscreen = false;
   ttCompat.exit();
 }
@@ -7805,11 +7816,22 @@ function enterFullscreen(){
 function fsReturnToFloor(){
   try{
     const p$ = parentJQ(); if(!p$) return;
+    restoreHiddenChatFloors(p$);
     const iframe = selfIframe(); if(!iframe) return;
     const fid = p$(iframe).closest('.mes').attr('mesid');
     if(fid == null) return;
-    const el = p$('#chat .mes[mesid="' + fid + '"]')[0];
-    if(el) el.scrollIntoView({ block: 'start' });
+    const latestAi = p$('#chat .mes[is_user="false"]').last()[0];
+    const latestId = latestAi ? latestAi.getAttribute('mesid') : null;
+    // 若全屏期间产生了更新的 AI 楼层，旧楼层很快会被旧楼收纳收起，退出全屏后直接滚到最新 AI 楼层（活魔典所在楼）
+    const targetEl = (latestAi && latestId != null && Number(latestId) > Number(fid))
+      ? latestAi
+      : p$('#chat .mes[mesid="' + fid + '"]')[0];
+    if(targetEl){
+      if(targetEl.style && targetEl.style.display === 'none') targetEl.style.display = '';
+      targetEl.scrollIntoView({ block: 'start' });
+    }
+    // 兜底：若旧版锁定前端脚本在 500ms 轮询窗口后再触发，延迟补扫一次确保无残余 display:none
+    setTimeout(()=>{ restoreHiddenChatFloors(p$); }, 650);
   }catch(e){}
 }
 function exitFullscreen(){
@@ -7934,6 +7956,7 @@ try{
     if(!pinned){
       const hs = window.parent.document.getElementById(FS_HIDE_ID);
       if(hs){ hs.remove(); console.info('[魔典] 已摘除上一轮遗留的藏楼样式'); }
+      restoreHiddenChatFloors(p$);
     }
   }
 }catch(e){}
