@@ -2302,7 +2302,7 @@ function firstVisibleLineAfter(text, from){
    渲染位置：parseFloor 用 fcWalk 在 t 上取块，cardHtml 排在 choices 之前（正文不受影响）。
    闭合缺失（流式截断）时按文末兜底收尾，避免整卡消失。 */
 const FUNC_TAGS = '魔物生成|获得物品|获取任务|技能生成|较量面板';
-const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator';
+const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator|ta_zh|ta_source|ta_plan|ta_time|ta_inner|ta_npc_inner|ta_record|ta_user_record|ta_choices|ta_plot|ta_bond|ta_fun|ta_explore|ta_status|ta_hub|ta_resolve|ta_noise_pad|ta_dice_settled|tw_zh|tw_source|tw_plan|tw_time|tw_inner|tw_npc_inner|tw_record|tw_user_record|tw_choices|tw_plot|tw_bond|tw_fun|tw_explore|tw_status|tw_hub|tw_resolve';
 const FUNC_STOP_RE = new RegExp(String.raw`<\s*\/?\s*(?:${FUNC_STOP_TAGS})(?=\s|>|\/)`, 'i');
 function sanitizeCardBody(body){
   let s = String(body || '');
@@ -2366,6 +2366,14 @@ function cleanseFloor(raw){
     const strayMie = t.match(/<\/(?:story_driver|acg_think|combat_driver|lore_search)\s*>/i);
     if(strayMie) t = t.slice((strayMie.index || 0) + strayMie[0].length);
     t = t.replace(new RegExp(`<(?:${MIE_THINK})\\b[^>]*>[\\s\\S]*$`, 'i'), '').replace(/<\|no-trans\|>/g, '');
+  }
+  // ⓪⁷ [三红预设 TRANS-AM v2.1.0.1] 思维链/简报先截（必须早于 ⓿ 抢救：简报里常提及 <魔物生成>/<正文>）
+  const isTa = /<\/?(?:ta|tw)_(?:zh|source|plan|time|inner|npc_inner|record|user_record|choices|plot|bond|fun|explore|status|hub|resolve|noise_pad|dice_settled|speech_src|speech_zh)\b/i.test(t);
+  if(isTa){
+    t = t.replace(/<((?:ta|tw)_(?:plan|dice_settled)|ta_rule_[a-z0-9_]+)\b[^>]*>[\s\S]*?<\/\1\s*>\n?/gi, '');
+    const strayTa = t.match(/<\/(?:ta|tw)_plan\s*>/i);
+    if(strayTa) t = t.slice((strayTa.index || 0) + strayTa[0].length);
+    t = t.replace(/<(?:ta|tw)_(?:plan|dice_settled)\b[^>]*>[\s\S]*$/i, '');
   }
   // ⓪‴ 小猫之神（Meowssiah 1.9.x）思维链 <think_nya> / <report_nya>：新版不带 ~，④ 只认 think_nya~ 会漏删。
   //    思考里会提到 `<background>` `<魔物生成>` `</正文>` 等标签名，不先删会被 ⓿ 抢救和 ⑤ 附加块正则当成真标签，连正文一起吃掉。
@@ -2480,6 +2488,70 @@ function cleanseFloor(raw){
     if(paras.length){
       const k = t.lastIndexOf('</正文>');
       t = k >= 0 ? t.slice(0, k) + '\n\n' + paras.join('\n\n') + '\n' + t.slice(k) : t + '\n\n' + paras.join('\n\n');
+    }
+  }
+  // ⓪⁷ 续 [三红预设 TRANS-AM v2.1.0.1] 双语对照/对白、故事时间、文中/文末 NPC 内心、四向建议与冗余块清理
+  if(isTa){
+    const TA_DROP = '(?:ta|tw)_(?:record|user_record|status|hub|resolve|noise_pad)';
+    t = t.replace(new RegExp(`<(${TA_DROP})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>\\n?`, 'gi'), '')
+         .replace(new RegExp(`<(?:${TA_DROP})\\b[^>]*>[\\s\\S]*$`, 'i'), '')
+         .replace(/<!--\s*<tableEdit>[\s\S]*?<\/tableEdit>\s*-->\n?/gi, '');
+    // 双语对照：存在 <ta_zh>/<tw_zh> 时移除 <ta_source>/<tw_source> 原文段落（只留中文译文）；若无中文块则保留外文兜底
+    if(/<(?:ta|tw)_zh\b/i.test(t)){
+      t = t.replace(/<((?:ta|tw)_source)\b[^>]*>[\s\S]*?<\/\1\s*>[ \t]*\n?/gi, '')
+           .replace(/<(?:ta|tw)_source\b[^>]*>[\s\S]*$/i, '');
+    }else{
+      t = t.replace(/<\/?(?:ta|tw)_source\b[^>]*>/gi, '');
+    }
+    // 双语对白：成对出现时仅留中文译文 <ta_speech_zh>；独立出现时解壳保字
+    t = t.replace(/<(?:ta|tw)_speech_src\b[^>]*>[\s\S]*?<\/(?:ta|tw)_speech_src\s*>\s*<(?:ta|tw)_speech_zh\b[^>]*>([\s\S]*?)<\/(?:ta|tw)_speech_zh\s*>/gi, '$1')
+         .replace(/<\/?(?:ta|tw)_speech_(?:src|zh)\b[^>]*>/gi, '');
+    // 文末 NPC 内心面板 → 收到页末默认折叠区 out.taInner；流式未闭合先不显示
+    const taInners = [];
+    t = t.replace(/<((?:ta|tw)_npc_inner)\b[^>]*>([\s\S]*?)<\/\1\s*>\n?/gi, (w, tag, b)=>{
+      b = b.trim(); if(b) taInners.push(b); return '';
+    }).replace(/<(?:ta|tw)_npc_inner\b[^>]*>[\s\S]*$/i, '');
+    if(taInners.length) out.taInner = taInners;
+    // 文中穿插 NPC 内心 <ta_inner>…</ta_inner> → 交给 ②½ 转为原位默认折叠「内心」
+    t = t.replace(/<((?:ta|tw)_inner)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (w, tag, b)=>{
+      b = b.trim(); return b ? ('\n<thought>' + b + '</thought>\n') : '';
+    }).replace(/<(?:ta|tw)_inner\b[^>]*>[\s\S]*$/i, '');
+    // 四向行动建议 <ta_choices> → <options>（剧情/关系/整活/探索）
+    const taChoiceSlot = { plot:'剧情', bond:'关系', fun:'整活', explore:'探索' };
+    t = t.replace(/<((?:ta|tw)_choices)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (w, tag, inner)=>{
+      const opts = [];
+      for(const cm of inner.matchAll(/<(?:ta|tw)_(plot|bond|fun|explore)\b[^>]*>([\s\S]*?)<\/(?:ta|tw)_\1\s*>/gi)){
+        const txt = cm[2].replace(/\s*\n\s*/g, ' ').trim();
+        if(txt) opts.push('> ' + (taChoiceSlot[cm[1].toLowerCase()] || '选项') + '：' + txt);
+      }
+      return opts.length ? ('\n<options>\n' + opts.join('\n') + '\n</options>\n') : '';
+    }).replace(/<(?:ta|tw)_choices\b[^>]*>[\s\S]*$/i, '');
+    // 故事时间 <ta_time> → 首条提作章节场景标头，后续中段跳时留作独立『时间』行
+    let firstTaTime = '';
+    t = t.replace(/<((?:ta|tw)_time)\b[^>]*>([\s\S]*?)<\/\1\s*>[ \t]*\n?/gi, (w, tag, b)=>{
+      b = b.replace(/\s+/g, ' ').trim();
+      if(!b) return '';
+      const line = '『' + b + '』';
+      if(!firstTaTime){ firstTaTime = line; return ''; }
+      return '\n' + line + '\n';
+    }).replace(/<(?:ta|tw)_time\b[^>]*>[\s\S]*$/i, '');
+    // 正文壳 <ta_zh> / <tw_zh>：支持多段双语对译拼接成单一 <正文> 块；已有 <正文> 时直接剥壳
+    if(!/<\s*正文\s*>/.test(t) && /<(?:ta|tw)_zh\b/i.test(t)){
+      const zhSegs = [];
+      t = t.replace(/<((?:ta|tw)_zh)\b[^>]*>([\s\S]*?)(?:<\/\1\s*>|$)/gi, (w, tag, b)=>{
+        b = b.trim(); if(b) zhSegs.push(b); return '';
+      });
+      if(zhSegs.length){
+        const hdr = firstTaTime ? (firstTaTime + '\n') : '';
+        t = hdr + '<正文>\n' + zhSegs.join('\n\n') + '\n</正文>\n' + t.trim();
+        firstTaTime = '';
+      }
+    }else{
+      t = t.replace(/<\/?(?:ta|tw)_zh\b[^>]*>/gi, '');
+    }
+    if(firstTaTime){
+      const bm = t.match(/<\s*正文\s*>/);
+      t = bm ? (t.slice(0, bm.index) + firstTaTime + '\n' + t.slice(bm.index)) : (firstTaTime + '\n' + t);
     }
   }
   // ⓪⁶ 续 [修改 38]：其余栏目放在 ⓿ 之后拆（功能标签已提走，下面的截尾碰不到它们）
@@ -3024,6 +3096,7 @@ function parseFloor(raw){
   if(cl.nyTips) r.nyTips = cl.nyTips;   // [修改 37] Ny 预设 tips（只在 Ny 楼层出现，其余预设输出不变）
   if(cl.lxLabel){ r.lxLabel = cl.lxLabel; r.header = cl.lxLabel.title || r.header; }   // [修改 38] 拉刻西斯酒签（只在拉刻西斯楼层出现）
   if(cl.mBg) r.mBg = cl.mBg;   // [修改 39] 小猫之神 2.x 背景剧情（只在带 <background> 的楼层出现）
+  if(cl.taInner) r.taInner = cl.taInner;   // 三红预设 TRANS-AM 文末 NPC 内心面板（默认收起）
   // 正文后的功能标签（按源码出现顺序）
   r.cards = [];
   const tagMeta = {'魔物生成':['monstrum','魔物娘档案','MONSTRVM'],'获得物品':['res','获得物品','RES'],'获取任务':['mandatum','委托录','MANDATVM'],'技能生成':['artes','技能习得','ARS'],'较量面板':['certamen','较量记录','CERTAMEN']};
@@ -3521,7 +3594,7 @@ function renderFloor(f, floorIdx){
       ${r.header?`<div class="chapter-tag"><h2>${esc(r.header)}</h2><span class="ct-rule"></span><span class="ct-latin">CAPVT ${f.idx}</span></div>`:''}${r.lxLabel && (r.lxLabel.meta || r.lxLabel.taste || r.lxLabel.tags.length) ? `<div class="lx-label">${r.lxLabel.meta?`<div class="lx-meta">${esc(r.lxLabel.meta)}</div>`:''}${r.lxLabel.taste?`<div class="lx-taste">${esc(r.lxLabel.taste)}</div>`:''}${r.lxLabel.tags.length?`<div class="lx-tags">${r.lxLabel.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>` : ''/* [修改 38] 拉刻西斯酒签签面：只在拉刻西斯楼层出现，其余楼层输出不变 */}
       <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg)}</div>
       ${catSlip}${mieSlip}${tailSlip}
-      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${cards}${statusCard}${choices}
+      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}
     </div>
     <footer class="folio-foot">
       <button class="ff-nav ff-prev" data-fnav="prev" ${prevOk?'':'disabled'} aria-label="上一页">‹ 上一页</button>

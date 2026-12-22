@@ -404,8 +404,58 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (pm.cards.length !== 1 || pm.updates !== 1) {
     throw new Error(`[Gate 6c FAIL] MieMie card/updates broken: cards=${pm.cards.length}, updates=${pm.updates}`);
   }
+  // Gate 6d: TRANS-AM v2.1.0.1 (三红预设) full compatibility check
+  const sampleTa = [
+    '<ta_plan>创作简报：本轮推进东街工坊对话，注意不要在简报里提前触发<魔物生成></ta_plan>',
+    '<ta_source>Morning sunlight spilled across the timber yard.</ta_source>',
+    '<ta_zh>',
+    '<ta_time>圣历3048年4月2日 周二 10:30</ta_time>',
+    '晨光斜斜洒在东街料场的木棚上，弥萝抹了把汗笑道：<ta_speech_src>"Nice lift, kid!"</ta_speech_src><ta_speech_zh>“好俊的力气，小哥！”</ta_speech_zh>',
+    '<ta_inner>这小伙看着清瘦，居然单手就把三百斤红矿拎起来了……得赶紧留住他。</ta_inner>',
+    '</ta_zh>',
+    '<ta_noise_pad>00001111</ta_noise_pad>',
+    '<ta_source>She handed over a mug of cold ale.</ta_source>',
+    '<ta_zh>她转身递来一碗冰凉麦芽甜酒。</ta_zh>',
+    '<ta_npc_inner>弥萝：要是能把这小哥留在工坊搭把手，下个月的红矿单子就稳了。</ta_npc_inner>',
+    '<ta_record><ta_user_record>玩家前往工匠行会搬箱应聘。</ta_user_record>10:30—10:50，获弥萝录用。</ta_record>',
+    '<ta_status>HP:100</ta_status>',
+    '<ta_hub>{"npc":"弥萝"}</ta_hub>',
+    '<ta_choices>',
+    '<ta_plot>接过甜酒一口饮尽，继续搬完剩下的红矿箱</ta_plot>',
+    '<ta_bond>笑着向弥萝道谢，顺口夸赞她的豪爽</ta_bond>',
+    '<ta_fun>当场单手再拎起两箱红矿炫耀一番</ta_fun>',
+    '<ta_explore>借口去洗手，顺路查看南面水渠的凉意来源</ta_explore>',
+    '</ta_choices>',
+    '<魔物生成>',
+    '种族：荷斯陶洛斯',
+    '姓名：弥萝',
+    '</魔物生成>',
+    '<UpdateVariable><Analysis>- ok</Analysis><JSONPatch>[]</JSONPatch></UpdateVariable>',
+    '<ta_resolve>[{"id":1}]</ta_resolve>'
+  ].join('\n');
+  const pt = sb._parseFloor(sampleTa);
+  const taProse = JSON.stringify(pt.flow);
+  if (!pt.header.includes('圣历3048年4月2日')) throw new Error('[Gate 6d FAIL] TRANS-AM <ta_time> header missing: ' + pt.header);
+  if (/创作简报|Morning sunlight|Nice lift|00001111|获弥萝录用|HP:100|ta_hub|ta_resolve/.test(taProse)) {
+    throw new Error('[Gate 6d FAIL] TRANS-AM meta/source leaked into prose: ' + taProse);
+  }
+  if (!pt.flow.some(x => x.type === 'prose' && x.text.includes('好俊的力气')) || !pt.flow.some(x => x.type === 'prose' && x.text.includes('麦芽甜酒'))) {
+    throw new Error('[Gate 6d FAIL] TRANS-AM multi-block <ta_zh> prose lost: ' + taProse);
+  }
+  if (!pt.flow.some(x => x.type === 'fold' && x.text.includes('三百斤红矿'))) {
+    throw new Error('[Gate 6d FAIL] TRANS-AM inline <ta_inner> fold missing: ' + taProse);
+  }
+  if (!pt.taInner || pt.taInner.length !== 1 || !pt.taInner[0].includes('下个月的红矿单子')) {
+    throw new Error('[Gate 6d FAIL] TRANS-AM trailing <ta_npc_inner> missing: ' + JSON.stringify(pt.taInner));
+  }
+  if (pt.options.length !== 4 || pt.options[0].label !== '剧情' || pt.options[2].label !== '整活') {
+    throw new Error('[Gate 6d FAIL] TRANS-AM <ta_choices> parse failed: ' + JSON.stringify(pt.options));
+  }
+  if (pt.cards.length !== 1 || pt.updates !== 1) {
+    throw new Error(`[Gate 6d FAIL] TRANS-AM card/updates broken: cards=${pt.cards.length}, updates=${pt.updates}`);
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard & MieMie ver2027.1.0 compat verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie & TRANS-AM compat verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
