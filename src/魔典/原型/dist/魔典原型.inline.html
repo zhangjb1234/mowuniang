@@ -6420,7 +6420,7 @@ function firstVisibleLineAfter(text, from){
    渲染位置：parseFloor 用 fcWalk 在 t 上取块，cardHtml 排在 choices 之前（正文不受影响）。
    闭合缺失（流式截断）时按文末兜底收尾，避免整卡消失。 */
 const FUNC_TAGS = '魔物生成|获得物品|获取任务|技能生成|较量面板';
-const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|disclaimer|background|advice|finish|player|branches|small';
+const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator';
 const FUNC_STOP_RE = new RegExp(String.raw`<\s*\/?\s*(?:${FUNC_STOP_TAGS})(?=\s|>|\/)`, 'i');
 function sanitizeCardBody(body){
   let s = String(body || '');
@@ -6471,10 +6471,20 @@ function rescueFuncTags(src){
 }
 function cleanseFloor(raw){
   let t = String(raw||'').replace(/\r\n?/g, '\n');   // 创世回廊等预设输出 CRLF，统一成 \n，否则分段正则认不出空行
-  const out = { text:'', notes: [], suot: '', catNotes: [], konataNotes: [] };
+  const out = { text:'', notes: [], suot: '', catNotes: [], konataNotes: [], mieNotes: [] };
   if(!t) return out;
   // ⓪ 泉此方思维链前缀先截：思考里会提到 `<魔物生成>` 等标签名，留给 ⓿ 抢救会把整段思考连同正文一起搬走
   t = t.replace(/[\s\S]*?<\/konatan_planning~>/i, '');
+  // ⓪″ [修改 13 · ver2027.1.0] 咩咩预设思维链先截（必须早于 ⓿ 抢救：思考里可能提及 <魔物生成>/<正文>）
+  const isMie = /<\/?(?:story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|special_status|affinity|npc_log|selection|secure_log|lore_search|locator)\b/i.test(t);
+  if(isMie){
+    const MIE_THINK = 'lore_search|acg_think|combat_driver|story_driver|parallel_line_drive';
+    t = t.replace(new RegExp(`<(${MIE_THINK})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi'), '');
+    // 预填卡原生思维链（</story_driver><|no-trans|> 等）：若残余孤立闭合标签且其前无开标签，截断至该闭合标签之后
+    const strayMie = t.match(/<\/(?:story_driver|acg_think|combat_driver|lore_search)\s*>/i);
+    if(strayMie) t = t.slice((strayMie.index || 0) + strayMie[0].length);
+    t = t.replace(new RegExp(`<(?:${MIE_THINK})\\b[^>]*>[\\s\\S]*$`, 'i'), '').replace(/<\|no-trans\|>/g, '');
+  }
   // ⓪‴ 小猫之神（Meowssiah 1.9.x）思维链 <think_nya> / <report_nya>：新版不带 ~，④ 只认 think_nya~ 会漏删。
   //    思考里会提到 `<background>` `<魔物生成>` `</正文>` 等标签名，不先删会被 ⓿ 抢救和 ⑤ 附加块正则当成真标签，连正文一起吃掉。
   //    成对整块删 → 只剩闭标签时闭标签前全截 → 流式中未闭合从开标签截到尾。只认这两个专有标签，其余预设行为不变。
@@ -6527,6 +6537,69 @@ function cleanseFloor(raw){
   // ⓿ 功能标签白名单抢救：先提走、留到末尾拼回（见上方说明）
   let held = [];
   try{ const r = rescueFuncTags(t); t = r.t; held = r.held; }catch(e){}
+  // ⓪″ 续 [修改 13 · ver2027.1.0] 咩咩预设正文、平行线、时空定位、选项与记录笺（只在咩咩楼层生效，其余预设零影响）
+  if(isMie){
+    const MIE_DROP = 'secure_log|status|special_status|affinity';
+    t = t.replace(new RegExp(`<(${MIE_DROP})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi'), '')
+         .replace(new RegExp(`<(?:${MIE_DROP})\\b[^>]*>[\\s\\S]*$`, 'i'), '')
+         .replace(/<span\b[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/span\s*>/gi, '');
+    t = t.replace(/<memory_log\b[^>]*>([\s\S]*?)<\/memory_log\s*>/gi, (w, b)=>{
+      b = b.replace(/<!--[\s\S]*?-->/g, '').trim();
+      if(b) out.mieNotes.push({ tag:'剧情记忆', text:b });
+      return '';
+    }).replace(/<wlog\b([^>]*)>([\s\S]*?)<\/wlog\s*>/gi, (w, attr, b)=>{
+      const tm = (attr.match(/time\s*=\s*"([^"]*)"/) || [])[1] || '';
+      b = b.replace(/<!--[\s\S]*?-->/g, '').replace(/^[ \t]*\*{3}[ \t]*/gm, '').trim();
+      if(b) out.mieNotes.push({ tag:'世界日志', text: (tm ? tm + '\n' : '') + b });
+      return '';
+    }).replace(/<npc_log\b[^>]*>([\s\S]*?)<\/npc_log\s*>/gi, (w, b)=>{
+      b = b.replace(/<!--[\s\S]*?-->/g, '').trim();
+      if(b) out.mieNotes.push({ tag:'NPC小剧场', text:b });
+      return '';
+    }).replace(/<(?:memory_log|wlog|npc_log)\b[^>]*>[\s\S]*$/i, '');
+    t = t.replace(/<selection\b[^>]*>([\s\S]*?)(?:<\/selection\s*>|$)/gi, (w, b)=>{
+      const lines = b.split('\n').map(l=>l.trim()).filter(Boolean).map((l, i)=>{
+        const m = l.match(/^([A-Za-z0-9]{1,2})[.．、)]\s*(?:\[([^\]]{1,20})\])?\s*(.+)$/);
+        const label = m ? (m[2] || m[1]) : String.fromCharCode(65 + i);
+        return '> ' + label.replace(/[:：]/g, '').slice(0, 6) + '：' + (m ? m[3] : l);
+      });
+      return lines.length ? '<options>\n' + lines.join('\n') + '\n</options>' : '';
+    });
+    const paras = [];
+    t = t.replace(/<parallel_line\b[^>]*>([\s\S]*?)(?:<\/parallel_line\s*>|$)[ \t]*(?:\n[ \t]*\*{3}[ \t]*)?/gi, (w, b)=>{
+      b = b.trim();
+      if(b) paras.push('<平行线>' + b + '</平行线>');
+      return '';
+    });
+    let firstLocator = '';
+    t = t.replace(/<locator\b[^>]*>([\s\S]*?)<\/locator\s*>[ \t]*(?:\n[ \t]*\*{3}[ \t]*)?/gi, (w, b)=>{
+      const parts = b.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>
+        l.replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '').replace(/^(?:时间|地点|天气)\s*[:：]\s*/, '').trim()
+      ).filter(Boolean);
+      const line = parts.length ? ('『' + parts.join(' · ') + '』') : '';
+      if(!firstLocator && line){ firstLocator = line; return ''; }
+      return line ? ('\n' + line + '\n') : '';
+    }).replace(/<locator\b[^>]*>[\s\S]*$/i, '');
+    // 清理视觉生成引擎外壳与内联 HTML 壳（保留文字内容，避免正文裸露 HTML 源码；动态语气 <t_big>/<t_small>/<t_s> 留给 proseHtml 渲染）
+    t = t.replace(/<\/?htmlcontent\b[^>]*>/gi, '')
+         .replace(/<span\b[^>]*>([\s\S]*?)<\/span\s*>/gi, '$1')
+         .replace(/<\/?div\b[^>]*>/gi, '\n');
+    if(!/<\s*正文\s*>/.test(t) && /<story_scene\b/i.test(t)){
+      t = t.replace(/<story_scene\b[^>]*>/i, (firstLocator ? firstLocator + '\n' : '') + '<正文>');
+      const close = [...t.matchAll(/<\/story_scene\s*>/gi)].pop();
+      t = close ? t.slice(0, close.index) + '</正文>' + t.slice((close.index||0) + close[0].length) : t + '\n</正文>';
+      firstLocator = '';
+    }
+    t = t.replace(/<\/?story_scene\b[^>]*>/gi, '');
+    if(firstLocator){
+      const bm = t.match(/<\s*正文\s*>/);
+      t = bm ? (t.slice(0, bm.index) + firstLocator + '\n' + t.slice(bm.index)) : (firstLocator + '\n' + t);
+    }
+    if(paras.length){
+      const k = t.lastIndexOf('</正文>');
+      t = k >= 0 ? t.slice(0, k) + '\n\n' + paras.join('\n\n') + '\n' + t.slice(k) : t + '\n\n' + paras.join('\n\n');
+    }
+  }
   // ⓪⁶ 续 [修改 38]：其余栏目放在 ⓿ 之后拆（功能标签已提走，下面的截尾碰不到它们）
   if(lx){
     // 酒签 → 章题「第一杯 · 酒名」+ 签面（日期 · 时刻 · 地点 · 天气 / 这一杯 / 标签），「未明」不显示。
@@ -7038,14 +7111,14 @@ function parseFloor(raw){
   body = body.replace(/<\s*状态栏\s*>[\s\S]*?(?:<\/\s*状态栏\s*>|$)/gi,'')
              .replace(/<\s*\/?\s*状态面板\s*\/?>/gi,'')
              .replace(/<\s*(UpdateVariable|update|Analysis|JSONPatch)\b[^>]*>[\s\S]*?(?:<\/\s*\1\s*>|$)/gi,'');
-  // 顺序游走：保真还原 正文段落 / 心语 / 大陆见闻 / 战况 的出现次序
+  // 顺序游走：保真还原 正文段落 / 心语 / 大陆见闻 / 战况 / 咩咩平行线 的出现次序
   r.flow = [];
-  const walk = /<\s*(心语|大陆见闻|战况)\s*>([\s\S]*?)<\/\s*\1\s*>/gi;
+  const walk = /<\s*(心语|大陆见闻|战况|平行线)\s*>([\s\S]*?)<\/\s*\1\s*>/gi;
   let last = 0, wm;
   const pushProse = (txt)=>{ txt.split(/\n{2,}|(?<=\S)\n(?=\S)/).map(s=>s.trim()).filter(Boolean).forEach(p=>r.flow.push({type:'prose',text:p})); };
   while((wm = walk.exec(body))){
     pushProse(body.slice(last, wm.index));
-    const type = wm[1]==='心语' ? 'mind' : wm[1]==='大陆见闻' ? 'news' : 'duel';
+    const type = wm[1]==='心语' ? 'mind' : wm[1]==='大陆见闻' ? 'news' : wm[1]==='平行线' ? 'para' : 'duel';
     r.flow.push({type, text: wm[2].trim()});
     last = walk.lastIndex;
   }
@@ -7065,6 +7138,7 @@ function parseFloor(raw){
   r.konataTail = r.konataNotes.length ? r.konataNotes[r.konataNotes.length-1] : null;
   r.midTucao = r.konataNotes.slice(0, -1).filter(n => n.type === 'tucao');
   r.notes = cl.notes;
+  r.mieNotes = cl.mieNotes || [];
   if(cl.nyTips) r.nyTips = cl.nyTips;   // [修改 37] Ny 预设 tips（只在 Ny 楼层出现，其余预设输出不变）
   if(cl.lxLabel){ r.lxLabel = cl.lxLabel; r.header = cl.lxLabel.title || r.header; }   // [修改 38] 拉刻西斯酒签（只在拉刻西斯楼层出现）
   if(cl.mBg) r.mBg = cl.mBg;   // [修改 39] 小猫之神 2.x 背景剧情（只在带 <background> 的楼层出现）
@@ -7184,31 +7258,42 @@ function proseHtml(text){
     .replace(/\*([^*\n]+?)\*/g, (m,inner)=> inner.trim() ? `<span class="em">${inner}</span>` : m)
     .replace(/^#{1,6}[ \t]+(.+)$/, '<strong>$1</strong>')               // 对应卡内 #11 标题行
     .replace(/「([^「」]{1,120})」/g, '<span class="dlg">「$1」</span>')            // 发言红，旁白黑
-    .replace(/“([^“”]{1,140})”/g, '<span class="dlg">“$1”</span>');               // 弯引号对白同款红色
+    .replace(/“([^“”]{1,140})”/g, '<span class="dlg">“$1”</span>')                // 弯引号对白同款红色
+    .replace(/&lt;t_big&gt;([\s\S]*?)&lt;\/t_big&gt;/gi, '<span class="mie-big">$1</span>')
+    .replace(/&lt;t_small&gt;([\s\S]*?)&lt;\/t_small&gt;/gi, '<span class="mie-small">$1</span>')
+    .replace(/&lt;t_s&gt;([\s\S]*?)&lt;\/t_s&gt;/gi, '<span class="mie-s">$1</span>');
   return `<p>${t}</p>`;
 }
 /* ── 预设留言笺渲染 ──
    猫神留言（Reborn 小猫之神）：朱印猫爪笺，头像位用朱印猫爪刻印（预设只产文字，无图）
+   咩咩记录笺（MieMie）：淡紫羊印笺（剧情记忆 / 世界日志 / NPC小剧场）
    小此留言（Izumi 泉此方）：青金石笺 + 按楼层种子取的小此头像 */
 function noteSlip(o){
-  const isCat = o.kind === 'cat';
+  const isCat = o.kind === 'cat', isMie = o.kind === 'mie';
   const head =
     `<div class="ns-head">`+
-      (isCat
+      (isMie
+        ? `<span class="ns-avatar paw mie" aria-hidden="true">🐑</span>`
+        : isCat
         ? `<span class="ns-avatar paw">${ICON_paw}</span>`
         : `<img class="ns-avatar" src="${esc(o.img||'')}" alt="小此" referrerpolicy="no-referrer" loading="eager">`)+
       `<span class="ns-title"><span class="ns-cn">${esc(o.title)}</span><span class="ns-latin">${esc(o.latin)}</span></span>`+
-      `<span class="ns-seal">${isCat?'喵':'此'}</span>`+
+      `<span class="ns-seal">${isMie?'咩':isCat?'喵':'此'}</span>`+
     `</div>`;
   const segs = (o.segs && o.segs.length)
     ? o.segs.map(s=>`<div class="ns-seg">${s.tag?`<span class="ns-seg-tag">${esc(s.tag)}</span>`:''}<span class="ns-body">${esc(s.text)}</span></div>`).join('')
     : `<div class="ns-body">${esc(o.text)}</div>`;
-  return `<aside class="note-slip ${isCat?'cat':'konata'}">${head}${segs}</aside>`;
+  return `<aside class="note-slip ${isMie?'mie':isCat?'cat':'konata'}">${head}${segs}</aside>`;
 }
 /* 猫神留言笺：Reborn 的 <details><summary>…留言…</summary> */
 function catNoteHtml(catNote){
   if(!catNote) return '';
   return noteSlip({kind:'cat', title:'小猫之神的留言', latin:'FELIS · NOTA', text:catNote});
+}
+/* 咩咩记录笺：<memory_log> 剧情记忆 + <wlog> 世界日志 + <npc_log> NPC小剧场 */
+function mieNoteHtml(notes){
+  if(!notes || !notes.length) return '';
+  return noteSlip({kind:'mie', title:'咩咩的记录', latin:'OVIS · ACTA', segs: notes});
 }
 /* 小此留言笺：tucao=吐槽/创作思路/小此对话，konatan_chat=情感陪伴 */
 function konataNoteHtml(note, img, tagText){
@@ -7252,6 +7337,7 @@ function flowHtml(flow, midTucao, konataImg){
     if(node.type==='fold') return `<details class="m-fold"><summary><span class="mf-k">内心</span>${node.title?`<span class="mf-who">${esc(node.title)}</span>`:''}</summary><div class="mf-body">${esc(node.text)}</div></details>`;
     if(node.type==='mind') return `<aside class="mind-slip"><span class="ms-sigil" style="color:var(--cinnabar)">${ICON.quill}</span>${esc(node.text)}</aside>`;
     if(node.type==='news') return `<aside class="news-clip"><div class="nc-head">${ICON.news}<span>大陆见闻 · 旅志剪页</span></div><div class="nc-body">${esc(node.text)}</div></aside>`;
+    if(node.type==='para') return `<aside class="news-clip para-clip"><div class="nc-head">${ICON.news}<span>平行线 · 彼方剪影</span></div><div class="nc-body">${node.text.split(/\n+/).map(p=>p.trim()).filter(Boolean).map(p=>proseHtml(p)).join('')}</div></aside>`;
     return `<aside class="duel-banner"><div class="db-head">${ICON.sword}<span>战况 · 血墨战报</span></div><div class="db-body">${esc(node.text)}</div></aside>`;
   }).join('');
 }
@@ -7540,6 +7626,7 @@ function renderFloor(f, floorIdx){
      小此穿插吐槽已由 flowHtml 插到各自锚定的正文段旁。 */
   const konataImg = konataImageFor(f.idx);
   const catSlip = catNoteHtml(r.catNote);
+  const mieSlip = mieNoteHtml(r.mieNotes);
   const tailSlip = konataNoteHtml(r.konataTail, konataImg,
       r.konataTail && r.konataTail.type === 'konatan_chat' ? '情感陪伴' : '创作思路');
   // 页码口径（用户拍板）：序数 = AI 楼层正序（开场白=第 1 页），总数 = 全部 AI 楼层
@@ -7551,7 +7638,7 @@ function renderFloor(f, floorIdx){
     <div class="scroll">
       ${r.header?`<div class="chapter-tag"><h2>${esc(r.header)}</h2><span class="ct-rule"></span><span class="ct-latin">CAPVT ${f.idx}</span></div>`:''}${r.lxLabel && (r.lxLabel.meta || r.lxLabel.taste || r.lxLabel.tags.length) ? `<div class="lx-label">${r.lxLabel.meta?`<div class="lx-meta">${esc(r.lxLabel.meta)}</div>`:''}${r.lxLabel.taste?`<div class="lx-taste">${esc(r.lxLabel.taste)}</div>`:''}${r.lxLabel.tags.length?`<div class="lx-tags">${r.lxLabel.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>` : ''/* [修改 38] 拉刻西斯酒签签面：只在拉刻西斯楼层出现，其余楼层输出不变 */}
       <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg)}</div>
-      ${catSlip}${tailSlip}
+      ${catSlip}${mieSlip}${tailSlip}
       ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${cards}${statusCard}${choices}
     </div>
     <footer class="folio-foot">

@@ -52,6 +52,21 @@ const REQUIRED_DIST_CSS = [
 .mdx-mc-fchip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;border:1px solid rgba(180,140,70,.38);background:rgba(180,140,70,.1)}
 .mdx-mc-fchip.live{border-color:rgba(196,69,54,.7);background:rgba(196,69,54,.16);color:#b91c1c;font-weight:700}
 [data-theme="dark"] .mdx-mc-fchip.live,.theme-dark .mdx-mc-fchip.live{color:#fca5a5;background:rgba(220,38,38,.22)}`
+  },
+  {
+    anchor: '.note-slip.konata .ns-seal{background:var(--gilt);color:#4A3616;border-color:rgba(138,112,64,.6);transform:rotate(8deg)}',
+    marker: '.note-slip.mie{',
+    css: `.note-slip.mie{background:linear-gradient(172deg,rgba(244,240,248,.94),rgba(232,226,240,.82));border-left:3px solid #8A6FB0}
+.note-slip.mie::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 15px 15px 0;border-color:transparent rgba(214,204,228,.9) transparent transparent;opacity:.85}
+.note-slip .ns-avatar.paw.mie{background:linear-gradient(168deg,#B59AD6,#7E62A6);font-size:16px;line-height:1}
+.note-slip.mie .ns-seal{background:#8A6FB0;color:#F7F2FC;border-color:rgba(90,64,130,.6);transform:rotate(6deg)}
+.para-clip .nc-body p{margin:0 0 .7em}
+.para-clip .nc-body p:last-child{margin-bottom:0}
+.mie-big{font-size:1.22em;font-weight:700;letter-spacing:.04em}
+.mie-small{font-size:.84em;opacity:.82}
+.mie-s{text-decoration:line-through;opacity:.76}
+html[data-mdx-theme="night"] .note-slip.mie{border-left:3px solid #B59AD6}
+html[data-mdx-theme="night"] .note-slip.mie::after{display:none}`
   }
 ];
 
@@ -329,8 +344,64 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (parsedDelayed.cards.length !== 2 || /UpdateVariable|JSONPatch|事件与结果/.test(JSON.stringify(parsedDelayed.cards))) {
     throw new Error('[Gate 6b FAIL] Delayed closing </魔物生成> leaked MVU block!');
   }
+  // Gate 6c: MieMiePreset-ver2027.1.0 full compatibility check
+  const sampleMie = [
+    '思考残渣</story_driver><|no-trans|>',
+    '<lore_search>搜索结果：荷斯陶洛斯设定</lore_search>',
+    '<acg_think>弥萝:元气+直率</acg_think>',
+    '<combat_driver>非战斗回合</combat_driver>',
+    '<story_driver>本轮推进工坊日常，不要触发<魔物生成>提前泄出</story_driver>',
+    '<story_scene>',
+    '<locator>',
+    '📅时间: 圣历3048年4月2日/10:30/星期二',
+    '📍地点: 雷斯卡特耶·东街工匠行会',
+    '🌦️天气: 晴·21℃',
+    '</locator>',
+    '***',
+    '弥萝大笑着拍了拍木箱，<t_big>「干得漂亮！」</t_big>随后压低声音<t_small>「晚上请你喝麦酒」</t_small>。',
+    '<parallel_line_drive>【时间同步】王城另一侧</parallel_line_drive>',
+    '<parallel_line>与此同时，萨尔瓦里希恩的尖塔上泛起微光。</parallel_line>',
+    '***',
+    '</story_scene>',
+    '<魔物生成>',
+    '种族：荷斯陶洛斯',
+    '姓名：弥萝',
+    '</魔物生成>',
+    '<special_status>隐藏特殊状态</special_status>',
+    '<memory_log>【东街工匠行会】结识女工头弥萝。</memory_log>',
+    '<wlog time="🕒时间:3048年4月2日/10:30/星期二">【平行线事件】王城微光。</wlog>',
+    '<status>体力100/100</status>',
+    '<affinity>弥萝 好感18</affinity>',
+    '<npc_log>弥萝：这小子力气真大啊哈哈！</npc_log>',
+    '<selection>',
+    'A.[稳健路线] 认真搬完两车红矿',
+    'B. 顺口打听南面水渠的传闻',
+    'C. 邀弥萝午后同饮麦酒',
+    'D.[整活] 当场单手再举两箱',
+    '</selection>',
+    '<secure_log>P01: 0123456789ABCDEF</secure_log>',
+    '<UpdateVariable><Analysis>- ok</Analysis><JSONPatch>[]</JSONPatch></UpdateVariable>'
+  ].join('\n');
+  const pm = sb._parseFloor(sampleMie);
+  const mieProse = JSON.stringify(pm.flow);
+  if (!pm.header.includes('雷斯卡特耶')) throw new Error('[Gate 6c FAIL] MieMie <locator> header not extracted: ' + pm.header);
+  if (/搜索结果|元气\+直率|非战斗回合|推进工坊日常|时间同步|隐藏特殊状态|体力100|好感18|0123456789ABCDEF|no-trans/.test(mieProse)) {
+    throw new Error('[Gate 6c FAIL] MieMie thinking/meta leaked into prose: ' + mieProse);
+  }
+  if (!pm.flow.some(x => x.type === 'para' && x.text.includes('萨尔瓦里希恩'))) {
+    throw new Error('[Gate 6c FAIL] MieMie <parallel_line> not extracted as para node!');
+  }
+  if (!pm.mieNotes || pm.mieNotes.length !== 3) {
+    throw new Error(`[Gate 6c FAIL] Expected 3 mieNotes (memory_log + wlog + npc_log), got ${(pm.mieNotes||[]).length}`);
+  }
+  if (pm.options.length !== 4 || pm.options[0].label !== '稳健路线') {
+    throw new Error('[Gate 6c FAIL] MieMie <selection> options parse failed: ' + JSON.stringify(pm.options));
+  }
+  if (pm.cards.length !== 1 || pm.updates !== 1) {
+    throw new Error(`[Gate 6c FAIL] MieMie card/updates broken: cards=${pm.cards.length}, updates=${pm.updates}`);
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity & unclosed-card MVU leak guard verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard & MieMie ver2027.1.0 compat verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
