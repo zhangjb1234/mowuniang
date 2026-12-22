@@ -62,11 +62,15 @@ const REQUIRED_DIST_CSS = [
 .note-slip.mie .ns-seal{background:#8A6FB0;color:#F7F2FC;border-color:rgba(90,64,130,.6);transform:rotate(6deg)}
 .para-clip .nc-body p{margin:0 0 .7em}
 .para-clip .nc-body p:last-child{margin-bottom:0}
-.mie-big{font-size:1.22em;font-weight:700;letter-spacing:.04em}
-.mie-small{font-size:.84em;opacity:.82}
-.mie-s{text-decoration:line-through;opacity:.76}
 html[data-mdx-theme="night"] .note-slip.mie{border-left:3px solid #B59AD6}
 html[data-mdx-theme="night"] .note-slip.mie::after{display:none}`
+  },
+  {
+    anchor: '.note-slip.mie{',
+    marker: '.mie-big{',
+    css: `.mie-big{font-size:1.22em;font-weight:700;letter-spacing:.04em}
+.mie-small{font-size:.84em;opacity:.82}
+.mie-s{text-decoration:line-through;opacity:.76}`
   }
 ];
 
