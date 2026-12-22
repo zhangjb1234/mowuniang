@@ -276,7 +276,61 @@ if (dist.includes("root.addEventListener('click', (e) => {\n    const t = e.targ
 for (const rule of REQUIRED_DIST_CSS) {
   if (!dist.includes(rule.marker)) throw new Error(`[Gate 6 FAIL] Required CSS missing in dist: ${rule.marker}`);
 }
-console.log('  [PASS Gate 6] Event listener hygiene & CSS parity guards verified');
+// Gate 6b: Unclosed <魔物生成> must NEVER swallow <summary>/<UpdateVariable>/<JSONPatch>
+{
+  const aP = dist.indexOf('const TAGNAMES = [');
+  const bP = dist.indexOf('/* ---------- 小工具 ---------- */', aP);
+  if (aP < 0 || bP < 0) throw new Error('[Gate 6b FAIL] Could not slice parseFloor from dist');
+  const sb = { window: {}, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
+  vm.createContext(sb);
+  vm.runInContext(dist.slice(aP, bP) + '\nthis._parseFloor = parseFloor;', sb);
+  const sampleUnclosed = [
+    '<正文>',
+    '来到东街工匠行会料场，见到了牛头人女工头弥萝。',
+    '</正文>',
+    '<魔物生成>',
+    '种族：荷斯陶洛斯',
+    '系属：牛头人属',
+    '姓名：弥萝',
+    '外貌：豪爽健硕的牛耳女工头',
+    '<获取任务>',
+    '名称：东街料场搬运红矿短工',
+    '报酬：银币×2',
+    '</获取任务>',
+    '<summary>',
+    '时间：第1天 10:30—10:50。',
+    '地点：雷斯卡特耶首都东街工匠行会料场。',
+    '事件与结果：单手举起三百斤红矿箱获录用。',
+    '关系与未决：与工匠行会女工头弥萝初识。',
+    '</summary>',
+    '<UpdateVariable>',
+    '<Analysis>',
+    '- `世界.时间`: Remains 圣历3048年春。',
+    '- `图鉴.已遭遇种族`: Add 荷斯陶洛斯。',
+    '</Analysis>',
+    '<JSONPatch>',
+    '[{"op": "delta", "path": "/阵营声望/地方声望/雷斯卡特耶", "value": 2}]',
+    '</JSONPatch>',
+    '</UpdateVariable>'
+  ].join('\n');
+  const parsed = sb._parseFloor(sampleUnclosed);
+  if (parsed.cards.length !== 2) throw new Error(`[Gate 6b FAIL] Expected 2 clean cards (monster + quest), got ${parsed.cards.length}`);
+  const cardTxt = JSON.stringify(parsed.cards);
+  if (/UpdateVariable|JSONPatch|事件与结果|关系与未决|Remains|"op"|世界\.时间/.test(cardTxt)) {
+    throw new Error('[Gate 6b FAIL] Functional card swallowed summary or UpdateVariable: ' + cardTxt);
+  }
+  if (parsed.updates !== 1) throw new Error(`[Gate 6b FAIL] Expected r.updates === 1, got ${parsed.updates}`);
+  const proseTxt = JSON.stringify(parsed.flow);
+  if (/UpdateVariable|JSONPatch|Remains|事件与结果/.test(proseTxt)) {
+    throw new Error('[Gate 6b FAIL] Prose leaked UpdateVariable or summary: ' + proseTxt);
+  }
+  // Delayed closing tag after </UpdateVariable>
+  const parsedDelayed = sb._parseFloor(sampleUnclosed + '\n</魔物生成>');
+  if (parsedDelayed.cards.length !== 2 || /UpdateVariable|JSONPatch|事件与结果/.test(JSON.stringify(parsedDelayed.cards))) {
+    throw new Error('[Gate 6b FAIL] Delayed closing </魔物生成> leaked MVU block!');
+  }
+}
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity & unclosed-card MVU leak guard verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);

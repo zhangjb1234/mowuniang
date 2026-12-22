@@ -6420,13 +6420,54 @@ function firstVisibleLineAfter(text, from){
    渲染位置：parseFloor 用 fcWalk 在 t 上取块，cardHtml 排在 choices 之前（正文不受影响）。
    闭合缺失（流式截断）时按文末兜底收尾，避免整卡消失。 */
 const FUNC_TAGS = '魔物生成|获得物品|获取任务|技能生成|较量面板';
+const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|disclaimer|background|advice|finish|player|branches|small';
+const FUNC_STOP_RE = new RegExp(String.raw`<\s*\/?\s*(?:${FUNC_STOP_TAGS})(?=\s|>|\/)`, 'i');
+function sanitizeCardBody(body){
+  let s = String(body || '');
+  // 若 AI 误把 <summary>/<UpdateVariable>/<Analysis>/<JSONPatch>/<options>/<状态栏> 等写进卡片内或未闭合顺延，一律在边界截断剥离
+  const cutM = s.match(FUNC_STOP_RE);
+  if(cutM) s = s.slice(0, cutM.index);
+  // 兜底截断无标签裸泄的 MVU Analysis / JSONPatch 行（如 `- \`世界.时间\`: ...` 或 `{"op": "delta", ...}`）
+  const leakRe = /(?:^|\n)[ \t]*(?:[-*][ \t]*`(?:世界|主角|资产|图鉴|羁绊|任务|事件记录|阵营声望|心界住民|行囊|旅行|区域状态)[^`\n]*`[ \t]*[:：]|[\[{]?[ \t]*"op"[ \t]*:[ \t*"](?:replace|delta|insert|remove|move)"|(?:事件与结果|关系与未决)[ \t]*[:：])/;
+  const leakM = s.match(leakRe);
+  if(leakM) s = s.slice(0, leakM.index);
+  return s.trim();
+}
 function rescueFuncTags(src){
   const held = [];
-  let t = String(src||'').replace(new RegExp(String.raw`(?:^|(?<=\n))[ \t]*<\s*(${FUNC_TAGS})\s*>([\s\S]*?)(?:<\/\s*\1\s*>|(?![\s\S]*<\/\s*\1\s*>)[\s\S]*$)`, 'gi'), (m, name, body)=>{
-    held.push({ name, body });
-    return '';
-  });
-  return { t, held };
+  const openRe = new RegExp(String.raw`(?:^|(?<=\n))[ \t]*<\s*(${FUNC_TAGS})\s*>`, 'gi');
+  const text = String(src || '');
+  let out = '', pos = 0, m;
+  while((m = openRe.exec(text))){
+    const start = m.index;
+    const tagName = m[1];
+    const bodyStart = openRe.lastIndex;
+    const tail = text.slice(bodyStart);
+    const closeRe = new RegExp(String.raw`<\/\s*${tagName}\s*>`, 'i');
+    const cm = closeRe.exec(tail);
+    const sm = FUNC_STOP_RE.exec(tail);
+    let bodyEndRel, consumeEndRel;
+    if(cm && (!sm || cm.index <= sm.index)){
+      bodyEndRel = cm.index;
+      consumeEndRel = cm.index + cm[0].length;
+    }else if(sm){
+      // 卡片未闭合（或闭标签延后到 <summary>/<UpdateVariable> 之后）：在下一个结构标签前安全截断，把后续块原样留在正文流供净炉与 r.updates 正常处理
+      bodyEndRel = sm.index;
+      consumeEndRel = sm.index;
+    }else{
+      bodyEndRel = tail.length;
+      consumeEndRel = tail.length;
+    }
+    const cleanBody = sanitizeCardBody(tail.slice(0, bodyEndRel));
+    out += text.slice(pos, start);
+    if(cleanBody) held.push({ name: tagName, body: cleanBody });
+    pos = bodyStart + consumeEndRel;
+    openRe.lastIndex = pos;
+  }
+  out += text.slice(pos);
+  // 若原消息存在延迟错位的孤立闭标签（如写在 </UpdateVariable> 之后的 </魔物生成>），顺手清理
+  out = out.replace(new RegExp(String.raw`(?:^|(?<=\n))[ \t]*<\/\s*(?:${FUNC_TAGS})\s*>[ \t]*(?=\n|$)`, 'gi'), '');
+  return { t: out, held };
 }
 function cleanseFloor(raw){
   let t = String(raw||'').replace(/\r\n?/g, '\n');   // 创世回廊等预设输出 CRLF，统一成 \n，否则分段正则认不出空行
@@ -6993,8 +7034,10 @@ function parseFloor(raw){
                                .replace(/<option\b[^>]*>[\s\S]*?(?:<\/option\s*>|$)/gi, '')
                                .replace(/<\/?options?\b[^>]*>/gi, '')
                                .replace(/<choice>[\s\S]*?<\/choice>/gi, '');
-  // [修改 3] 正文里残留的 <状态栏> 块 / <状态面板/> 不进书页（状态栏由 statusCardHtml 单独绘制）
-  body = body.replace(/<\s*状态栏\s*>[\s\S]*?(?:<\/\s*状态栏\s*>|$)/gi,'').replace(/<\s*\/?\s*状态面板\s*\/?>/gi,'');
+  // [修改 3] 正文里残留的 <状态栏> 块 / <状态面板/> 以及误混入正文的 <UpdateVariable>/<Analysis>/<JSONPatch> 不进书页
+  body = body.replace(/<\s*状态栏\s*>[\s\S]*?(?:<\/\s*状态栏\s*>|$)/gi,'')
+             .replace(/<\s*\/?\s*状态面板\s*\/?>/gi,'')
+             .replace(/<\s*(UpdateVariable|update|Analysis|JSONPatch)\b[^>]*>[\s\S]*?(?:<\/\s*\1\s*>|$)/gi,'');
   // 顺序游走：保真还原 正文段落 / 心语 / 大陆见闻 / 战况 的出现次序
   r.flow = [];
   const walk = /<\s*(心语|大陆见闻|战况)\s*>([\s\S]*?)<\/\s*\1\s*>/gi;
@@ -7032,8 +7075,10 @@ function parseFloor(raw){
   let cm;
   while((cm = fcWalk.exec(t))){
     const meta = tagMeta[cm[1]];
-    const p = parseFields(cm[2]);
-    if(cm[1]==='较量面板'){ try{ p.cert = JSON.parse(cm[2].trim()); }catch(e){ p.cert = null; } }
+    const cleanInner = sanitizeCardBody(cm[2]);
+    if(!cleanInner) continue;
+    const p = parseFields(cleanInner);
+    if(cm[1]==='较量面板'){ try{ p.cert = JSON.parse(cleanInner); }catch(e){ p.cert = null; } }
     r.cards.push({tag: cm[1], cls: meta[0], title: meta[1], latin: meta[2], ...p});
   }
   // 选项（多路并取 + 去重，对齐蓝本 parseOptions）
