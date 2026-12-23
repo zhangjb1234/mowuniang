@@ -2265,15 +2265,15 @@ const CAT_NOTE_TAIL_RE = /<details\b[^>]*>\s*<summary\b[^>]*>([^<]{0,80})<\/summ
 const KONATA_NOTE_BLOCK_RE = /<(tucao|konatan_chat)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
 /* 流式期未闭合的小此留言 */
 const KONATA_NOTE_TAIL_OPEN_RE = /<(tucao|konatan_chat)\b[^>]*>([\s\S]*)$/i;
-/* 猫神留言标题判定：须含「留言/猫」才认，预设的 <summary> 摘要与内心话 details 不收 */
-function isCatNoteTitle(title){ return /留言|猫/.test(title); }
+/* 猫神留言标题判定：须含「留言/悄悄话/猫」且排除思考/思维/折叠/内心/总结/摘要/状态/背景，避免 <details><summary>小猫之神的思考</summary> 错入留言笺 */
+function isCatNoteTitle(title){ return /留言|悄悄话|猫/.test(title) && !/思考|思维|推演|分析|折叠|内心|总结|摘要|状态|面板|背景/.test(title); }
 /* 纯标签行（不产生可见正文行）：afterLine 锚定时要跳过 */
 function isConsumedTagLine(line){
   const t = String(line||'').trim();
   if(!t) return true;
   return /^\[scene:/.test(t) || /^\[nsfw:/.test(t) || /^<achievement>/.test(t) || /^>/.test(t)
       || /^<\/?[A-Za-z_][^>]*>$/.test(t)
-      || /^<\/?(?:content|正文|options|summary|details|danmu|UpdateVariable|Analysis|game|Interleaving|SUOT|tucao|konatan_chat|advice|think|thinking|simple_thinking|think_nya~|draft|Chain_of_Thought|start)\b/i.test(t);
+      || /^<\/?(?:content|正文|options|option|summary|details|danmu|UpdateVariable|Analysis|game|Interleaving|SUOT|tucao|konatan_chat|comment|background|thought|os|advice|think|thinking|simple_thinking|think_nya~?|report_nya~?|draft|Chain_of_Thought|start)\b/i.test(t);
 }
 /* 从 from 起找留言块后第一行可见文本（供按行锚定） */
 function firstVisibleLineAfter(text, from){
@@ -2302,7 +2302,7 @@ function firstVisibleLineAfter(text, from){
    渲染位置：parseFloor 用 fcWalk 在 t 上取块，cardHtml 排在 choices 之前（正文不受影响）。
    闭合缺失（流式截断）时按文末兜底收尾，避免整卡消失。 */
 const FUNC_TAGS = '魔物生成|获得物品|获取任务|技能生成|较量面板';
-const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator|ta_zh|ta_source|ta_plan|ta_time|ta_inner|ta_npc_inner|ta_record|ta_user_record|ta_choices|ta_plot|ta_bond|ta_fun|ta_explore|ta_status|ta_hub|ta_resolve|ta_noise_pad|ta_dice_settled|tw_zh|tw_source|tw_plan|tw_time|tw_inner|tw_npc_inner|tw_record|tw_user_record|tw_choices|tw_plot|tw_bond|tw_fun|tw_explore|tw_status|tw_hub|tw_resolve';
+const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|game|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|thought|os|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator|ta_zh|ta_source|ta_plan|ta_time|ta_inner|ta_npc_inner|ta_record|ta_user_record|ta_choices|ta_plot|ta_bond|ta_fun|ta_explore|ta_status|ta_hub|ta_resolve|ta_noise_pad|ta_dice_settled|tw_zh|tw_source|tw_plan|tw_time|tw_inner|tw_npc_inner|tw_record|tw_user_record|tw_choices|tw_plot|tw_bond|tw_fun|tw_explore|tw_status|tw_hub|tw_resolve';
 const FUNC_STOP_RE = new RegExp(String.raw`<\s*\/?\s*(?:${FUNC_STOP_TAGS})(?=\s|>|\/)`, 'i');
 function sanitizeCardBody(body){
   let s = String(body || '');
@@ -2355,6 +2355,15 @@ function cleanseFloor(raw){
   let t = String(raw||'').replace(/\r\n?/g, '\n');   // 创世回廊等预设输出 CRLF，统一成 \n，否则分段正则认不出空行
   const out = { text:'', notes: [], suot: '', catNotes: [], konataNotes: [], mieNotes: [] };
   if(!t) return out;
+  // ⓪-a 三段式 ICOT（Kemini Dramatron）：若存在 <Interleaving>，先于全局 <think>/<thinking> 清理救出 </thinking> 之后的正文段
+  if(/<Interleaving\b/i.test(t)){
+    t = t.replace(/<Interleaving\b[^>]*>([\s\S]*?)(?:<\/Interleaving\s*>|$)/gi, (whole, inner)=>{
+      const segs = inner.split(/<\/(?:think|thinking)\s*>/i);
+      if(segs.length < 2) return whole;
+      const kept = segs.slice(1).map(x=>x.replace(/<(?:think|thinking)\b[^>]*>[\s\S]*$/i,'')).join('\n\n').trim();
+      return kept ? '\n' + kept + '\n' : whole;
+    });
+  }
   // ⓪ 泉此方思维链前缀先截：思考里会提到 `<魔物生成>` 等标签名，留给 ⓿ 抢救会把整段思考连同正文一起搬走
   t = t.replace(/[\s\S]*?<\/konatan_planning~>/i, '');
   // ⓪″ [修改 13 · ver2027.1.0] 咩咩预设思维链先截（必须早于 ⓿ 抢救：思考里可能提及 <魔物生成>/<正文>）
@@ -2375,20 +2384,41 @@ function cleanseFloor(raw){
     if(strayTa) t = t.slice((strayTa.index || 0) + strayTa[0].length);
     t = t.replace(/<(?:ta|tw)_(?:plan|dice_settled)\b[^>]*>[\s\S]*$/i, '');
   }
-  // ⓪‴ 小猫之神（Meowssiah 1.9.x）思维链 <think_nya> / <report_nya>：新版不带 ~，④ 只认 think_nya~ 会漏删。
-  //    思考里会提到 `<background>` `<魔物生成>` `</正文>` 等标签名，不先删会被 ⓿ 抢救和 ⑤ 附加块正则当成真标签，连正文一起吃掉。
-  //    成对整块删 → 只剩闭标签时闭标签前全截 → 流式中未闭合从开标签截到尾。只认这两个专有标签，其余预设行为不变。
-  t = t.replace(/<(think_nya|report_nya)~?\s*>[\s\S]*?<\/\1~?\s*>/gi, '')
-       .replace(/^[\s\S]*?<\/(?:think_nya|report_nya)~?\s*>/i, '')
-       .replace(/<(?:think_nya|report_nya)~?\s*>[\s\S]*$/i, '');
-  // ⓪⁗ [修改 25] 小猫之神 1.9.x：<comment> 是猫神留言（旧版写在 <details><summary>…留言</summary> 里），收进猫爪笺；
+  // ⓪‴ 小猫之神（Meowssiah 1.9.x ~ 2.1.9-3）思维链 <think_nya>/<report_nya> + 通用原生 <think>/<thinking> 先截：
+  //    必须在 ⓪⁗ <comment> 提取与 ⓿ 功能标签抢救之前清理，否则思考里反引号提及的 `<comment>`/`<options>`/`<魔物生成>`/`</正文>` 会被错收进猫神留言或卡片！
+  //    同时清理 Meowssiah 2.1.9-3 toolCallFormatter 附带的 <!--</think>--> 尾标，防止污染章题 r.header。
+  {
+    const stripHeadBeforeLastClose = (src, closeRe)=>{
+      const bm = src.match(/<\s*(?:game|正文|start)\b/i);
+      const limit = bm ? bm.index : src.length;
+      const head = src.slice(0, limit);
+      const closes = [...head.matchAll(closeRe)];
+      if(closes.length){
+        const last = closes[closes.length - 1];
+        return src.slice((last.index || 0) + last[0].length);
+      }
+      return src;
+    };
+    t = t.replace(/<(think_nya|report_nya)~?\b[^>]*>[\s\S]*?<\/\1~?\s*>(?:\s*<!--\s*<\/think>\s*-->)?/gi, '');
+    t = stripHeadBeforeLastClose(t, /<\/(?:think_nya|report_nya)~?\s*>(?:\s*<!--\s*<\/think>\s*-->)?/gi);
+    t = t.replace(/<(?:think_nya|report_nya)~?\b[^>]*>[\s\S]*$/i, '');
+    // 通用原生思维链（<think>/<thinking>/<chain_of_thought>/<simple_thinking>/<cot>/<draft>；不动 <thought>/<os>，那两个是小猫之神人物内心话）
+    t = t.replace(/<(think|thinking|chain_of_thought|draft|simple_thinking|cot)\b[^>]*>[\s\S]*?<\/\1\s*>(?:\s*<!--\s*<\/think>\s*-->)?/gi, '');
+    t = stripHeadBeforeLastClose(t, /<\/(?:think|thinking|chain_of_thought|simple_thinking|cot)\s*>(?:\s*<!--\s*<\/think>\s*-->)?/gi);
+    t = t.replace(/<think(?:ing)?\s*\/>/gi, '')
+         .replace(/\u22D8/g, '')
+         .replace(/<!--\s*<\/?think\s*-->\n?/gi, '')
+         .replace(/<(?:think|thinking|simple_thinking|chain_of_thought|cot)\b[^>]*>(?:(?!<\/(?:think|thinking|simple_thinking|chain_of_thought|cot)\s*>)[\s\S])*\s*$/i, '');
+  }
+  // ⓪⁗ [修改 25 / Meowssiah 2.1.9-3] 小猫之神：<comment> 是猫神留言（收进猫爪笺）；
+  //    严禁匹配反引号代码里的 `<comment>` 或 `<comment/options>` 之类非标签文本；若 <comment> 内嵌 <details><summary>…</summary>…</details> 则解壳留字。
   //    [scene:地区/地点/细处] 场景行换成『地区 · 地点 · 细处』。只在楼层带 think_nya / report_nya / <game> 时生效，其余预设行为不变。
-  if(/<\/?(?:think_nya|report_nya)~?\s*>|<\/?game\b/i.test(String(raw||''))){
-    t = t.replace(/<comment\b[^>]*>([\s\S]*?)<\/comment\s*>/gi, (w, b)=>{
-      b = b.trim();
+  if(/<\/?(?:think_nya|report_nya)~?\b|<\/?game\b/i.test(String(raw||''))){
+    t = t.replace(/(?<!`)<comment(?:\s[^>\n]*)?>(?!`)([\s\S]*?)<\/comment\s*>(?!`)/gi, (w, b)=>{
+      b = b.replace(/^\s*<details\b[^>]*>\s*<summary\b[^>]*>[\s\S]*?<\/summary\s*>([\s\S]*?)<\/details\s*>\s*$/i, '$1').trim();
       if(b && !out.catNotes.includes(b)) out.catNotes.push(b);
       return '';
-    }).replace(/<comment\b[^>]*>[\s\S]*$/i, '');
+    }).replace(/(?:^|\n)[ \t]*<comment(?:\s[^>\n]*)?>[\s\S]*$/i, '');
     t = t.replace(/^[ \t]*\[scene\s*[:：]\s*([^\]\n]+)\][ \t]*$/gim, (w, x)=>'『' + x.split('/').map(v=>v.trim()).filter(Boolean).join(' · ') + '』');
   }
   // ⓪⁵ [修改 26] 命定·织梦：<recorder_output> 外壳 / <recorder_thinking> 公开规划 / <tp> 时间地点 / <gametxt> 正文 / <appendix> 尾标。
@@ -2705,12 +2735,19 @@ t = t.replace(/<Interleaving>([\s\S]*?)(?:<\/Interleaving\s*>|$)/gi, (whole, inn
   if(!/<\s*正文\s*>/.test(t) && /<\s*now_plot\s*>/i.test(t)){
     t = t.replace(/<(\/?)\s*now_plot\s*>/gi, '<$1正文>').replace(/^([ \t]*)\{([^{}\n]{1,30})\}(?=[「『“"])/gm, '$1$2');
   }
-  t = t.replace(/<(disclaimer|Reference_Example|summary|background|safety_check|advice)>[\s\S]*?<\/\1>/gi,'')
+  t = t.replace(/<(disclaimer|Reference_Example|summary|background|safety_check|advice)\b[^>]*>[\s\S]*?<\/\1\s*>\n?/gi,'')
+       .replace(/(?:^|\n)[ \t]*<(?:summary|background|disclaimer|safety_check)\b[^>]*>[\s\S]*$/i,'')
        .replace(/<SUOT\b[^>]*>[\s\S]*?<\/SUOT>/gi,'')
        .replace(/<!--\s*Technical Footer Start[\s\S]*?Technical Footer End\s*-->/gi,'')
        .replace(/<danmu\b[^>]*>[\s\S]*?<\/danmu\s*>/gi,'')
-       .replace(/<\/?game\b[^>]*>\n?/gi,'')
        .replace(/<details\b[^>]*>[\s\S]*?<\/details\s*>/gi,'');
+  // 无 <正文> 时小猫之神 <game> 即正文容器（保留 <game> 前独立场景标头）；有 <正文> 时只剥 <game> 壳
+  if(!/<\s*正文\s*>/.test(t) && /<game\b/i.test(t)){
+    t = t.replace(/<game\b[^>]*>/i, '<正文>');
+    const gClose = [...t.matchAll(/<\/game\s*>/gi)].pop();
+    t = gClose ? t.slice(0, gClose.index) + '</正文>' + t.slice((gClose.index||0) + gClose[0].length) : t + '\n</正文>';
+  }
+  t = t.replace(/<\/?game\b[^>]*>\n?/gi,'');
   // ⑤‴ [修改 37] Ny 预设（Ny-Gemini 1.4.x）四选项：<small> 请选择…：1️⃣ … 2️⃣ … tips: […] </small>。
   //    只认「<small> 里至少两个 1️⃣ 式数字键帽」这一 Ny 专有写法，其余预设（含普通 <small> 小字）行为不变。
   //    · 选项 → <options> 的「> 标签：文字」行，标签取键帽后的表情（如 😊），没有表情则用「选项一」等默认名
@@ -3118,11 +3155,11 @@ function parseFloor(raw){
     r.options.push({ label: label || ('选项' + (CN[r.options.length]||r.options.length+1)), text });
   };
   if(cl.suot) cl.suot.split(/\r?\n/).forEach(l=>pushOpt(l.replace(SUOT_INDEX_RE,'')));
-  const obm = t.match(/<options\b[^>]*>([\s\S]*?)<\/options>/i);
+  const obm = t.match(/<options\b[^>]*>([\s\S]*?)<\/options\s*>/i);
   if(obm){
     const inner = obm[1];
     let matched = false;
-    for(const m of inner.matchAll(/<option\b[^>]*>([\s\S]*?)<\/option>/gi)){ pushOpt(m[1]); matched = true; }
+    for(const m of inner.matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)){ pushOpt(m[1]); matched = true; }
     if(!matched) {
       inner.split(/\r?\n/).forEach(line=>{
         const m = line.trim().match(/^>\s*([^:：]{1,6})\s*[:：]\s*(.+)$/);
@@ -3131,7 +3168,7 @@ function parseFloor(raw){
     }
     if(!matched) inner.split(/\r?\n/).filter(s=>s.trim()).forEach(s=>pushOpt(s));
   }
-  for(const m of t.matchAll(/<option\b[^>]*>([\s\S]*?)<\/option>/gi)) pushOpt(m[1]);
+  for(const m of t.matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)) pushOpt(m[1]);
   const cblk = t.match(/<choice>([\s\S]*?)<\/choice>/);
   if(cblk && cblk[1].includes('\n')) cblk[1].split(/\r?\n/).filter(s=>s.trim()).forEach(s=>pushOpt(s));
   for(const m of t.matchAll(/<choice>([^<]+?)<\/choice>/g)) pushOpt(m[1]);
@@ -5981,9 +6018,10 @@ function __resolveRace(idx, input){
 }
 function __extractEncounterRaces(raw){
   let t = String(raw || '');
-  t = t.replace(/<(?:think|thinking|thought|os)\b[^>]*>[\s\S]*?(?:<\/(?:think|thinking|thought|os)\s*>|$)/gi, '')
+  t = t.replace(/<(?:think_nya|report_nya)~?\b[^>]*>[\s\S]*?(?:<\/(?:think_nya|report_nya)~?\s*>|$)/gi, '')
+       .replace(/<(?:think|thinking|thought|os)\b[^>]*>[\s\S]*?(?:<\/(?:think|thinking|thought|os)\s*>|$)/gi, '')
        .replace(/<options\b[^>]*>[\s\S]*?(?:<\/options\s*>|$)/gi, '')
-       .replace(/<comment\b[^>]*>[\s\S]*?(?:<\/comment\s*>|$)/gi, '');
+       .replace(/(?<!`)<comment(?:\s[^>\n]*)?>(?!`)[\s\S]*?(?:<\/comment\s*>(?!`)|$)/gi, '');
   const out = [];
   const re = /<\s*魔物生成\s*>([\s\S]*?)<\/\s*魔物生成\s*>/g;
   let m;

@@ -454,8 +454,92 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (pt.cards.length !== 1 || pt.updates !== 1) {
     throw new Error(`[Gate 6d FAIL] TRANS-AM card/updates broken: cards=${pt.cards.length}, updates=${pt.updates}`);
   }
+  // Gate 6e: Meowssiah-2.1.9-3 (小猫之神最新版) full compatibility & thinking-leak guard
+  // Case A: Native <think> mentioning `<comment>`/`<options>`/`<summary>`/`</正文>`/`<魔物生成>` + <think_nya><!--</think>--> + <game><正文>...</正文></game>
+  const sampleMeowA = [
+    '<think>',
+    '先核对格式喵！（注意：`<comment>`/`<options>`要求“在剧情结束后给出3个行动选项”，而系统规范说功能标签一律置于`</正文>`之后。所以`</game></正文>`之后放`<魔物生成>`/`<状态栏>`等功能标签，以及`<options>`、`<summary>`、`<comment>`，完美不打架喵！）。',
+    '- 心界住民台词用`<心语></心语>`混排正文内。',
+    '- 写够 2000 字喵！再来看看开局配置：玩家安然·萨西尔，开局地点断剑埋骨修女庄。',
+    '</think>',
+    '<think_nya>',
+    '软萌思考喵~ 提醒自己不要把 `</think_nya>` 写错位置，也不要把 `<comment>` 漏掉喵！',
+    '</think_nya><!--</think>-->',
+    '<details><summary>小猫之神的思考</summary>旧式折叠思考不应误入留言笺喵</details>',
+    '[scene:奥苏亚里亚圣骸十字国/断剑埋骨修女庄/墓园铁门]',
+    '<game>',
+    '<正文>',
+    '秋夜微凉，薇薇安拢紧黑色高立领斗篷，低声吐槽着门后晃动的苍白鬼火。',
+    '<details><summary>内心-薇薇安</summary>这群半夜飙骨马的修女也太离谱了吧……</details>',
+    '<心语>莉姆露娅打了个哈欠：别盯着门缝发呆了，她们已经拎着鬼火灯笼过来了。</心语>',
+    '</正文>',
+    '<background>与此同时，远方雷斯卡特耶的城头亮起了巡夜篝火。</background>',
+    '</game>',
+    '<魔物生成>',
+    '种族：尸妖',
+    '姓名：露德米拉修女长',
+    '</魔物生成>',
+    '<options>',
+    '<option>😏 笑着迎上前递出旅人通行证</option>',
+    '<option>🥺 拉住薇薇安的披风往矮墙后躲</option>',
+    '<option>😈 顺手接过鬼火灯笼问她们今晚飙哪条街</option>',
+    '</options>',
+    '<summary>',
+    '- 【时空与在场】：魔王历1199年9月14日夜，断剑埋骨修女庄铁门外，安然与薇薇安在场。',
+    '- 【本轮事件链】：两人靠近修女庄大门，撞见巡夜的鬼火修女队。',
+    '</summary>',
+    '<comment>',
+    '主人这局鬼火修女庄开局太有乐子啦喵~ 记得给本喵留小鱼干！',
+    '</comment>',
+    '<UpdateVariable><Analysis>- ok</Analysis><JSONPatch>[]</JSONPatch></UpdateVariable>'
+  ].join('\n');
+  const pma = sb._parseFloor(sampleMeowA);
+  const meowAProse = JSON.stringify(pma.flow);
+  if (!pma.header.includes('断剑埋骨修女庄') || /<!--|<\/think>/.test(pma.header)) {
+    throw new Error('[Gate 6e FAIL] Meowssiah header broken or leaked <!--</think>-->: ' + pma.header);
+  }
+  if (!pma.catNote || !pma.catNote.includes('留小鱼干') || /写够 2000 字|再来看看开局配置|要求“在剧情结束后|旧式折叠思考/.test(pma.catNote)) {
+    throw new Error('[Gate 6e FAIL] Meowssiah catNote missing or leaked thinking chain: ' + pma.catNote);
+  }
+  if (/软萌思考|写够 2000 字|旧式折叠思考|时空与在场|本轮事件链|<!--/.test(meowAProse)) {
+    throw new Error('[Gate 6e FAIL] Meowssiah thinking/summary leaked into prose: ' + meowAProse);
+  }
+  if (!pma.flow.some(x => x.type === 'fold' && x.title === '薇薇安' && x.text.includes('飙骨马'))) {
+    throw new Error('[Gate 6e FAIL] Meowssiah inline <details><summary>内心-薇薇安</summary> fold missing!');
+  }
+  if (!pma.mBg || pma.mBg.length !== 1 || !pma.mBg[0].includes('雷斯卡特耶')) {
+    throw new Error('[Gate 6e FAIL] Meowssiah <background> missing: ' + JSON.stringify(pma.mBg));
+  }
+  if (pma.options.length !== 3 || !pma.options[0].text.includes('通行证')) {
+    throw new Error('[Gate 6e FAIL] Meowssiah <options><option> parse failed: ' + JSON.stringify(pma.options));
+  }
+  if (pma.cards.length !== 1 || pma.updates !== 1) {
+    throw new Error(`[Gate 6e FAIL] Meowssiah card/updates broken: cards=${pma.cards.length}, updates=${pma.updates}`);
+  }
+  // Case B: SPreset toolCallFormatter output (<think_nya>...<!--</think>--><game> without <正文> + wrapped <details> comment)
+  const sampleMeowB = [
+    '<think_nya>',
+    '&lt;options&gt; 与 &lt;comment&gt; 都准备好啦喵~',
+    '</think_nya><!--</think>-->',
+    '<game>',
+    '雪夜的风声掠过屋檐，她轻轻推开了木门。',
+    '<options><option>推门寒暄</option><option>侧身让路</option></options>',
+    '<summary>高密度场记卡不应漏进正文。</summary>',
+    '<comment><details><summary>猫猫悄悄话</summary>今天也要开心喵~</details></comment>',
+    '</game>'
+  ].join('\n');
+  const pmb = sb._parseFloor(sampleMeowB);
+  if (/<!--|<\/think>/.test(pmb.header) || /高密度场记卡|准备好啦喵/.test(JSON.stringify(pmb.flow))) {
+    throw new Error('[Gate 6e FAIL] Meowssiah Case B leaked header/summary/think: ' + JSON.stringify({ h: pmb.header, flow: pmb.flow }));
+  }
+  if (!pmb.flow.some(x => x.type === 'prose' && x.text.includes('推开了木门'))) {
+    throw new Error('[Gate 6e FAIL] Meowssiah Case B <game>-only prose lost!');
+  }
+  if (pmb.catNote !== '今天也要开心喵~' || pmb.options.length !== 2) {
+    throw new Error('[Gate 6e FAIL] Meowssiah Case B catNote/options mismatch: ' + JSON.stringify({ cat: pmb.catNote, opts: pmb.options }));
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie & TRANS-AM compat verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM & Meowssiah 2.1.9-3 compat verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
