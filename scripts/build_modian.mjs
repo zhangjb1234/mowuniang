@@ -538,8 +538,95 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (pmb.catNote !== '今天也要开心喵~' || pmb.options.length !== 2) {
     throw new Error('[Gate 6e FAIL] Meowssiah Case B catNote/options mismatch: ' + JSON.stringify({ cat: pmb.catNote, opts: pmb.options }));
   }
+  // Gate 6f: 我即浪潮 (1221-détruire) full compatibility check
+  const sampleWave = [
+    '好的，让我严格按照格式思考。',
+    '<!-- begin_of_Subtext_think -->',
+    '<think> </think>',
+    '<wave_plan>',
+    '我即浪潮。',
+    '一 承接与现场',
+    '从东街工匠行会料场起笔，注意避免在规划里提前触发 <魔物生成> 标签。',
+    '六 交稿检查',
+    '本轮交正文、时间栏、天气栏、心声、行动选项、本楼记事、成稿回看、浪潮锐评、平行世界与变量更新。',
+    '</wave_plan>',
+    '<content>',
+    '> **🕰 起：魔王历1205年 4月15日 10:30:00 ｜ 雷斯卡特耶东街 → 止：魔王历1205年 4月15日 10:50:00 ｜ 工匠行会料场** <!--wave-clock:1|1|温带|常态|常规-->',
+    '<wave_weather>',
+    '当前天气：晴，微风',
+    '明天天气：多云',
+    '后天天气：阴有阵雨',
+    '大后天天气：晴转多云',
+    '</wave_weather>',
+    '<wave_physiology>',
+    '弥萝｜周期估算｜-5｜28｜5｜卵泡期｜第6天',
+    '</wave_physiology>',
+    '晨光斜照在木棚顶上，弥萝抹了把汗笑道：',
+    '<wave_original>',
+    '「すごい力だね、お兄さん！」',
+    '</wave_original>',
+    '<wave_translation>',
+    '“好惊人的力气啊，小哥！”',
+    '</wave_translation>',
+    '<wave_mind>',
+    '**弥萝**',
+    '看着挺清瘦，竟然单手就拎起三百斤红矿箱，必须把他留下来。',
+    '</wave_mind>',
+    '</content>',
+    '<魔物生成>',
+    '种族：荷斯陶洛斯',
+    '姓名：弥萝',
+    '</魔物生成>',
+    '<wave_options>',
+    '1. **稳步推进**：接过麦芽甜酒，专心搬完剩余红矿箱',
+    '2. **大幅推进**：直接提出长期入伙工匠行会',
+    '3. **出奇制胜**：借机打听南面水渠的寒意来源',
+    '4. **暧昧挑逗**：笑着夸弥萝的臂力比酒还烈',
+    '5. **彻底发癫**：单手把两箱红矿叠罗汉举过头顶',
+    '</wave_options>',
+    '<wave_summary>',
+    '4月15日10:50｜雷斯卡特耶工匠行会｜主角单手举起三百斤红矿箱获女工头弥萝高薪录用。',
+    '</wave_summary>',
+    '<wave_review>',
+    '可磨：弥萝拍箱动作略快→可多留半拍停顿。',
+    '</wave_review>',
+    '<wave_comment>',
+    '三百斤实心红矿当豆腐拎，工头小姐当场就动了招赘的心思吧。',
+    '</wave_comment>',
+    '<wave_parallel>',
+    '**提露埃拉｜雷斯卡特耶王城尖塔｜同日午前**',
+    '魔王军参谋正俯视东街升起的炉烟，随手在羊皮纸上划下一笔。',
+    '</wave_parallel>',
+    '<UpdateVariable><Analysis>- ok</Analysis><JSONPatch>[]</JSONPatch></UpdateVariable>'
+  ].join('\n');
+  const pw = sb._parseFloor(sampleWave);
+  const waveProse = JSON.stringify(pw.flow);
+  if (!pw.header.includes('工匠行会料场') || /wave-clock|<!--/.test(pw.header)) {
+    throw new Error('[Gate 6f FAIL] Wave timebar header broken: ' + pw.header);
+  }
+  if (/我即浪潮|交稿检查|begin_of_Subtext_think|すごい力だね|当前天气|周期估算|单手举起三百斤|弥萝拍箱动作|招赘的心思|魔王军参谋/.test(waveProse)) {
+    throw new Error('[Gate 6f FAIL] Wave plan/meta/bilingual-src leaked into prose: ' + waveProse);
+  }
+  if (!pw.flow.some(x => x.type === 'prose' && x.text.includes('好惊人的力气'))) {
+    throw new Error('[Gate 6f FAIL] Wave bilingual translation prose missing: ' + waveProse);
+  }
+  if (!pw.flow.some(x => x.type === 'fold' && x.title === '弥萝' && x.text.includes('三百斤红矿箱'))) {
+    throw new Error('[Gate 6f FAIL] Wave <wave_mind> inline fold missing: ' + waveProse);
+  }
+  if (!pw.waveFolds || pw.waveFolds.length !== 5) {
+    throw new Error(`[Gate 6f FAIL] Expected 5 waveFolds (weather/phys/parallel/summary/review), got ${(pw.waveFolds||[]).length}`);
+  }
+  if (!pw.waveNotes || pw.waveNotes.length !== 1 || !pw.waveNotes[0].text.includes('招赘的心思')) {
+    throw new Error('[Gate 6f FAIL] Wave <wave_comment> missing: ' + JSON.stringify(pw.waveNotes));
+  }
+  if (pw.options.length !== 5 || pw.options[0].label !== '稳步推进' || pw.options[4].label !== '彻底发癫') {
+    throw new Error('[Gate 6f FAIL] Wave <wave_options> parse failed: ' + JSON.stringify(pw.options));
+  }
+  if (pw.cards.length !== 1 || pw.updates !== 1) {
+    throw new Error(`[Gate 6f FAIL] Wave card/updates broken: cards=${pw.cards.length}, updates=${pw.updates}`);
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM & Meowssiah 2.1.9-3 compat verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah & Wave compat verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);

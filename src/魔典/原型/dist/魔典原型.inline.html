@@ -6394,7 +6394,7 @@ function isConsumedTagLine(line){
   if(!t) return true;
   return /^\[scene:/.test(t) || /^\[nsfw:/.test(t) || /^<achievement>/.test(t) || /^>/.test(t)
       || /^<\/?[A-Za-z_][^>]*>$/.test(t)
-      || /^<\/?(?:content|正文|options|option|summary|details|danmu|UpdateVariable|Analysis|game|Interleaving|SUOT|tucao|konatan_chat|comment|background|thought|os|advice|think|thinking|simple_thinking|think_nya~?|report_nya~?|draft|Chain_of_Thought|start)\b/i.test(t);
+      || /^<\/?(?:content|正文|options|option|summary|details|danmu|UpdateVariable|Analysis|game|Interleaving|SUOT|tucao|konatan_chat|comment|background|thought|os|advice|think|thinking|simple_thinking|think_nya~?|report_nya~?|draft|Chain_of_Thought|start|wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel|original|translation)|turing_weather)\b/i.test(t);
 }
 /* 从 from 起找留言块后第一行可见文本（供按行锚定） */
 function firstVisibleLineAfter(text, from){
@@ -6423,7 +6423,7 @@ function firstVisibleLineAfter(text, from){
    渲染位置：parseFloor 用 fcWalk 在 t 上取块，cardHtml 排在 choices 之前（正文不受影响）。
    闭合缺失（流式截断）时按文末兜底收尾，避免整卡消失。 */
 const FUNC_TAGS = '魔物生成|获得物品|获取任务|技能生成|较量面板';
-const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|game|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|thought|os|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator|ta_zh|ta_source|ta_plan|ta_time|ta_inner|ta_npc_inner|ta_record|ta_user_record|ta_choices|ta_plot|ta_bond|ta_fun|ta_explore|ta_status|ta_hub|ta_resolve|ta_noise_pad|ta_dice_settled|tw_zh|tw_source|tw_plan|tw_time|tw_inner|tw_npc_inner|tw_record|tw_user_record|tw_choices|tw_plot|tw_bond|tw_fun|tw_explore|tw_status|tw_hub|tw_resolve';
+const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|game|content|options|option|choice|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|thought|os|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator|ta_zh|ta_source|ta_plan|ta_time|ta_inner|ta_npc_inner|ta_record|ta_user_record|ta_choices|ta_plot|ta_bond|ta_fun|ta_explore|ta_status|ta_hub|ta_resolve|ta_noise_pad|ta_dice_settled|tw_zh|tw_source|tw_plan|tw_time|tw_inner|tw_npc_inner|tw_record|tw_user_record|tw_choices|tw_plot|tw_bond|tw_fun|tw_explore|tw_status|tw_hub|tw_resolve|wave_plan|wave_mind|wave_options|wave_summary|wave_weather|turing_weather|wave_physiology|wave_review|wave_comment|wave_parallel|wave_original|wave_translation';
 const FUNC_STOP_RE = new RegExp(String.raw`<\s*\/?\s*(?:${FUNC_STOP_TAGS})(?=\s|>|\/)`, 'i');
 function sanitizeCardBody(body){
   let s = String(body || '');
@@ -6504,6 +6504,25 @@ function cleanseFloor(raw){
     const strayTa = t.match(/<\/(?:ta|tw)_plan\s*>/i);
     if(strayTa) t = t.slice((strayTa.index || 0) + strayTa[0].length);
     t = t.replace(/<(?:ta|tw)_(?:plan|dice_settled)\b[^>]*>[\s\S]*$/i, '');
+  }
+  // ⓪⁸ [我即浪潮 1221-détruire] 创作规划 <wave_plan> 先截（必须早于 ⓿ 抢救：六组规划里可能提及正文/功能卡片标签）
+  const isWave = /<\/?(?:wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel|original|translation)|turing_weather)\b|<!--\s*wave-clock:|<!--\s*begin_of_Subtext_think\s*-->/i.test(t);
+  if(isWave){
+    t = t.replace(/(?:\\r\\n|\\n|\\r)+(?=\s*<\/?(?:wave_|turing_weather|content|正文))/g, '\n')
+         .replace(/(<\/?(?:wave_[a-z_]+|turing_weather|content|正文)\b[^>]*>)(?:\\r\\n|\\n|\\r)+/gi, '$1\n');
+    t = t.replace(/^\s*好的，让我严格按照格式思考。\s*(?:\n|$)/, '')
+         .replace(/<!--\s*begin_of_Subtext_think\s*-->\n?/gi, '');
+    t = t.replace(/<wave_plan\b[^>]*>[\s\S]*?<\/wave_plan\s*>\n?/gi, '');
+    {
+      const bm = t.match(/<\s*(?:content|正文|start)\b/i);
+      const limit = bm ? bm.index : t.length;
+      const closes = [...t.slice(0, limit).matchAll(/<\/wave_plan\s*>\n?/gi)];
+      if(closes.length){
+        const last = closes[closes.length - 1];
+        t = t.slice((last.index || 0) + last[0].length);
+      }
+    }
+    t = t.replace(/<wave_plan\b[^>]*>[\s\S]*?(?=<(?:content|正文)\b|$)/i, '');
   }
   // ⓪‴ 小猫之神（Meowssiah 1.9.x ~ 2.1.9-3）思维链 <think_nya>/<report_nya> + 通用原生 <think>/<thinking> 先截：
   //    必须在 ⓪⁗ <comment> 提取与 ⓿ 功能标签抢救之前清理，否则思考里反引号提及的 `<comment>`/`<options>`/`<魔物生成>`/`</正文>` 会被错收进猫神留言或卡片！
@@ -6704,6 +6723,78 @@ function cleanseFloor(raw){
       const bm = t.match(/<\s*正文\s*>/);
       t = bm ? (t.slice(0, bm.index) + firstTaTime + '\n' + t.slice(bm.index)) : (firstTaTime + '\n' + t);
     }
+  }
+  // ⓪⁸ 续 [我即浪潮 1221-détruire] 双语对白、文中内心话、时间栏、天气/生理/平行世界/记事/回看折叠面板、浪潮锐评与行动选项
+  if(isWave){
+    // 双语对白：成对保留中文译文，独立解壳保字
+    t = t.replace(/<wave_original\b[^>]*>[\s\S]*?<\/wave_original\s*>\s*<wave_translation\b[^>]*>([\s\S]*?)<\/wave_translation\s*>/gi, (w, zh)=>zh.trim())
+         .replace(/<\/?(?:wave_original|wave_translation)\b[^>]*>\n?/gi, '');
+    // 文中人物心声 <wave_mind> → 交给 ②½ 转为原位默认折叠「内心 · 角色名」
+    t = t.replace(/<wave_mind\b[^>]*>[ \t]*(?:\n)?([\s\S]*?)<\/wave_mind\s*>/gi, (w, inner)=>{
+      const s = inner.trim();
+      if(!s) return '';
+      const hm = s.match(/^\*\*([^*<>\n]{1,32})\*\*[ \t]*\n([\s\S]+)$/);
+      if(hm) return '\n<details><summary>内心-' + hm[1].trim() + '</summary>\n' + hm[2].trim() + '\n</details>\n';
+      return '\n<thought>' + s + '</thought>\n';
+    }).replace(/<wave_mind\b[^>]*>[\s\S]*$/i, '');
+    // ⏱️时间栏：首条提作章节标头，后续留作『…』行，并剥掉 <!--wave-clock:...--> 注释
+    let firstWaveClock = '';
+    t = t.replace(/^[ \t]*>[ \t]*(?:\*\*)?[ \t]*(?:🕰\uFE0F?[ \t]*)?(起[ \t]*[:：][^\n]+?)(?:\*\*)?[ \t]*(?:<!--\s*wave-clock:[^>]*-->)?[ \t]*$/gim, (w, body)=>{
+      const clean = body.replace(/\*\*/g, '').replace(/<!--\s*wave-clock:[^>]*-->/g, '').trim();
+      if(!clean) return '';
+      const line = '『' + clean + '』';
+      if(!firstWaveClock){ firstWaveClock = line; return ''; }
+      return '\n' + line + '\n';
+    }).replace(/<!--\s*wave-clock:[^>]*-->/gi, '');
+    // 🌊行动选项 <wave_options> → <options>（保留类别徽章）
+    const waveOpts = [];
+    t = t.replace(/<wave_options\b[^>]*>([\s\S]*?)<\/wave_options\s*>/gi, (w, b)=>{
+      b.split('\n').forEach(line=>{
+        const s = line.trim();
+        if(!s) return;
+        const m = s.match(/^[0-9０-９]{1,2}\s*[.．、)）]\s*(?:\*\*([^*:：\n]{1,12})\*\*|([^:：\n]{1,12}))\s*[:：]\s*(.+)$/);
+        if(m){
+          const cat = (m[1] || m[2] || '').replace(/\*\*/g, '').trim();
+          const act = m[3].replace(/\*\*/g, '').trim();
+          if(act) waveOpts.push(cat && cat.length <= 6 ? ('> ' + cat + '：' + act) : act);
+          return;
+        }
+        const m2 = s.replace(/^[0-9０-９]{1,2}\s*[.．、)）]\s*/, '').replace(/\*\*/g, '').trim();
+        if(m2) waveOpts.push(m2);
+      });
+      return '';
+    }).replace(/<wave_options\b[^>]*>[\s\S]*$/i, '');
+    // 🌊附页（默认收起折叠区）与 浪潮锐评（作者席插话笺）
+    const wFolds = [], wNotes = [];
+    const takeFold = (re, title)=>{
+      t = t.replace(re, (w, b)=>{
+        b = String(b || '').trim();
+        if(b) wFolds.push({ title, text: b });
+        return '';
+      });
+    };
+    takeFold(/<(?:wave_weather|turing_weather)\b[^>]*>([\s\S]*?)<\/(?:wave_weather|turing_weather)\s*>\n?/gi, '天气预报');
+    takeFold(/<wave_physiology\b[^>]*>([\s\S]*?)<\/wave_physiology\s*>\n?/gi, '生理记录');
+    takeFold(/<wave_parallel\b[^>]*>([\s\S]*?)<\/wave_parallel\s*>\n?/gi, '平行世界');
+    takeFold(/<wave_summary\b[^>]*>([\s\S]*?)<\/wave_summary\s*>\n?/gi, '本楼记事');
+    takeFold(/<wave_review\b[^>]*>([\s\S]*?)<\/wave_review\s*>\n?/gi, '成稿回看');
+    t = t.replace(/<wave_comment\b[^>]*>([\s\S]*?)<\/wave_comment\s*>\n?/gi, (w, b)=>{
+      b = b.trim(); if(b) wNotes.push({ tag: '浪潮锐评', text: b }); return '';
+    }).replace(/<(?:wave_weather|turing_weather|wave_physiology|wave_parallel|wave_summary|wave_review|wave_comment)\b[^>]*>[\s\S]*$/i, '');
+    if(wFolds.length) out.waveFolds = wFolds;
+    if(wNotes.length) out.waveNotes = wNotes;
+    // 无 <正文> 时 <content> 即正文容器；有 <正文> 时 ⑥ 照旧只剥 <content> 壳
+    if(!/<\s*正文\s*>/.test(t) && /<content\b/i.test(t)){
+      t = t.replace(/<content\b[^>]*>/i, (firstWaveClock ? firstWaveClock + '\n' : '') + '<正文>');
+      const close = [...t.matchAll(/<\/content\s*>/gi)].pop();
+      t = close ? t.slice(0, close.index) + '</正文>' + t.slice((close.index||0) + close[0].length) : t + '\n</正文>';
+      firstWaveClock = '';
+    }
+    if(firstWaveClock){
+      const bm = t.match(/<\s*正文\s*>/);
+      t = bm ? (t.slice(0, bm.index) + firstWaveClock + '\n' + t.slice(bm.index)) : (firstWaveClock + '\n' + t);
+    }
+    if(waveOpts.length) t = t.replace(/\s+$/, '') + '\n<options>\n' + waveOpts.join('\n') + '\n</options>\n';
   }
   // ⓪⁶ 续 [修改 38]：其余栏目放在 ⓿ 之后拆（功能标签已提走，下面的截尾碰不到它们）
   if(lx){
@@ -7255,6 +7346,8 @@ function parseFloor(raw){
   if(cl.lxLabel){ r.lxLabel = cl.lxLabel; r.header = cl.lxLabel.title || r.header; }   // [修改 38] 拉刻西斯酒签（只在拉刻西斯楼层出现）
   if(cl.mBg) r.mBg = cl.mBg;   // [修改 39] 小猫之神 2.x 背景剧情（只在带 <background> 的楼层出现）
   if(cl.taInner) r.taInner = cl.taInner;   // 三红预设 TRANS-AM 文末 NPC 内心面板（默认收起）
+  if(cl.waveFolds) r.waveFolds = cl.waveFolds;   // 我即浪潮 附页折叠面板（天气/生理/平行世界/记事/回看，默认收起）
+  if(cl.waveNotes) r.waveNotes = cl.waveNotes;   // 我即浪潮 作者席锐评笺
   // 正文后的功能标签（按源码出现顺序）
   r.cards = [];
   const tagMeta = {'魔物生成':['monstrum','魔物娘档案','MONSTRVM'],'获得物品':['res','获得物品','RES'],'获取任务':['mandatum','委托录','MANDATVM'],'技能生成':['artes','技能习得','ARS'],'较量面板':['certamen','较量记录','CERTAMEN']};
@@ -7382,21 +7475,23 @@ function proseHtml(text){
    咩咩记录笺（MieMie）：淡紫羊印笺（剧情记忆 / 世界日志 / NPC小剧场）
    小此留言（Izumi 泉此方）：青金石笺 + 按楼层种子取的小此头像 */
 function noteSlip(o){
-  const isCat = o.kind === 'cat', isMie = o.kind === 'mie';
+  const isCat = o.kind === 'cat', isMie = o.kind === 'mie', isWave = o.kind === 'wave';
   const head =
     `<div class="ns-head">`+
       (isMie
         ? `<span class="ns-avatar paw mie" aria-hidden="true">🐑</span>`
+        : isWave
+        ? `<span class="ns-avatar paw mie" aria-hidden="true">🌊</span>`
         : isCat
         ? `<span class="ns-avatar paw">${ICON_paw}</span>`
         : `<img class="ns-avatar" src="${esc(o.img||'')}" alt="小此" referrerpolicy="no-referrer" loading="eager">`)+
       `<span class="ns-title"><span class="ns-cn">${esc(o.title)}</span><span class="ns-latin">${esc(o.latin)}</span></span>`+
-      `<span class="ns-seal">${isMie?'咩':isCat?'喵':'此'}</span>`+
+      `<span class="ns-seal">${isMie?'咩':isWave?'潮':isCat?'喵':'此'}</span>`+
     `</div>`;
   const segs = (o.segs && o.segs.length)
     ? o.segs.map(s=>`<div class="ns-seg">${s.tag?`<span class="ns-seg-tag">${esc(s.tag)}</span>`:''}<span class="ns-body">${esc(s.text)}</span></div>`).join('')
     : `<div class="ns-body">${esc(o.text)}</div>`;
-  return `<aside class="note-slip ${isMie?'mie':isCat?'cat':'konata'}">${head}${segs}</aside>`;
+  return `<aside class="note-slip ${(isMie||isWave)?'mie':isCat?'cat':'konata'}">${head}${segs}</aside>`;
 }
 /* 猫神留言笺：Reborn 的 <details><summary>…留言…</summary> */
 function catNoteHtml(catNote){
@@ -7407,6 +7502,11 @@ function catNoteHtml(catNote){
 function mieNoteHtml(notes){
   if(!notes || !notes.length) return '';
   return noteSlip({kind:'mie', title:'咩咩的记录', latin:'OVIS · ACTA', segs: notes});
+}
+/* 浪潮插话笺：我即浪潮 <wave_comment> 作者席锐评 */
+function waveNoteHtml(notes){
+  if(!notes || !notes.length) return '';
+  return noteSlip({kind:'wave', title:'浪潮的插话', latin:'UNDA · NOTA', segs: notes});
 }
 /* 小此留言笺：tucao=吐槽/创作思路/小此对话，konatan_chat=情感陪伴 */
 function konataNoteHtml(note, img, tagText){
@@ -7740,6 +7840,7 @@ function renderFloor(f, floorIdx){
   const konataImg = konataImageFor(f.idx);
   const catSlip = catNoteHtml(r.catNote);
   const mieSlip = mieNoteHtml(r.mieNotes);
+  const waveSlip = waveNoteHtml(r.waveNotes);
   const tailSlip = konataNoteHtml(r.konataTail, konataImg,
       r.konataTail && r.konataTail.type === 'konatan_chat' ? '情感陪伴' : '创作思路');
   // 页码口径（用户拍板）：序数 = AI 楼层正序（开场白=第 1 页），总数 = 全部 AI 楼层
@@ -7751,8 +7852,8 @@ function renderFloor(f, floorIdx){
     <div class="scroll">
       ${r.header?`<div class="chapter-tag"><h2>${esc(r.header)}</h2><span class="ct-rule"></span><span class="ct-latin">CAPVT ${f.idx}</span></div>`:''}${r.lxLabel && (r.lxLabel.meta || r.lxLabel.taste || r.lxLabel.tags.length) ? `<div class="lx-label">${r.lxLabel.meta?`<div class="lx-meta">${esc(r.lxLabel.meta)}</div>`:''}${r.lxLabel.taste?`<div class="lx-taste">${esc(r.lxLabel.taste)}</div>`:''}${r.lxLabel.tags.length?`<div class="lx-tags">${r.lxLabel.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>` : ''/* [修改 38] 拉刻西斯酒签签面：只在拉刻西斯楼层出现，其余楼层输出不变 */}
       <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg)}</div>
-      ${catSlip}${mieSlip}${tailSlip}
-      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}
+      ${catSlip}${mieSlip}${waveSlip}${tailSlip}
+      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${r.waveFolds ? r.waveFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}
     </div>
     <footer class="folio-foot">
       <button class="ff-nav ff-prev" data-fnav="prev" ${prevOk?'':'disabled'} aria-label="上一页">‹ 上一页</button>
@@ -10140,7 +10241,7 @@ function __resolveRace(idx, input){
 function __extractEncounterRaces(raw){
   let t = String(raw || '');
   t = t.replace(/<(?:think_nya|report_nya)~?\b[^>]*>[\s\S]*?(?:<\/(?:think_nya|report_nya)~?\s*>|$)/gi, '')
-       .replace(/<(?:think|thinking|thought|os)\b[^>]*>[\s\S]*?(?:<\/(?:think|thinking|thought|os)\s*>|$)/gi, '')
+       .replace(/<(?:think|thinking|thought|os|wave_plan|wave_review|wave_comment|wave_options|wave_summary)\b[^>]*>[\s\S]*?(?:<\/(?:think|thinking|thought|os|wave_plan|wave_review|wave_comment|wave_options|wave_summary)\s*>|$)/gi, '')
        .replace(/<options\b[^>]*>[\s\S]*?(?:<\/options\s*>|$)/gi, '')
        .replace(/(?<!`)<comment(?:\s[^>\n]*)?>(?!`)[\s\S]*?(?:<\/comment\s*>(?!`)|$)/gi, '');
   const out = [];
