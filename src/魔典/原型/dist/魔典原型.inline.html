@@ -8524,7 +8524,7 @@ function showCover(){
   coverEl.classList.remove('opened');
   document.getElementById('unseal').addEventListener('click', ()=>{
     coverEl.classList.add('opened');
-    enterFullscreen();   // 点击封面即进场伪全屏（真酒馆生效；裸跑静默回退）
+    // 不再自动进入全屏：玩家需要时点右下角全屏钮（修改 9 · 同步补齐 src，避免重建 dist 复发）
     // 只有存在**真实 AI 楼层**才直接落最新页；否则走自定义开局（扉页→仪典）。
     // ⚠ 不能用 getLastMessageId()>0 判「有内容」：封面开场白本身就是 message_id=0 的 AI 层，
     //   用户回一句话后 lastId=1 但书里仍只有封面 → 会跳回封面原地打转（点封面毫无反应）。

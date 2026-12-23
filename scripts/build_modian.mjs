@@ -288,9 +288,12 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
 }
 console.log('  [PASS Gate 5] Ritual bonds, 5 Demon Lords, faction presets & canon male-lead openings verified');
 
-// Gate 6: Structural & CSS Parity Guards (no duplicate bindMappa root click listener, required CSS present)
+// Gate 6: Structural & CSS Parity Guards (no duplicate bindMappa root click listener, no auto-fullscreen on cover click, required CSS present)
 if (dist.includes("root.addEventListener('click', (e) => {\n    const t = e.target;")) {
   throw new Error('[Gate 6 FAIL] Regression: duplicate root.addEventListener in bindMappa!');
+}
+if (/document\.getElementById\('unseal'\)\.addEventListener\('click'[\s\S]{0,240}enterFullscreen\(\)/.test(dist)) {
+  throw new Error('[Gate 6 FAIL] Regression: cover #unseal click must NOT auto-call enterFullscreen() (修改 9)!');
 }
 for (const rule of REQUIRED_DIST_CSS) {
   if (!dist.includes(rule.marker)) throw new Error(`[Gate 6 FAIL] Required CSS missing in dist: ${rule.marker}`);
