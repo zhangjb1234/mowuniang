@@ -3480,7 +3480,7 @@ function freshR(){
     race:null, hero:{name:'',gender:'',age:'',appearance:'',faction:'',bg:'',outfit:'',inventory:''},
     pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
-    companion:null, customRes: null,
+    companion:null, compPace:'balanced', customRes: null,
     bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', regionCustomCont:'', regionCustomBiome:'', regionCustomPol:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', rmapZ:1, rmapTx:0, rmapTy:0, regQ:'', regFold:{},
     customNpcForm:false, cnp:{name:'',race:'',desc:''}, cnpNaming:false,
     mapReveal:'fog',
@@ -3819,11 +3819,25 @@ function compLabel(id, p){
   return COMP_SHORT[id] || '';
 }
 
+const COMP_PACE_OPTS = [
+  { id:'balanced', n:'慢热吐槽（默认）', d:'开局先破冰不秒熟，严禁脑内解说与雷达报点；平时静默让戏，戳中性格萌点或被呼唤时才冒一句有灵魂的短吐槽' },
+  { id:'quiet',    n:'沉静少言',         d:'同样先破冰且禁解说；平时几乎完全静默，仅在主动呼唤、入心界或极少数重大节点时轻声回应' },
+  { id:'banter',   n:'活络拌嘴',         d:'同样严禁当解说员/报坐标、同样先破冰慢热不秒熟；但日常更爱顺着剧情接茬拌嘴吐槽' }
+];
+const COMP_PACE_LABEL = { balanced:'慢热吐槽', quiet:'沉静少言', banter:'活络拌嘴' };
 function bodyStep1(){
+  const showPace = !!(R.companion && R.companion !== 'none');
+  const pace = R.compPace || 'balanced';
   return `
   <div class="sec-title">心界住民 · 脑内之声</div>
   <p class="rit-hint">十三位预设住民性格、口癖与成长路线各不相同；也可以自定义住民——填名字和种族即可，AI 按预设住民的统一格式补全五阶段档案，也可以不补全、游玩中即兴；或交给命运随机。此选择全程唯一，途中不可更换。</p>
   <div class="rit-grid">${(RT.companions||[]).map(o=>optCard('companion',o)).join('')}${MCR()?optCard('companion',{id:COMP_CUSTOM,n:'自定义住民',d:'自己定名字和种族；AI 按预设住民的统一格式补全五个阶段，也可以不补全、游玩中即兴'}):''}</div>
+  ${showPace ? `<div class="rit-sub-box" style="margin-top:12px">
+    <div class="sec-title" style="font-size:13px;margin:0 0 4px">心界互动节奏 · 去解说 · 慢破冰</div>
+    <p class="rit-hint" style="margin:0 0 8px">无论哪一档，开局都从陌生隔雾试探慢慢熟络（0 好感绝不喊夫君/主人），且严禁充当脑内解说员或碎晶/敌情雷达。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">${COMP_PACE_OPTS.map(o=>`<button type="button" class="rchip${pace===o.id?' on':''}" data-comp-pace="${o.id}">${esc(o.n)}</button>`).join('')}</div>
+    <p class="rit-hint" style="margin:0">${esc((COMP_PACE_OPTS.find(o=>o.id===pace)||COMP_PACE_OPTS[0]).d)}</p>
+  </div>` : ''}
   ${R.companion===COMP_CUSTOM && MCR() ? '<div id="mcr-host"></div>' : ''}<!-- [修改 34] 自定义住民表单挂载点 -->
 `;
 }
@@ -4424,10 +4438,11 @@ function bodySummary(){
   const iden = (RT.identities||[]).find(i=>i.id===R.identity);
   const region = (RT.regions||[]).find(r=>r.id===R.region);
   const ap = R.apt;
+  const compPaceTag = (R.companion && R.companion !== 'none') ? (' · ' + (COMP_PACE_LABEL[R.compPace||'balanced'] || '慢热吐槽')) : '';
   const compTxt = !R.companion ? ''
     : R.companion==='none' ? '独自上路（无人格旁白）'
-    : R.companion===COMP_CUSTOM ? ((MCR() ? MCR().summary(customRes()) : '自定义') + (customClash() ? '（与预设「'+customClash()+'」撞名，请改名）' : ''))
-    : COMP_SHORT[R.companion] || R.companion;
+    : R.companion===COMP_CUSTOM ? ((MCR() ? MCR().summary(customRes()) : '自定义') + (customClash() ? '（与预设「'+customClash()+'」撞名，请改名）' : '') + compPaceTag)
+    : (COMP_SHORT[R.companion] || R.companion) + compPaceTag;
   const heroBits = [R.hero.name,R.hero.gender,R.hero.age?R.hero.age+'岁':'',R.hero.appearance,R.pLevel,R.hero.faction,R.hero.bg,R.hero.outfit].filter(Boolean).join(' · ');
   const bondRows = [...R.bonds].map(([id,entry])=>{
     if(!entry.rel) return '';
@@ -4537,10 +4552,19 @@ function buildMsg(){
   msg += '初始等级：'+(R.pLevel||initLv)+'（Lv.1~220，按对应T阶与等级公式生成）\n';
   if(R.companion==='none' || !R.companion){
     msg += '心界住民：无（系统播报使用无人格旁白）\n';
-  }else if(R.companion===COMP_CUSTOM && MCR()){
-    msg += MCR().msgLine(customRes());   // [修改 34] 自带换行；人设交给「心界住民：自定义」条目
   }else{
-    msg += '心界住民：'+(COMP_SHORT[R.companion]||'')+'（预设，性格/口癖/成长路线严格按其专属条目执行）\n';
+    if(R.companion===COMP_CUSTOM && MCR()){
+      msg += MCR().msgLine(customRes());   // [修改 34] 自带换行；人设交给「心界住民：自定义」条目
+    }else{
+      msg += '心界住民：'+(COMP_SHORT[R.companion]||'')+'（预设，性格/口癖/成长路线严格按其专属条目执行）\n';
+    }
+    const paceKey = R.compPace || 'balanced';
+    const paceDesc = paceKey === 'quiet'
+      ? '沉静少言（开局先隔雾破冰不秒熟；严禁脑内解说、科普或雷达报点；平时几乎完全静默，仅在玩家主动呼唤/入心界或极少数重大节点时轻声回应）'
+      : paceKey === 'banter'
+      ? '活络拌嘴（开局先隔雾破冰不秒熟，0好感不喊亲密称呼；严禁脑内解说、科普或雷达报点；允许在日常与戳中萌点时多接茬一句性格化短吐槽，仍不打断关键对手戏）'
+      : '慢热吐槽（开局先隔雾破冰不秒熟，0好感不喊亲密称呼；严禁脑内解说、科普或雷达报点；平时默认静默让戏，仅在戳中性格萌点或被呼唤时偶尔冒0~1句有灵魂的短吐槽）';
+    msg += '心界互动节奏：'+paceDesc+'\n';
   }
   msg += regionMsg();   // [修改 47] 地点 + 概况 + 世界书地名 + 世界.地点 初始化口径
   if(R.mapReveal === 'all'){
@@ -4654,7 +4678,7 @@ function collectProfile(){
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
     bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
     region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,regionCustomCont:R.regionCustomCont||'',regionCustomBiome:R.regionCustomBiome||'',regionCustomPol:R.regionCustomPol||'',mapReveal:R.mapReveal||'fog',comps:comps,customNpcs:R.customNpcs,
-    companion:R.companion,
+    companion:R.companion, compPace:R.compPace||'balanced',
     customRes:(R.customRes && MCR()) ? MCR().exportable(R.customRes) : null,   // [修改 41] 含五阶段档案，约 6–10KB
     faith:R.faith,faithCustom:R.faithCustom};
 }
@@ -4691,6 +4715,7 @@ function profileApply(d, step){
   nr.mapReveal=['fog','surface','all'].includes(d.mapReveal)?d.mapReveal:'fog';
   nr.customNpcs=(d.customNpcs||[]).filter(n=>n && n.id && !isPresetId(n.id) && !isCanonNpcId(n.id) && !isMapNpcId(n.id));
   nr.companion=d.companion||null;
+  nr.compPace=['balanced','quiet','banter'].includes(d.compPace)?d.compPace:'balanced';
   /* [修改 34] 自定义住民（含档案）；旧配置里的 compName / compRace 迁过来 */
   nr.customRes = (d.customRes && MCR()) ? Object.assign(MCR().blank(), d.customRes) : null;
   if(!nr.customRes && MCR() && d.compName && d.compRace){
@@ -4849,6 +4874,11 @@ function renderRitual(keepScroll){
       if(auto && (!cur || cur==='男' || cur==='女')) R.hero.gender = auto;
     }
     freshSel = g+':'+b.dataset.id;
+    renderRitual(true);
+  }));
+  /* 心界互动节奏三档切换 */
+  rit.querySelectorAll('[data-comp-pace]').forEach(b=>b.addEventListener('click', ()=>{
+    R.compPace = b.dataset.compPace || 'balanced';
     renderRitual(true);
   }));
   /* 种族 */
