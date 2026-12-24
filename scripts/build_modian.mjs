@@ -279,6 +279,12 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
   if (npcById.get('pnpc_cursed_smith')?.n !== '诅咒之剑魔王' || npcById.get('pnpc_cursed_smith')?.rc !== '诅咒之剑') {
     throw new Error('[Gate 5 FAIL] pnpc_cursed_smith must be 诅咒之剑魔王 / 诅咒之剑!');
   }
+  if (npcById.get('pnpc_kuroferu')?.lv !== 130 || npcById.get('pnpc_kuroferu')?.lv0 !== 130) {
+    throw new Error('[Gate 5 FAIL] pnpc_kuroferu must be Lv.130 (T7神话阶中期)!');
+  }
+  if (!dist.includes('"布吉 [NO.220]","波吉 [NO.221]"')) {
+    throw new Error('[Gate 5 FAIL] Lescatie map races must include both 布吉 [NO.220] and 波吉 [NO.221]!');
+  }
   for (const mapTok of ['初代魔王·巨大阿波菲斯', '古代魔王虫·亚巴顿女王', '魔物之母·提亚马特（厄喀德娜 [NO.015]）', '古代魔王·诅咒之剑魔王（诅咒之剑 [NO.184]）']) {
     if (!dist.includes(mapTok)) throw new Error(`[Gate 5 FAIL] Missing Former Demon Lord on dist map: ${mapTok}`);
   }
