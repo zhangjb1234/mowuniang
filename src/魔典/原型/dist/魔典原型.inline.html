@@ -250,6 +250,33 @@ body.modian-fs-on .tome{width:min(980px,78vw);height:min(calc(100dvh / 1.2),1000
   box-shadow:0 -14px 42px rgba(0,0,0,.45),inset 0 0 40px rgba(120,88,40,.1);border:1px solid rgba(120,96,56,.42)}
 .let-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .let-sign{font-family:var(--font-sans);font-size:11px;letter-spacing:.32em;color:var(--gilt-dim)}
+.let-head{cursor:grab;touch-action:none;user-select:none}
+.letter.dragging .let-head{cursor:grabbing}
+.letter.dragging{transition:none!important}
+.let-sign{display:inline-flex;align-items:center;gap:6px}
+.let-drag-hint{font-size:10px;letter-spacing:.08em;opacity:.68;font-weight:400}
+.let-head-acts{display:flex;align-items:center;gap:6px}
+.let-reset-pos{padding:2px 8px;border-radius:10px;border:1px solid rgba(120,96,56,.38);background:transparent;color:var(--ink-faint);font-family:var(--font-sans);font-size:10.5px;cursor:pointer;display:none}
+.letter.dragged .let-reset-pos{display:inline-flex}
+.let-reset-pos:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+.inline-letter{margin:14px 2% 10px;padding:13px 16px 12px;border-radius:6px;border:1px solid rgba(120,96,56,.44);background:linear-gradient(170deg,rgba(246,241,229,.92),rgba(236,227,207,.88));box-shadow:0 6px 18px rgba(72,48,20,.12),inset 0 0 24px rgba(120,88,40,.06);box-sizing:border-box}
+.il-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding-bottom:8px;margin-bottom:9px;border-bottom:1px dashed rgba(120,96,56,.28)}
+.il-sign{font-family:var(--font-sans);font-size:11.5px;letter-spacing:.26em;color:var(--gilt-dim);font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.il-sign::before{content:'✦';font-size:10px;opacity:.85}
+.il-hint{font-family:var(--font-sans);font-size:11px;letter-spacing:.04em;color:var(--ink-faint)}
+.il-body{display:block;width:100%;min-height:78px;max-height:220px;box-sizing:border-box;padding:9px 11px;border:1px solid rgba(120,96,56,.34);border-radius:6px;background:rgba(255,252,244,.58);outline:none;resize:vertical;overflow-y:auto;font-family:var(--font-serif);font-size:14.5px;line-height:1.72;color:var(--ink);caret-color:var(--cinnabar);transition:border-color .2s,background .2s,box-shadow .2s}
+.il-body:focus{border-color:var(--cinnabar);background:rgba(255,253,247,.84);box-shadow:0 0 0 2px rgba(150,55,46,.12)}
+.il-body::placeholder{color:#A89980;font-size:13px}
+.il-foot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:10px}
+.il-count{margin-right:auto;font-family:var(--font-sans);font-size:11px;letter-spacing:.1em;color:var(--ink-faint)}
+.il-clear,.il-pop{display:inline-flex;align-items:center;justify-content:center;padding:5px 12px;border-radius:999px;border:1px solid rgba(120,96,56,.38);background:rgba(255,252,244,.38);color:var(--ink-soft);font-family:var(--font-sans);font-size:11.5px;letter-spacing:.08em;cursor:pointer;transition:all .18s}
+.il-clear:hover,.il-pop:hover{color:var(--cinnabar);border-color:var(--cinnabar);background:rgba(150,55,46,.07)}
+.il-send{padding:7px 18px;font-size:13.5px;letter-spacing:.2em}
+.choice-slip.picked{border-color:var(--cinnabar)!important;box-shadow:0 0 0 1px rgba(150,55,46,.32),0 6px 14px rgba(96,66,28,.16)}
+.choice-slip.picked::before{background:#16a34a!important;box-shadow:0 0 0 2px rgba(22,163,74,.25)}
+.choice-slip.picked .cs-tag{color:var(--cinnabar);border-color:rgba(150,55,46,.55)}
+@media (max-width:600px){.inline-letter{margin:12px 0 8px;padding:11px 12px 10px}.il-head{padding-bottom:6px;margin-bottom:7px}.il-hint{font-size:10.5px}}
+@media (hover:none){.il-send{min-height:40px;padding:7px 20px}.il-clear,.il-pop{min-height:34px;padding:5px 13px}}
 .let-close{width:26px;height:26px;border-radius:50%;border:1px solid rgba(120,96,56,.4);color:var(--ink-soft);display:flex;align-items:center;justify-content:center;transition:all .22s}
 .let-close svg{width:12px;height:12px}
 .let-close:hover{background:var(--cinnabar);color:#F6E8E2;border-color:var(--cinnabar)}
@@ -1118,7 +1145,7 @@ button.dw-slot{cursor:pointer;font-family:inherit}
   <!-- 信笺 · 输入窗口（呈函入命运；入口为书缘蜡封书签，由书签构建脚本注入右缘栏） -->
   <aside id="letter" class="letter" aria-label="信笺输入窗">
     <div class="letter-paper">
-      <div class="let-head"><span class="let-sign">呈函 · 入命运</span><button class="let-close" id="let-close" aria-label="收拢信笺"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="let-head" id="let-drag-handle" title="按住拖动信笺位置 · 双击归位"><span class="let-sign">呈函 · 入命运<span class="let-drag-hint">⋮⋮ 可拖动</span></span><span class="let-head-acts"><button type="button" class="let-reset-pos" id="let-reset-pos" title="回到默认位置">归位</button><button class="let-close" id="let-close" aria-label="收拢信笺"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
       <label class="let-to" for="modian-letter-body">自 <b id="let-from">无名旅人</b></label>
       <textarea id="modian-letter-body" rows="4" enterkeyhint="newline" placeholder="落笔吧——选项已为你誊入此笺（回车换行，写完点「寄出」）"></textarea>
       <div class="let-foot">
@@ -24086,6 +24113,18 @@ html[data-mdx-theme="night"] .choice-slip{background:var(--nt-card) !important;b
 html[data-mdx-theme="night"] .choice-slip:hover{border-color:var(--gilt) !important;box-shadow:var(--nt-float)}
 html[data-mdx-theme="night"] .choice-slip::before{background:radial-gradient(circle at 35% 30%,#dcb8ff,#b45cff 55%,#7a3fd1);box-shadow:0 0 0 2px rgba(5,2,9,.8),0 0 8px rgba(180,120,255,.7)}
 
+html[data-mdx-theme="night"] #page-base .choice-slip.picked{border-color:rgba(232,195,133,.82) !important;background:linear-gradient(160deg,rgba(122,63,209,.28),rgba(255,94,138,.14)) !important;box-shadow:0 0 0 1px rgba(232,195,133,.4),0 8px 22px -6px rgba(122,63,209,.55) !important}
+html[data-mdx-theme="night"] #page-base .choice-slip.picked::before{background:radial-gradient(circle at 35% 30%,#ffe7a8,#e8b85a 58%,#b37422) !important;box-shadow:0 0 0 2px rgba(5,2,9,.85),0 0 10px rgba(232,195,133,.75) !important}
+html[data-mdx-theme="night"] .inline-letter{background:linear-gradient(168deg,rgba(32,18,54,.84),rgba(14,8,26,.92));border-color:var(--nt-hair-strong);box-shadow:var(--nt-shadow)}
+html[data-mdx-theme="night"] .il-head{border-bottom-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .il-sign{color:var(--gilt)}
+html[data-mdx-theme="night"] .il-sign::before{color:var(--nt-violet)}
+html[data-mdx-theme="night"] .il-hint{color:var(--ink-faint)}
+html[data-mdx-theme="night"] .il-body{background:rgba(7,4,14,.62);border-color:rgba(180,120,255,.24);color:var(--ink);caret-color:var(--gilt)}
+html[data-mdx-theme="night"] .il-body::placeholder{color:rgba(196,178,224,.48)}
+html[data-mdx-theme="night"] .il-body:focus{border-color:rgba(232,195,133,.64);background:rgba(11,6,22,.82);box-shadow:0 0 0 2px rgba(180,120,255,.18)}
+html[data-mdx-theme="night"] .il-clear,html[data-mdx-theme="night"] .il-pop,html[data-mdx-theme="night"] .let-reset-pos{border-color:var(--nt-hair-strong);background:rgba(180,120,255,.07);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .il-clear:hover,html[data-mdx-theme="night"] .il-pop:hover,html[data-mdx-theme="night"] .let-reset-pos:hover{color:var(--gilt-hi);border-color:var(--gilt);background:rgba(232,195,133,.12)}
 /* ── 书签 / 翻页把手 / 全屏钮：紫皮鎏金 + 激活光晕 ── */
 html[data-mdx-theme="night"] .thumb-tab{
   color:#d8c3ff;border-color:var(--nt-hair) !important;

@@ -71,6 +71,53 @@ html[data-mdx-theme="night"] .note-slip.mie::after{display:none}`
     css: `.mie-big{font-size:1.22em;font-weight:700;letter-spacing:.04em}
 .mie-small{font-size:.84em;opacity:.82}
 .mie-s{text-decoration:line-through;opacity:.76}`
+  },
+  {
+    anchor: '.let-close{',
+    marker: '.inline-letter{margin:14px 2% 10px;',
+    css: `.let-head{cursor:grab;touch-action:none;user-select:none}
+.letter.dragging .let-head{cursor:grabbing}
+.letter.dragging{transition:none!important}
+.let-sign{display:inline-flex;align-items:center;gap:6px}
+.let-drag-hint{font-size:10px;letter-spacing:.08em;opacity:.68;font-weight:400}
+.let-head-acts{display:flex;align-items:center;gap:6px}
+.let-reset-pos{padding:2px 8px;border-radius:10px;border:1px solid rgba(120,96,56,.38);background:transparent;color:var(--ink-faint);font-family:var(--font-sans);font-size:10.5px;cursor:pointer;display:none}
+.letter.dragged .let-reset-pos{display:inline-flex}
+.let-reset-pos:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+.inline-letter{margin:14px 2% 10px;padding:13px 16px 12px;border-radius:6px;border:1px solid rgba(120,96,56,.44);background:linear-gradient(170deg,rgba(246,241,229,.92),rgba(236,227,207,.88));box-shadow:0 6px 18px rgba(72,48,20,.12),inset 0 0 24px rgba(120,88,40,.06);box-sizing:border-box}
+.il-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding-bottom:8px;margin-bottom:9px;border-bottom:1px dashed rgba(120,96,56,.28)}
+.il-sign{font-family:var(--font-sans);font-size:11.5px;letter-spacing:.26em;color:var(--gilt-dim);font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.il-sign::before{content:'✦';font-size:10px;opacity:.85}
+.il-hint{font-family:var(--font-sans);font-size:11px;letter-spacing:.04em;color:var(--ink-faint)}
+.il-body{display:block;width:100%;min-height:78px;max-height:220px;box-sizing:border-box;padding:9px 11px;border:1px solid rgba(120,96,56,.34);border-radius:6px;background:rgba(255,252,244,.58);outline:none;resize:vertical;overflow-y:auto;font-family:var(--font-serif);font-size:14.5px;line-height:1.72;color:var(--ink);caret-color:var(--cinnabar);transition:border-color .2s,background .2s,box-shadow .2s}
+.il-body:focus{border-color:var(--cinnabar);background:rgba(255,253,247,.84);box-shadow:0 0 0 2px rgba(150,55,46,.12)}
+.il-body::placeholder{color:#A89980;font-size:13px}
+.il-foot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:10px}
+.il-count{margin-right:auto;font-family:var(--font-sans);font-size:11px;letter-spacing:.1em;color:var(--ink-faint)}
+.il-clear,.il-pop{display:inline-flex;align-items:center;justify-content:center;padding:5px 12px;border-radius:999px;border:1px solid rgba(120,96,56,.38);background:rgba(255,252,244,.38);color:var(--ink-soft);font-family:var(--font-sans);font-size:11.5px;letter-spacing:.08em;cursor:pointer;transition:all .18s}
+.il-clear:hover,.il-pop:hover{color:var(--cinnabar);border-color:var(--cinnabar);background:rgba(150,55,46,.07)}
+.il-send{padding:7px 18px;font-size:13.5px;letter-spacing:.2em}
+.choice-slip.picked{border-color:var(--cinnabar)!important;box-shadow:0 0 0 1px rgba(150,55,46,.32),0 6px 14px rgba(96,66,28,.16)}
+.choice-slip.picked::before{background:#16a34a!important;box-shadow:0 0 0 2px rgba(22,163,74,.25)}
+.choice-slip.picked .cs-tag{color:var(--cinnabar);border-color:rgba(150,55,46,.55)}
+@media (max-width:600px){.inline-letter{margin:12px 0 8px;padding:11px 12px 10px}.il-head{padding-bottom:6px;margin-bottom:7px}.il-hint{font-size:10.5px}}
+@media (hover:none){.il-send{min-height:40px;padding:7px 20px}.il-clear,.il-pop{min-height:34px;padding:5px 13px}}`
+  },
+  {
+    anchor: '/* ── 书签 / 翻页把手 / 全屏钮：紫皮鎏金 + 激活光晕 ── */',
+    marker: 'html[data-mdx-theme="night"] .inline-letter{',
+    css: `html[data-mdx-theme="night"] #page-base .choice-slip.picked{border-color:rgba(232,195,133,.82) !important;background:linear-gradient(160deg,rgba(122,63,209,.28),rgba(255,94,138,.14)) !important;box-shadow:0 0 0 1px rgba(232,195,133,.4),0 8px 22px -6px rgba(122,63,209,.55) !important}
+html[data-mdx-theme="night"] #page-base .choice-slip.picked::before{background:radial-gradient(circle at 35% 30%,#ffe7a8,#e8b85a 58%,#b37422) !important;box-shadow:0 0 0 2px rgba(5,2,9,.85),0 0 10px rgba(232,195,133,.75) !important}
+html[data-mdx-theme="night"] .inline-letter{background:linear-gradient(168deg,rgba(32,18,54,.84),rgba(14,8,26,.92));border-color:var(--nt-hair-strong);box-shadow:var(--nt-shadow)}
+html[data-mdx-theme="night"] .il-head{border-bottom-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .il-sign{color:var(--gilt)}
+html[data-mdx-theme="night"] .il-sign::before{color:var(--nt-violet)}
+html[data-mdx-theme="night"] .il-hint{color:var(--ink-faint)}
+html[data-mdx-theme="night"] .il-body{background:rgba(7,4,14,.62);border-color:rgba(180,120,255,.24);color:var(--ink);caret-color:var(--gilt)}
+html[data-mdx-theme="night"] .il-body::placeholder{color:rgba(196,178,224,.48)}
+html[data-mdx-theme="night"] .il-body:focus{border-color:rgba(232,195,133,.64);background:rgba(11,6,22,.82);box-shadow:0 0 0 2px rgba(180,120,255,.18)}
+html[data-mdx-theme="night"] .il-clear,html[data-mdx-theme="night"] .il-pop,html[data-mdx-theme="night"] .let-reset-pos{border-color:var(--nt-hair-strong);background:rgba(180,120,255,.07);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .il-clear:hover,html[data-mdx-theme="night"] .il-pop:hover,html[data-mdx-theme="night"] .let-reset-pos:hover{color:var(--gilt-hi);border-color:var(--gilt);background:rgba(232,195,133,.12)}`
   }
 ];
 
@@ -149,6 +196,13 @@ if (!VERIFY_ONLY) {
       if (!dist.includes(rule.anchor)) throw new Error(`CSS anchor missing in dist: ${rule.anchor}`);
       dist = dist.replace(rule.anchor, rule.css + '\n' + rule.anchor);
     }
+  }
+
+  // Sync draggable floating #letter header HTML (let-drag-handle + let-reset-pos)
+  const srcLetHead = html.match(/<div class="let-head"[\s\S]*?<\/div>/);
+  const distLetHead = dist.match(/<div class="let-head"[\s\S]*?<\/div>/);
+  if (srcLetHead && distLetHead && srcLetHead[0] !== distLetHead[0]) {
+    dist = dist.replace(distLetHead[0], srcLetHead[0]);
   }
 
   dist = normLf(dist);
@@ -680,8 +734,8 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (esb._esc(plain) !== plain) {
       throw new Error('[Gate 6h FAIL] Plain text altered unexpectedly!');
     }
-    for (const tok of ['inline-letter', 'let-drag-handle', 'toggleChoiceDraft', 'syncInlineComposer', 'initLetterDrag']) {
-      if (!dist.includes(tok)) throw new Error(`[Gate 6h FAIL] Missing inline/draggable letter feature in dist: ${tok}`);
+    for (const tok of ['inline-letter', 'id="let-drag-handle"', 'id="let-reset-pos"', 'toggleChoiceDraft', 'syncInlineComposer', 'initLetterDrag', '.inline-letter{margin:14px 2% 10px;', 'html[data-mdx-theme="night"] .inline-letter{', 'html[data-mdx-theme="night"] #page-base .choice-slip.picked{']) {
+      if (!dist.includes(tok)) throw new Error(`[Gate 6h FAIL] Missing inline/draggable letter feature or CSS in dist: ${tok}`);
     }
   }
   // Gate 6i: 图灵 Gemini N+C 岚之山 full compatibility check
