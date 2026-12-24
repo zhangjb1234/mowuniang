@@ -5242,7 +5242,7 @@ function renderRitual(keepScroll){
     const pool = CANON_NPCS.filter(n=>!R.bonds.has(n.id));
     const npc = pick(pool);
     if(!npc){ notify('原著人物均已在选列中','warn',2400); return; }
-    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
+    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,customRel:'',fav:null,catOpen:null});
     if(!R.npcFold) R.npcFold = {};
     R.npcFold[npc.g] = true;
     notify('命运邂逅 · '+npc.n+'（'+npcRaceLabel(npc)+'）','gild',2800);
@@ -5256,7 +5256,7 @@ function renderRitual(keepScroll){
     const pool = (getMapNpcCatalog().list || []).filter(n=>!R.bonds.has(n.id));
     const npc = pick(pool);
     if(!npc){ notify('当前无可抽取的舆图住民','warn',2400); return; }
-    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
+    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,customRel:'',fav:null,catOpen:null});
     if(!R.mapNpcFold) R.mapNpcFold = {};
     if(!R.mapNpcReg) R.mapNpcReg = {};
     R.mapNpcFold[npc.g] = true;
@@ -5273,7 +5273,7 @@ function renderRitual(keepScroll){
     const npc={id:'r'+Date.now(),n:'？？？（由AI命名）',rc:race,
       d:'命运随机安排的邂逅。她的名讳与来历，将在旅途中揭晓。',custom:true,rand:true,cat:'自定义'};
     R.customNpcs.push(npc);
-    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
+    R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,customRel:'',fav:null,catOpen:null});
     notify('命运掷骰：'+race,'gild',2500); renderRitual(true);
   });
   /* 输入框（不触发重绘） */
