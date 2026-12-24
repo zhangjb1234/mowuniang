@@ -3919,7 +3919,26 @@ function heroinesHtml(){
   ${groups}`;
 }
 
-function bondEntry(id){ return R.bonds.get(id) || {rel:null,dir:null,catOpen:null}; }
+function bondEntry(id){ return R.bonds.get(id) || {rel:null,dir:null,customRel:'',fav:null,catOpen:null}; }
+function bondStatusBadge(entry){
+  if(!entry) return '';
+  const bits = [];
+  if(entry.rel) bits.push(entry.rel.n + (entry.dir ? ' · ' + entry.dir.n : ''));
+  const cr = String(entry.customRel || '').trim();
+  if(cr) bits.push(cr.length > 14 ? cr.slice(0, 13) + '…' : cr);
+  if(entry.fav != null) bits.push('好感 ' + entry.fav);
+  if(!bits.length) return '<span class="bnd-rel is-auto">自然初遇</span>';
+  return '<span class="bnd-rel">' + esc(bits.join(' · ')) + '</span>';
+}
+function bondChipDesc(entry){
+  if(!entry) return '自然初遇';
+  const bits = [];
+  if(entry.rel) bits.push(entry.rel.n + (entry.dir ? ' (' + entry.dir.n + ')' : ''));
+  const cr = String(entry.customRel || '').trim();
+  if(cr) bits.push(cr.length > 14 ? cr.slice(0, 13) + '…' : cr);
+  if(entry.fav != null) bits.push('好感 ' + entry.fav);
+  return bits.length ? bits.join(' · ') : '自然初遇';
+}
 /* [修改 33j] 宿命羁绊 · 自定义角色的种族点选（独立的检索词 / 展开状态，不影响主角种族） */
 const recentCnpNames = [];
 const CNP_FALLBACK_POOLS = {
@@ -4051,9 +4070,7 @@ function canonNpcCard(npc){
   const desc = P
     ? (npc.rc0 ? '<b>'+(P.pre?'沦陷前':'沦陷后')+'</b>：' : '') + esc(P.d||'')
     : '<b>沦陷前</b>：'+esc(npc.d0||'')+'<br><b>沦陷后</b>：'+esc(npc.d||'');
-  const stBadge = !act ? ''
-    : entry.rel ? '<span class="bnd-rel">'+esc(entry.rel.n)+(entry.dir?(' · '+esc(entry.dir.n)):'')+'</span>'
-    : '<span class="bnd-need">待选关系</span>';
+  const stBadge = bondStatusBadge(entry);
   return '<div class="bnd-item hr-card npc-card'+(act?' active':'')+'">'
     + '<button type="button" class="hr-hd npc-hd" data-bnpc="'+esc(npc.id)+'" aria-pressed="'+(act?'true':'false')+'">'
     + '<span class="bnd-nm">'+esc(npc.n)+'</span>'
@@ -4095,9 +4112,7 @@ function mapNpcSubTag(npc){
 }
 function mapNpcCard(npc, grpRegName){
   const entry = R.bonds.get(npc.id), act = !!entry;
-  const stBadge = !act ? ''
-    : entry.rel ? '<span class="bnd-rel">'+esc(entry.rel.n)+(entry.dir?(' · '+esc(entry.dir.n)):'')+'</span>'
-    : '<span class="bnd-need">待选关系</span>';
+  const stBadge = bondStatusBadge(entry);
   const dispNm = mapNpcDisplayName(npc, grpRegName);
   const rcClean = String(npc.rc || '未知').replace(/\s*\[NO\.(\d{3})\]/, ' · #$1');
   const subTag = mapNpcSubTag(npc);
@@ -4147,9 +4162,7 @@ function bodyNpc(){
   const customHtml = customList.map(npc=>{
     const entry = R.bonds.get(npc.id);
     const relBar = entry ? buildRelBar(npc,entry) : '';
-    const stBadge = !entry ? ''
-      : entry.rel ? `<span class="bnd-rel">${esc(entry.rel.n)}${entry.dir?(' · '+esc(entry.dir.n)):''}</span>`
-      : '<span class="bnd-need">待选关系</span>';
+    const stBadge = bondStatusBadge(entry);
     return `<div class="bnd-item${entry?' active':''}">
       <div class="bnd-hd" data-bnpc="${esc(npc.id)}">
         <span class="bnd-nm">${esc(npc.n)}</span><span class="bnd-rc">${esc(npc.rc||'')}</span>
@@ -4247,13 +4260,13 @@ function bodyNpc(){
   const selChips = [...R.bonds].map(([id,entry])=>{
     const npc = bondNpcOf(id) || entry.npc;
     const rc = npcRaceLabel(npc);
-    const relTxt = entry.rel ? (esc(entry.rel.n) + (entry.dir ? ' ('+esc(entry.dir.n)+')' : '')) : '<i class="npc-pend-i">待选关系</i>';
-    return `<span class="chip c-q${entry.rel?'':' is-pend'}" data-jbond="${esc(id)}" title="点击定位到此角色">${esc(npc?npc.n:id)}〔${esc(rc)}〕：${relTxt}<button type="button" class="chip-x" data-xbond="${esc(id)}" aria-label="放下${esc(npc?npc.n:id)}">×</button></span>`;
+    const relTxt = esc(bondChipDesc(entry));
+    return `<span class="chip c-q" data-jbond="${esc(id)}" title="点击定位到此角色">${esc(npc?npc.n:id)}〔${esc(rc)}〕：${relTxt}<button type="button" class="chip-x" data-xbond="${esc(id)}" aria-label="放下${esc(npc?npc.n:id)}">×</button></span>`;
   }).join('');
 
   return `
   <div class="sec-title">宿命羁绊 · 旅途中的旧识<span class="rit-pool">已择 <b>${R.bonds.size}</b> / ${max} 位</span></div>
-  <div class="rit-hintbar"><p class="rit-hint">安排开局时与你有过交集的角色（16 位原卡女主仍在「Ⅲ 时间与女主」勾选）：可从下方 9 大地区的原著人物（${CANON_NPCS.length} 位）或七洲三界舆图住民（${mapCat.list.length} 位）中点选，亦可自定义或随机一位。选中角色后请为其定下具体关系（至多 ${max} 位）。</p>
+  <div class="rit-hintbar"><p class="rit-hint">勾选开局即登场（或被提及）的角色（16 位原卡女主仍在「Ⅲ 时间与女主」勾选）：可从下方 9 大地区原著人物（${CANON_NPCS.length} 位）或七洲三界舆图住民（${mapCat.list.length} 位）中点选，亦可自定义或随机一位。<b>只选人物即可正常出场</b>；点开后还能自由拉初始好感度、手填任意关系，或把下方关系按钮当快捷参考（至多 ${max} 位）。</p>
     <div class="rchip-row">
       <button type="button" class="rchip${R.customNpcForm?' on':''}" id="cnp-toggle">添加自定义角色</button>
       <button type="button" class="rchip" id="bond-rand-preset">随机原著人物</button>
@@ -4306,10 +4319,14 @@ function bodyNpc(){
 }
 function buildRelBar(npc, entry){
   const RL = RT.relations||[];
-  let html = `<div class="rchip-row">`+RL.map((c,ci)=>`<button class="rchip${entry.catOpen===ci?' on':''}" data-rci="${ci}" data-bnpcr="${esc(npc.id)}">${esc(c.cat)}</button>`).join('')+`</div>`;
+  const hasFav = entry.fav != null;
+  let html = `<div class="hr-fav npc-fav"><span>初始好感</span><input type="range" min="0" max="100" step="1" value="${hasFav?entry.fav:0}" data-bfav="${esc(npc.id)}" aria-label="${esc(npc.n)} 初始好感度"><b class="hr-fav-v${hasFav?'':' is-auto'}">${hasFav?entry.fav:'随剧情'}</b>${hasFav?`<button type="button" class="npc-fav-clr" data-bfavclr="${esc(npc.id)}" title="清空初始好感，由AI按关系自然安排">重置</button>`:''}</div>`;
+  html += `<div class="npc-crel-row"><input type="text" class="npc-crel-in" data-crel="${esc(npc.id)}" maxlength="120" value="${esc(entry.customRel||'')}" placeholder="自填关系 / 渊源（可选，留空也能正常出场；例：偶遇搭伙的旅伴、欠我人情的旧识…）"></div>`;
+  html += `<div class="npc-ref-hd">参考关系标签（可选，不点也能直接出场）：</div>`;
+  html += `<div class="rchip-row">`+RL.map((c,ci)=>`<button type="button" class="rchip${entry.catOpen===ci?' on':''}" data-rci="${ci}" data-bnpcr="${esc(npc.id)}">${esc(c.cat)}</button>`).join('')+`</div>`;
   if(entry.catOpen!==null && entry.catOpen!==undefined){
     const cat = RL[entry.catOpen];
-    html += `<div class="rchip-row sub">`+cat.rels.map(rel=>`<button class="rchip${entry.rel&&entry.rel.v===rel.v?' on':''}" data-rv="${esc(rel.v)}" data-bnpcr="${esc(npc.id)}">${esc(rel.n)}</button>`).join('')+`</div>`;
+    html += `<div class="rchip-row sub">`+cat.rels.map(rel=>`<button type="button" class="rchip${entry.rel&&entry.rel.v===rel.v?' on':''}" data-rv="${esc(rel.v)}" data-bnpcr="${esc(npc.id)}">${esc(rel.n)}</button>`).join('')+`</div>`;
     if(entry.rel){
       html += `<p class="rit-hint">${esc(entry.rel.d)}</p>`;
       const dirHint = entry.dir
@@ -4317,7 +4334,7 @@ function buildRelBar(npc, entry){
           : entry.dir.v==='to_me' ? `当前指向：「${npc.n}」是我的【${entry.rel.n}】 / TA对我单向（${entry.rel.n}）`
           : `当前指向：我与「${npc.n}」为双向【${entry.rel.n}】关系`)
         : '点选下方指向明确「谁对谁」：例「我对TA」= 我是TA的养子/养女，「TA对我」= TA是我的养父/养母。';
-      html += `<div class="rchip-row">`+(RT.directions||[]).map(dir=>`<button class="rchip${entry.dir&&entry.dir.v===dir.v?' on':''}" data-rdw="${esc(dir.v)}" data-bnpcr="${esc(npc.id)}">${esc(dir.n)}</button>`).join('')+`</div>`;
+      html += `<div class="rchip-row">`+(RT.directions||[]).map(dir=>`<button type="button" class="rchip${entry.dir&&entry.dir.v===dir.v?' on':''}" data-rdw="${esc(dir.v)}" data-bnpcr="${esc(npc.id)}">${esc(dir.n)}</button>`).join('')+`</div>`;
       html += `<p class="rit-hint" style="opacity:.82;font-size:11px">↳ ${esc(dirHint)}</p>`;
     }
   }
@@ -4445,13 +4462,10 @@ function bodySummary(){
     : (COMP_SHORT[R.companion] || R.companion) + compPaceTag;
   const heroBits = [R.hero.name,R.hero.gender,R.hero.age?R.hero.age+'岁':'',R.hero.appearance,R.pLevel,R.hero.faction,R.hero.bg,R.hero.outfit].filter(Boolean).join(' · ');
   const bondRows = [...R.bonds].map(([id,entry])=>{
-    if(!entry.rel) return '';
-    const npc = bondNpcOf(id) || entry.npc; if(!npc) return '';
-    return '· '+npc.n+'（'+npcRaceLabel(npc)+'）— '+entry.rel.n+(entry.dir?' ['+entry.dir.n+']':'');
+    const npc = bondNpcOf(id) || (entry && entry.npc); if(!npc) return '';
+    return '· '+npc.n+'（'+npcRaceLabel(npc)+'）— '+bondChipDesc(entry);
   }).filter(Boolean).join('\n');
-  const bondPendN = [...R.bonds.values()].filter(e=>!e || !e.rel).length;
-  const bondTxt = (bondRows?esc(bondRows).replace(/\n/g,'<br>'):'')
-    + (bondPendN?(bondRows?'<br>':'')+'<span class="sum-dim">另有 '+bondPendN+' 位已选角色尚未定下关系（点「改」选定关系后写入开局）</span>':'');
+  const bondTxt = bondRows ? esc(bondRows).replace(/\n/g,'<br>') : '';
   const heroRows = activeHeroines().map(([h,e])=>{
     const P = heroPersona(h, R.tOff);
     return '· '+h.n+'（'+(P?P.rc:h.rc0+' / '+h.rc)+'）好感 '+e.fav;
@@ -4574,13 +4588,32 @@ function buildMsg(){
   }
   const heroPart = heroMsg();
   msg += heroPart;
-  let hasRel=false; R.bonds.forEach(e=>{if(e.rel)hasRel=true;});
-  if(hasRel){
+  const hasBonds = R.bonds.size > 0;
+  let anyBondFav = false;
+  if(hasBonds){
+    const bondRelLines = (entry)=>{
+      let out = '';
+      const cr = String(entry.customRel || '').trim();
+      if(entry.rel){
+        const dirExplain = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
+        out += '  关系：'+entry.rel.n+dirExplain+'\n';
+        out += '  含义：'+entry.rel.d+'\n';
+        if(cr) out += '  补充/自定义关系：'+cr+'\n';
+      }else if(cr){
+        out += '  关系：'+cr+'\n';
+      }else{
+        out += '  关系：未指定固定标签（请由AI结合开局场景与双方设定自然安排初遇或渊源）\n';
+      }
+      if(entry.fav != null){
+        out += '  初始好感度：'+entry.fav+'\n';
+        anyBondFav = true;
+      }
+      return out;
+    };
     msg += '\n【初始羁绊】\n';
     R.bonds.forEach((entry, id)=>{
-      if(!entry.rel) return;
-      const npc = bondNpcOf(id) || entry.npc;
-      if(!npc) return;
+      const npc = bondNpcOf(id) || (entry && entry.npc);
+      if(!npc || !entry) return;
       if(npc.preset){
         const P = npcPersona(npc, R.tOff);
         msg += '- '+npc.n+'（'+(P ? P.rc : (npc.rc0+' / '+npc.rc))+(npc.reg ? ' · '+npc.reg : '')+'）\n';
@@ -4592,32 +4625,29 @@ function buildMsg(){
           msg += '  人设（沦陷后）：'+npc.rc+'——'+(npc.d||'')+'（随AI所定开局年份的沦陷状态取用；严格按世界书〈'+npc.src+'〉执行）\n';
           msg += '  等级参考：沦陷前 Lv.'+npc.lv0+'（'+mxStage(npc.lv0)+'） / 沦陷后 Lv.'+npc.lv+'（'+mxStage(npc.lv)+'）\n';
         }
-        const dirExplain = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
-        msg += '  关系：'+entry.rel.n+dirExplain+'\n';
-        msg += '  含义：'+entry.rel.d+'\n';
+        msg += bondRelLines(entry);
         if(npc.kw && npc.kw.length) msg += '  档案检索：'+npc.kw.join('、')+'\n';
       }else if(npc.mapNpc){
         msg += '- '+npc.n+'（'+(npc.rc||'未知')+(npc.reg ? ' · '+npc.reg : '')+'）\n';
         if(npc.d) msg += '  舆图人设：'+npc.d+'\n';
         if(npc.lvMsg) msg += '  等级参考：'+npc.lvMsg+'\n';
-        const dirExplainM = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
-        msg += '  关系：'+entry.rel.n+dirExplainM+'\n';
-        msg += '  含义：'+entry.rel.d+'\n';
+        msg += bondRelLines(entry);
         msg += '  （此角色来自世界舆图【'+(npc.reg||'当地')+'】驻地住民：请严格沿用以上种族、阶级与性格线索自然融入剧情；若其称谓为地区职衔/绰号而非正式人名，请在首次登场时结合当地文化为其起一个自然贴切的正式名字，并以该正式名字作为 羁绊.{正式名字} 的变量键名）\n';
       }else{
         msg += '- '+npc.n+'（'+(npc.rc||'未知')+'）\n';
-        const dirExplain2 = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
-        msg += '  关系：'+entry.rel.n+dirExplain2+'\n';
-        msg += '  含义：'+entry.rel.d+'\n';
+        msg += bondRelLines(entry);
         if(npc.custom && npc.d) msg += '  备注：'+npc.d+'\n';
         if(npc.rand) msg += '  （此角色由命运随机安排：请由AI在开局第一幕为其起一个正式名字并补全形象、性格与来历，须符合其种族图鉴设定；初始化变量时请以该正式名字作为 羁绊.{正式名字} 的键名，严禁将「？？？」写入变量键名）\n';
         else if(npc.custom && /^？？？/.test(String(npc.n||'').trim())) msg += '  （此角色为玩家自定义且名讳交由AI拟定：请由AI在开局第一幕结合以上种族、备注与地域文化为其起一个自然贴切的正式名字并补全形象来历；初始化变量时必须用所起正式名字写入 羁绊.{正式名字}，严禁将「？？？」写入变量键名）\n';
         else if(npc.custom) msg += '  （此角色为玩家自定义，请由AI依据以上信息补全其形象与来历）\n';
       }
     });
+    if(anyBondFav){
+      msg += '（请在初始化变量时为上述标明「初始好感度」的角色写入 羁绊.{角色名}.好感度 = 所列初始好感度——这是玩家定下的起点，AI不得擅改初始值，此后按剧情增减）\n';
+    }
   }
   msg += '\n请按照以上配置展开第一幕。';
-  const parts = [heroPart?'【开局女主】':'', hasRel?'【初始羁绊】':''].filter(Boolean);
+  const parts = [heroPart?'【开局女主】':'', hasBonds?'【初始羁绊】':''].filter(Boolean);
   if(parts.length) msg += '根据'+parts.join('与')+'安排对应角色在开局中出现或被提及。';
   return msg;
 }
@@ -4665,7 +4695,7 @@ function heroMsg(){
 /* ---- 配置存档（与欢迎页面 mge_profiles_v2 兼容） ---- */
 function collectProfile(){
   const comps=[]; R.bonds.forEach((entry,npcId)=>{
-    const rec = {npcId:npcId,rel:entry.rel?entry.rel.v:null,dir:entry.dir?entry.dir.v:null,catOpen:entry.catOpen};
+    const rec = {npcId:npcId,rel:entry.rel?entry.rel.v:null,dir:entry.dir?entry.dir.v:null,customRel:String(entry.customRel||'').trim(),fav:entry.fav!=null?clampFav(entry.fav):null,catOpen:entry.catOpen};
     const np = bondNpcOf(npcId) || entry.npc;
     if(np && np.mapNpc){
       rec.mapSnap = { id:np.id, mapNpc:true, g:np.g, rid:np.rid, reg:np.reg, n:np.n, rc:np.rc, lv:np.lv, tier:np.tier, lvShow:np.lvShow, lvMsg:np.lvMsg, d:np.d };
@@ -4735,7 +4765,7 @@ function profileApply(d, step){
     let rel=null;
     if(c.rel){ (RT.relations||[]).forEach(cat=>{ cat.rels.forEach(r=>{ if(r.v===c.rel) rel=r; }); }); }
     const dir=c.dir?(RT.directions||[]).find(x=>x.v===c.dir)||null:null;
-    nr.bonds.set(c.npcId,{npc:npc,rel:rel,dir:dir,catOpen:c.catOpen??null});
+    nr.bonds.set(c.npcId,{npc:npc,rel:rel,dir:dir,customRel:String(c.customRel||''),fav:c.fav!=null?clampFav(c.fav):null,catOpen:c.catOpen??null});
   });
   return nr;
 }
@@ -4995,7 +5025,7 @@ function renderRitual(keepScroll){
     if(R.bonds.has(id)) R.bonds.delete(id);
     else {
       if(R.bonds.size>=MAX_BONDS){ notify('宿命羁绊至多 '+MAX_BONDS+' 位——先放下一段，再拾起另一段。','warn',3000); return; }
-      R.bonds.set(id,{npc:npc,rel:null,dir:null,catOpen:0});
+      R.bonds.set(id,{npc:npc,rel:null,dir:null,customRel:'',fav:null,catOpen:null});
     }
     renderRitual(true);
   }));
@@ -5077,6 +5107,26 @@ function renderRitual(keepScroll){
     R.customNpcs=(R.customNpcs||[]).filter(n=>n.id!==id);
     R.bonds.delete(id); renderRitual(true);
   }));
+  rit.querySelectorAll('[data-bfav]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      const entry = R.bonds.get(el.dataset.bfav); if(!entry) return;
+      entry.fav = clampFav(el.value);
+      const out = el.parentNode && el.parentNode.querySelector('.hr-fav-v');
+      if(out){ out.textContent = entry.fav; out.classList.remove('is-auto'); }
+    });
+    el.addEventListener('change', ()=>{ renderRitual(true); });
+  });
+  rit.querySelectorAll('[data-bfavclr]').forEach(b=>b.addEventListener('click', ()=>{
+    const entry = R.bonds.get(b.dataset.bfavclr); if(!entry) return;
+    entry.fav = null; renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-crel]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      const entry = R.bonds.get(el.dataset.crel); if(!entry) return;
+      entry.customRel = el.value;
+    });
+    el.addEventListener('blur', ()=>{ renderRitual(true); });
+  });
   rit.querySelectorAll('[data-rci]').forEach(b=>b.addEventListener('click', ()=>{
     const entry=R.bonds.get(b.dataset.bnpcr); if(!entry) return;
     const ci=+b.dataset.rci;
@@ -5181,7 +5231,7 @@ function renderRitual(keepScroll){
       if(R.bonds.size>=MAX_BONDS){ notify('宿命羁绊至多 '+MAX_BONDS+' 位','warn',3000); return; }
       const npc={id:'c'+Date.now(),n:nm,rc:rc,d:ds,custom:true,cat:'自定义'};
       R.customNpcs.push(npc);
-      R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,catOpen:0});
+      R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,customRel:'',fav:null,catOpen:null});
     }
     R.cnp={name:'',race:'',desc:''}; R.cnpEdit=null; R.cnpRaceCustom=false; R.cnpRaceQ=''; R.customNpcForm=false;
     renderRitual(true);
@@ -5691,7 +5741,16 @@ const CSS_V49 = `
 .npc-tit{flex-basis:100%;font-size:11.5px;color:var(--ink-faint);letter-spacing:.04em;margin-top:-2px}
 .bnd-need{font-size:11px;color:var(--cinnabar);border:1px dashed rgba(150,55,46,.6);border-radius:9px;padding:1px 7px;background:rgba(150,55,46,.06)}
 .npc-src{padding:0 13px 6px;font-size:11px;color:var(--ink-faint);letter-spacing:.03em}
-.npc-relbox{padding:4px 0 10px;border-top:1px dashed rgba(120,88,40,.25)}
+.npc-relbox{padding:6px 0 10px;border-top:1px dashed rgba(120,88,40,.25)}
+.bnd-rel.is-auto{color:var(--ink-faint);border-color:rgba(120,88,40,.35);background:rgba(120,88,40,.06)}
+.npc-fav{padding:4px 13px 6px}
+.npc-fav .hr-fav-v.is-auto{font-size:11.5px;color:var(--ink-faint);min-width:3.4em}
+.npc-fav-clr{padding:1px 7px;border:1px solid rgba(120,88,40,.35);border-radius:9px;background:transparent;color:var(--ink-faint);font:inherit;font-size:11px;cursor:pointer}
+.npc-fav-clr:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+.npc-crel-row{padding:2px 13px 8px}
+.npc-crel-in{width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid rgba(120,88,40,.38);border-radius:4px;background:rgba(246,242,231,.72);color:var(--ink);font:inherit;font-size:12.5px}
+.npc-crel-in:focus{outline:none;border-color:var(--cinnabar)}
+.npc-ref-hd{padding:2px 13px 4px;font-size:11px;color:var(--ink-faint);letter-spacing:.04em}
 .npc-map-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px 0 12px}
 .mnpc-regbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px 4px;background:rgba(120,88,40,.05);border:1px solid rgba(120,88,40,.2);border-top:0;border-radius:0 0 4px 4px}
 .mnpc-reglbl{font-size:11.5px;color:var(--ink-faint);white-space:nowrap}
@@ -5728,6 +5787,11 @@ html[data-mdx-theme="night"] .npc-grp-hd.has{border-color:var(--gilt)}
 html[data-mdx-theme="night"] .npc-grp-t b{color:var(--gilt)}
 html[data-mdx-theme="night"] .npc-grp-sel,html[data-mdx-theme="night"] .bnd-need,html[data-mdx-theme="night"] .npc-pend-i{color:var(--gilt-hi);border-color:var(--gilt)}
 html[data-mdx-theme="night"] .npc-relbox{border-top-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .bnd-rel.is-auto{color:var(--ink-faint);border-color:var(--nt-hair-strong);background:rgba(255,255,255,.05)}
+html[data-mdx-theme="night"] .npc-crel-in{background:var(--nt-card);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .npc-crel-in:focus{border-color:var(--gilt)}
+html[data-mdx-theme="night"] .npc-fav-clr{border-color:var(--nt-hair-strong);color:var(--ink-faint)}
+html[data-mdx-theme="night"] .npc-fav-clr:hover{color:var(--gilt-hi);border-color:var(--gilt)}
 `;
 function injectCssV49(){
   if(document.getElementById('rit-v49-css')) return;

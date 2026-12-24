@@ -288,8 +288,11 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
   for (const mapTok of ['初代魔王·巨大阿波菲斯', '古代魔王虫·亚巴顿女王', '魔物之母·提亚马特（厄喀德娜 [NO.015]）', '古代魔王·诅咒之剑魔王（诅咒之剑 [NO.184]）']) {
     if (!dist.includes(mapTok)) throw new Error(`[Gate 5 FAIL] Missing Former Demon Lord on dist map: ${mapTok}`);
   }
-  for (const mapBondTok of ['__modianGetMapNpcCatalog', 'bond-rand-map', 'data-mapfold', 'data-mapmore', 'else if(npc.mapNpc)', 'rec.mapSnap']) {
+  for (const mapBondTok of ['__modianGetMapNpcCatalog', 'bond-rand-map', 'data-mapfold', 'data-mapmore', 'else if(npc.mapNpc)', 'rec.mapSnap', 'data-bfav', 'data-crel', 'const hasBonds = R.bonds.size > 0;']) {
     if (!dist.includes(mapBondTok)) throw new Error(`[Gate 5 FAIL] Missing Map-NPC Fate Bond feature in dist: ${mapBondTok}`);
+  }
+  if (rvCode.includes('if(!entry.rel) return;')) {
+    throw new Error('[Gate 5 FAIL] Regression: buildMsg must NOT drop selected bonds without preset relation!');
   }
 }
 console.log('  [PASS Gate 5] Ritual bonds, 5 Demon Lords, faction presets & canon male-lead openings verified');
