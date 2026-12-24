@@ -11181,20 +11181,23 @@ function ensureMappa5kReady(onReady){
   tryNext();
 }
 
-function mappaQuantizeInv(z){
-  if(z < 1.28) return '1.000';
-  if(z < 1.75) return '0.840';
-  if(z < 2.45) return '0.720';
-  if(z < 3.45) return '0.620';
-  if(z < 5.00) return '0.530';
-  if(z < 7.50) return '0.450';
-  if(z < 11.0) return '0.370';
-  if(z < 15.5) return '0.300';
-  if(z < 22.0) return '0.240';
-  if(z < 32.0) return '0.185';
-  if(z < 42.0) return '0.145';
-  return '0.115';
+function mappaEstimatePxPerUnit(vw, vh){
+  const w = (typeof window !== 'undefined' && window.innerWidth) ? Math.min(window.innerWidth - 28, 1200) : 1100;
+  const h = (typeof window !== 'undefined' && window.innerHeight) ? Math.max(320, Math.min(window.innerHeight * 0.56, 680)) : 560;
+  return Math.min(Math.max(240, w) / (vw || MAPPA_VW), Math.max(220, h) / (vh || MAPPA_VH));
 }
+
+function mappaQuantizeInv(z, pxPerUnit, userScale){
+  const zz = Math.max(1, Number(z) || 1);
+  const k = Math.max(0.05, Math.min(1.5, Number(pxPerUnit) || mappaEstimatePxPerUnit(MAPPA_VW, MAPPA_VH)));
+  const us = Math.max(0.75, Math.min(2.2, Number(userScale) || 1));
+  const targetM = (0.42 + 1.82 * (1 - Math.exp(-(zz - 1) / 5.2))) * us;
+  let inv = targetM / (zz * k);
+  const maxInv = (zz < 1.5 ? 1.65 : zz < 2.2 ? 2.4 : zz < 3.5 ? 3.2 : 4.2) * us;
+  inv = Math.max(0.14, Math.min(maxInv, inv));
+  return (Math.round(inv * 25) / 25).toFixed(3);
+}
+if(typeof window !== 'undefined') window.__mappaCalcInv = mappaQuantizeInv;
 
 function mappaDesiredBgUrl(z){
   if(z >= 2.15 && __mappa5kReady) return { url: __mappaTerrain5kUrl, tier: '5k' };
@@ -12056,7 +12059,7 @@ const MGE_WORLD_MAP = (function(){
     const z = fp.z || 1;
     const tx = z > 1.01 ? (MAPPA_VW / 2 - fp.cx * z) : 0;
     const ty = z > 1.01 ? (MAPPA_VH / 2 - fp.cy * z) : 0;
-    const inv = mappaQuantizeInv(z);
+    const inv = mappaQuantizeInv(z, mappaEstimatePxPerUnit(MAPPA_VW, MAPPA_VH));
     const nodes = REGIONS.filter(x => x.layer === layer);
 
     let layerContent = '';
@@ -12608,6 +12611,7 @@ const __mappaState = {
   showPortals: true,
   showBorders: true,
   showLabels: true,
+  lblScale: 1,
   showRoutes: false,
   showHabitat: false,
   qstripAll: false,
@@ -13584,7 +13588,9 @@ function renderMappa(){
   if(S.z >= 2.0) ensureMappa5kReady();
   const vw = subObj ? 1800 : MAPPA_VW;
   const vh = subObj ? 1060 : MAPPA_VH;
-  const inv = mappaQuantizeInv(S.z);
+  const estK = mappaEstimatePxPerUnit(vw, vh) * (subObj ? 2.0 : 1);
+  const inv = mappaQuantizeInv(S.z, estK, S.lblScale || 1);
+  const lblScaleTxt = (S.lblScale || 1) >= 1.6 ? 'Aa 超大' : ((S.lblScale || 1) >= 1.25 ? 'Aa 大字' : 'Aa 字号');
   const customBg = (!subObj && S.layer === 'surface') ? mappaReadCustomBg() : '';
   const hasFilter = mappaHasAnyFilter();
   const hasGlobalF = mappaHasGlobalFilter();
@@ -13706,6 +13712,7 @@ function renderMappa(){
         <button type="button" class="mdx-mbtn" data-mlocate ${(ctx.hereReg || ctx.isCustomLoc) ? '' : 'disabled'} title="${esc(ctx.curLoc ? '当前位置：'+ctx.curLoc : '定位至当前已踏足地域')}">📍 定位${ctx.hereReg ? `·${esc(ctx.hereReg.short||ctx.hereReg.mapLabel)}` : (ctx.isCustomLoc ? '·未测绘地界' : '')}</button>
         ${(!subObj && exp.isExplored('ow_wonderland')) ? `<button type="button" class="mdx-mbtn rabbit" data-mwonder-roll title="重抽不可思议之国兔子洞在五洲森林的随机落点">🎲 兔子洞</button>` : ''}
         ${!subObj ? `<button type="button" class="mdx-mbtn${(S.fbarOpen||hasFilter)?' on':''}" data-mfbar-toggle title="展开/收起高级筛选、图层开关与风貌导览">⚙️ 筛选/图层${hasFilter?' ●':''}</button>` : ''}
+        <button type="button" class="mdx-mbtn${(S.lblScale||1)>1.05?' on':''}" data-mlbl-scale title="切换地图地名大小（标准 / 大字 / 超大）">${lblScaleTxt}</button>
         <button type="button" class="mdx-mbtn${S.wide?' on':''}" data-mwide title="拓宽舆图工作台并启用左右分栏视图">⛶ 宽幅</button>
         <button type="button" class="mdx-mbtn" data-mfs title="切换魔典全屏阅览模式">全屏</button>
         <button type="button" class="mdx-mbtn${S.cardOpen?'':' on'}" data-mcard-toggle>${S.cardOpen ? '收起详情' : '展开详情'}</button>
@@ -13820,8 +13827,18 @@ function bindMappa(root){
 
   let cachedExp = mappaExplorationState();
   let cachedCtx = mappaLiveContext();
+  const getStageK = () => {
+    const vw = S.subHub ? 1800 : MAPPA_VW;
+    const vh = S.subHub ? 1060 : MAPPA_VH;
+    let k = mappaEstimatePxPerUnit(vw, vh);
+    if(stageEl){
+      const r = stageEl.getBoundingClientRect();
+      if(r.width > 40 && r.height > 40) k = Math.min(r.width / vw, r.height / vh);
+    }
+    return k * (S.subHub ? 2.0 : 1);
+  };
   let lastSubActive = mappaIsSubActive();
-  let lastInvBucket = mappaQuantizeInv(S.z);
+  let lastInvBucket = mappaQuantizeInv(S.z, getStageK(), S.lblScale || 1);
   let lastLodBand = mappaLodBandOf(S.z, S.ck3Mode);
   let lastSelId = S.selId;
   let lastFogSelId = S.selFogId;
@@ -14105,7 +14122,7 @@ function bindMappa(root){
     vpEl.setAttribute('transform', `translate(${S.tx.toFixed(1)}, ${S.ty.toFixed(1)}) scale(${S.z.toFixed(3)})`);
     setZpctText(S.z);
 
-    const nextInv = mappaQuantizeInv(S.z);
+    const nextInv = mappaQuantizeInv(S.z, getStageK(), S.lblScale || 1);
     if(nextInv !== lastInvBucket){
       lastInvBucket = nextInv;
       svgEl.style.setProperty('--mm-inv', nextInv);
@@ -14414,6 +14431,28 @@ function bindMappa(root){
     if(S.showHabitat) S.cardOpen = true;
     syncMappaUI({ selectOnly:true });
   });
+  root.querySelector('[data-mlbl-scale]')?.addEventListener('click', () => {
+    const cur = S.lblScale || 1;
+    S.lblScale = cur < 1.2 ? 1.35 : (cur < 1.55 ? 1.7 : 1);
+    const b = root.querySelector('[data-mlbl-scale]');
+    if(b){
+      b.textContent = S.lblScale >= 1.6 ? 'Aa 超大' : (S.lblScale >= 1.25 ? 'Aa 大字' : 'Aa 字号');
+      b.classList.toggle('on', S.lblScale > 1.05);
+    }
+    applyCommittedViewport(false);
+  });
+  if(stageEl){
+    requestAnimationFrame(() => applyCommittedViewport(false));
+    if(typeof ResizeObserver === 'function'){
+      let roRaf = 0;
+      const ro = new ResizeObserver(() => {
+        if(!stageEl.isConnected){ ro.disconnect(); return; }
+        if(roRaf) return;
+        roRaf = requestAnimationFrame(() => { roRaf = 0; applyCommittedViewport(false); });
+      });
+      ro.observe(stageEl);
+    }
+  }
   root.querySelector('[data-mwide]')?.addEventListener('click', () => {
     S.wide = !S.wide;
     syncMappaUI({ chromeOnly:true, skipDrawer:true });
@@ -22725,6 +22764,7 @@ function renderRitual(keepScroll){
     const rmWorld = rit.querySelector('[data-rmap-world]');
     const rmPct = rit.querySelector('[data-rmzpct]');
     if(rmStage && rmWorld){
+      const rmSvg = rmWorld.querySelector('.mdx-map-svg');
       const applyRm = ()=>{
         const z = Math.max(1, Math.min(25, Number(R.rmapZ) || 1));
         const rect = rmStage.getBoundingClientRect();
@@ -22735,8 +22775,13 @@ function renderRitual(keepScroll){
         R.rmapTx = z <= 1.001 ? 0 : Math.max(minTx, Math.min(maxTx, Number(R.rmapTx) || 0));
         R.rmapTy = z <= 1.001 ? 0 : Math.max(minTy, Math.min(maxTy, Number(R.rmapTy) || 0));
         rmWorld.style.transform = `translate(${R.rmapTx.toFixed(1)}px,${R.rmapTy.toFixed(1)}px) scale(${R.rmapZ.toFixed(3)})`;
+        if(rmSvg && typeof window.__mappaCalcInv === 'function'){
+          const k = Math.min(w / 4646.4, h / 1766.4);
+          rmSvg.style.setProperty('--mm-inv', window.__mappaCalcInv(R.rmapZ, k, 1));
+        }
         if(rmPct) rmPct.textContent = Math.round(R.rmapZ * 100) + '%';
       };
+      requestAnimationFrame(applyRm);
       const zoomAround = (factor, cx, cy)=>{
         const rect = rmStage.getBoundingClientRect();
         const oldZ = Number(R.rmapZ) || 1;

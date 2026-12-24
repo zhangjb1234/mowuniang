@@ -5276,6 +5276,7 @@ function renderRitual(keepScroll){
     const rmWorld = rit.querySelector('[data-rmap-world]');
     const rmPct = rit.querySelector('[data-rmzpct]');
     if(rmStage && rmWorld){
+      const rmSvg = rmWorld.querySelector('.mdx-map-svg');
       const applyRm = ()=>{
         const z = Math.max(1, Math.min(25, Number(R.rmapZ) || 1));
         const rect = rmStage.getBoundingClientRect();
@@ -5286,8 +5287,13 @@ function renderRitual(keepScroll){
         R.rmapTx = z <= 1.001 ? 0 : Math.max(minTx, Math.min(maxTx, Number(R.rmapTx) || 0));
         R.rmapTy = z <= 1.001 ? 0 : Math.max(minTy, Math.min(maxTy, Number(R.rmapTy) || 0));
         rmWorld.style.transform = `translate(${R.rmapTx.toFixed(1)}px,${R.rmapTy.toFixed(1)}px) scale(${R.rmapZ.toFixed(3)})`;
+        if(rmSvg && typeof window.__mappaCalcInv === 'function'){
+          const k = Math.min(w / 4646.4, h / 1766.4);
+          rmSvg.style.setProperty('--mm-inv', window.__mappaCalcInv(R.rmapZ, k, 1));
+        }
         if(rmPct) rmPct.textContent = Math.round(R.rmapZ * 100) + '%';
       };
+      requestAnimationFrame(applyRm);
       const zoomAround = (factor, cx, cy)=>{
         const rect = rmStage.getBoundingClientRect();
         const oldZ = Number(R.rmapZ) || 1;
