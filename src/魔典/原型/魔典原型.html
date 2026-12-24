@@ -4329,6 +4329,17 @@ function enterReadingChapter(){
   tome.classList.remove('rit-on');
   showFloor(FLOORS.length>1 ? 1 : 0, 1);
 }
+function escapeSlashSendArg(text){
+  /* SillyTavern STScript /send 参数转义：
+     `|` / `||` 是管道命令分隔符，未转义会直接截断其后全部文本（常见于行囊/设定里的 `|` 分隔）；
+     `{:` / `:}` 为闭包定界符、`"` 为引号定界符、`\` 为转义符；普通中英文与全角符号原样保留。 */
+  return String(text || '')
+    .replace(/\\(?=[|{}":])/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\{:/g, '\\{:')
+    .replace(/:\}/g, ':\\}')
+    .replace(/"/g, '\\"');
+}
 async function tavernSend(text){
   const trimmed = (text||'').trim();
   if(!trimmed || letSend.disabled) return;
@@ -4337,7 +4348,7 @@ async function tavernSend(text){
   let ok = false;
   try{
     if(typeof triggerSlash === 'function'){
-      await triggerSlash('/send ' + trimmed);
+      await triggerSlash('/send ' + escapeSlashSendArg(trimmed));
       await triggerSlash('/trigger await=true');
       ok = true;
       if(stage==='awaiting') enterReadingChapter();

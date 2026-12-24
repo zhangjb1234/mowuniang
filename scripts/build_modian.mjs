@@ -657,8 +657,32 @@ for (const rule of REQUIRED_DIST_CSS) {
     }
     if (!dist.includes('data-mlbl-scale')) throw new Error('[Gate 6g FAIL] Map label scale button missing in dist');
   }
+  // Gate 6h: STScript /send pipe/closure/quote escaping guard (prevents truncating opening prompt at `|`)
+  {
+    if (dist.includes("triggerSlash('/send ' + trimmed)")) {
+      throw new Error('[Gate 6h FAIL] Regression: raw unescaped triggerSlash("/send " + trimmed) found in dist!');
+    }
+    const aE = dist.indexOf('function escapeSlashSendArg(');
+    const bE = dist.indexOf('async function tavernSend(', aE);
+    if (aE < 0 || bE < 0) throw new Error('[Gate 6h FAIL] escapeSlashSendArg missing in dist');
+    const esb = {};
+    vm.createContext(esb);
+    vm.runInContext(dist.slice(aE, bE) + '\nthis._esc = escapeSlashSendArg;', esb);
+    const s1 = esb._esc('行囊：古代炼金铠甲 | 圣剑 || 银币×50\n心界住民：莉姆露娅');
+    if (s1 !== '行囊：古代炼金铠甲 \\| 圣剑 \\|\\| 银币×50\n心界住民：莉姆露娅') {
+      throw new Error('[Gate 6h FAIL] Pipe escape mismatch: ' + s1);
+    }
+    const s2 = esb._esc('备注："测试" {:闭包:} \\|保留');
+    if (s2 !== '备注：\\"测试\\" \\{:闭包:\\} \\\\\\|保留') {
+      throw new Error('[Gate 6h FAIL] Quote/closure/backslash escape mismatch: ' + s2);
+    }
+    const plain = '命运基调：被世界眷顾（普通中文·全角｜符号不动）';
+    if (esb._esc(plain) !== plain) {
+      throw new Error('[Gate 6h FAIL] Plain text altered unexpectedly!');
+    }
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave & Mobile map font verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Mobile map font & STScript /send escape verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
