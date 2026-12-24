@@ -11189,12 +11189,12 @@ function mappaEstimatePxPerUnit(vw, vh){
 
 function mappaQuantizeInv(z, pxPerUnit, userScale){
   const zz = Math.max(1, Number(z) || 1);
-  const k = Math.max(0.05, Math.min(1.5, Number(pxPerUnit) || mappaEstimatePxPerUnit(MAPPA_VW, MAPPA_VH)));
-  const us = Math.max(0.75, Math.min(2.2, Number(userScale) || 1));
-  const targetM = (0.42 + 1.82 * (1 - Math.exp(-(zz - 1) / 5.2))) * us;
+  const k = Math.max(0.04, Math.min(1.5, Number(pxPerUnit) || mappaEstimatePxPerUnit(MAPPA_VW, MAPPA_VH)));
+  const us = Math.max(0.65, Math.min(2.0, Number(userScale) || 1));
+  const targetM = (0.28 + 1.26 * (1 - Math.exp(-(zz - 1) / 8.5))) * us;
   let inv = targetM / (zz * k);
-  const maxInv = (zz < 1.5 ? 1.65 : zz < 2.2 ? 2.4 : zz < 3.5 ? 3.2 : 4.2) * us;
-  inv = Math.max(0.14, Math.min(maxInv, inv));
+  const maxInv = (zz < 1.5 ? 1.25 : zz < 2.2 ? 1.65 : zz < 4.0 ? 2.1 : 2.6) * us;
+  inv = Math.max(0.11, Math.min(maxInv, inv));
   return (Math.round(inv * 25) / 25).toFixed(3);
 }
 if(typeof window !== 'undefined') window.__mappaCalcInv = mappaQuantizeInv;
@@ -13590,7 +13590,7 @@ function renderMappa(){
   const vh = subObj ? 1060 : MAPPA_VH;
   const estK = mappaEstimatePxPerUnit(vw, vh) * (subObj ? 2.0 : 1);
   const inv = mappaQuantizeInv(S.z, estK, S.lblScale || 1);
-  const lblScaleTxt = (S.lblScale || 1) >= 1.6 ? 'Aa 超大' : ((S.lblScale || 1) >= 1.25 ? 'Aa 大字' : 'Aa 字号');
+  const lblScaleTxt = (S.lblScale || 1) >= 1.45 ? 'Aa 超大' : ((S.lblScale || 1) >= 1.18 ? 'Aa 大字' : ((S.lblScale || 1) < 0.9 ? 'Aa 小字' : 'Aa 字号'));
   const customBg = (!subObj && S.layer === 'surface') ? mappaReadCustomBg() : '';
   const hasFilter = mappaHasAnyFilter();
   const hasGlobalF = mappaHasGlobalFilter();
@@ -13712,7 +13712,7 @@ function renderMappa(){
         <button type="button" class="mdx-mbtn" data-mlocate ${(ctx.hereReg || ctx.isCustomLoc) ? '' : 'disabled'} title="${esc(ctx.curLoc ? '当前位置：'+ctx.curLoc : '定位至当前已踏足地域')}">📍 定位${ctx.hereReg ? `·${esc(ctx.hereReg.short||ctx.hereReg.mapLabel)}` : (ctx.isCustomLoc ? '·未测绘地界' : '')}</button>
         ${(!subObj && exp.isExplored('ow_wonderland')) ? `<button type="button" class="mdx-mbtn rabbit" data-mwonder-roll title="重抽不可思议之国兔子洞在五洲森林的随机落点">🎲 兔子洞</button>` : ''}
         ${!subObj ? `<button type="button" class="mdx-mbtn${(S.fbarOpen||hasFilter)?' on':''}" data-mfbar-toggle title="展开/收起高级筛选、图层开关与风貌导览">⚙️ 筛选/图层${hasFilter?' ●':''}</button>` : ''}
-        <button type="button" class="mdx-mbtn${(S.lblScale||1)>1.05?' on':''}" data-mlbl-scale title="切换地图地名大小（标准 / 大字 / 超大）">${lblScaleTxt}</button>
+        <button type="button" class="mdx-mbtn${Math.abs((S.lblScale||1)-1)>0.05?' on':''}" data-mlbl-scale title="切换地图地名大小（标准 / 大字 / 超大 / 小字）">${lblScaleTxt}</button>
         <button type="button" class="mdx-mbtn${S.wide?' on':''}" data-mwide title="拓宽舆图工作台并启用左右分栏视图">⛶ 宽幅</button>
         <button type="button" class="mdx-mbtn" data-mfs title="切换魔典全屏阅览模式">全屏</button>
         <button type="button" class="mdx-mbtn${S.cardOpen?'':' on'}" data-mcard-toggle>${S.cardOpen ? '收起详情' : '展开详情'}</button>
@@ -14433,11 +14433,11 @@ function bindMappa(root){
   });
   root.querySelector('[data-mlbl-scale]')?.addEventListener('click', () => {
     const cur = S.lblScale || 1;
-    S.lblScale = cur < 1.2 ? 1.35 : (cur < 1.55 ? 1.7 : 1);
+    S.lblScale = cur < 0.9 ? 1 : (cur < 1.15 ? 1.28 : (cur < 1.45 ? 1.55 : 0.78));
     const b = root.querySelector('[data-mlbl-scale]');
     if(b){
-      b.textContent = S.lblScale >= 1.6 ? 'Aa 超大' : (S.lblScale >= 1.25 ? 'Aa 大字' : 'Aa 字号');
-      b.classList.toggle('on', S.lblScale > 1.05);
+      b.textContent = S.lblScale >= 1.45 ? 'Aa 超大' : (S.lblScale >= 1.18 ? 'Aa 大字' : (S.lblScale < 0.9 ? 'Aa 小字' : 'Aa 字号'));
+      b.classList.toggle('on', Math.abs(S.lblScale - 1) > 0.05);
     }
     applyCommittedViewport(false);
   });

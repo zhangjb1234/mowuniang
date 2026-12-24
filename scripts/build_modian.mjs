@@ -642,15 +642,15 @@ for (const rule of REQUIRED_DIST_CSS) {
     const msb = { window: { innerWidth: 360, innerHeight: 740 }, MAPPA_VW: 4646.4, MAPPA_VH: 1766.4 };
     vm.createContext(msb);
     vm.runInContext(dist.slice(aM, bM) + '\nthis._inv = mappaQuantizeInv;', msb);
-    const kPortrait = 360 / 4646.4;
+    const kPortrait = 260 / 4646.4;
     const inv1 = Number(msb._inv(1, kPortrait, 1));
-    const inv12 = Number(msb._inv(12, kPortrait, 1));
+    const inv7 = Number(msb._inv(7, kPortrait, 1));
     const inv20 = Number(msb._inv(20, kPortrait, 1));
-    const city12px = 7.0 * inv12 * 12 * kPortrait;
+    const city7px = 7.0 * inv7 * 7 * kPortrait;
     const city20px = 7.0 * inv20 * 20 * kPortrait;
-    if (inv1 > 1.8) throw new Error(`[Gate 6g FAIL] Overview z=1 inv too large (${inv1})`);
-    if (city12px < 11 || city20px < 13) {
-      throw new Error(`[Gate 6g FAIL] Portrait mobile city font too small: 12x=${city12px.toFixed(1)}px, 20x=${city20px.toFixed(1)}px`);
+    if (inv1 > 1.4) throw new Error(`[Gate 6g FAIL] Overview z=1 inv too large (${inv1})`);
+    if (city7px < 5.5 || city7px > 8.5 || city20px < 8.5 || city20px > 12.5) {
+      throw new Error(`[Gate 6g FAIL] Portrait mobile city font out of Goldilocks band: 7x=${city7px.toFixed(1)}px, 20x=${city20px.toFixed(1)}px`);
     }
     if (!dist.includes('data-mlbl-scale')) throw new Error('[Gate 6g FAIL] Map label scale button missing in dist');
   }
