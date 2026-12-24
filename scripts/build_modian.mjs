@@ -680,6 +680,9 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (esb._esc(plain) !== plain) {
       throw new Error('[Gate 6h FAIL] Plain text altered unexpectedly!');
     }
+    for (const tok of ['inline-letter', 'let-drag-handle', 'toggleChoiceDraft', 'syncInlineComposer', 'initLetterDrag']) {
+      if (!dist.includes(tok)) throw new Error(`[Gate 6h FAIL] Missing inline/draggable letter feature in dist: ${tok}`);
+    }
   }
 }
 console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Mobile map font & STScript /send escape verified');

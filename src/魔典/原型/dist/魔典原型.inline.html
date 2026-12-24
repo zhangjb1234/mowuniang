@@ -7833,6 +7833,11 @@ function renderFloor(f, floorIdx){
   const nyTip = r.nyTips ? `<div class="choice-tips"><span class="ctp-k">TIPS</span><span class="ctp-v">${esc(r.nyTips)}</span></div>` : '';
   const choices = (r.options.length || nyTip) ? `<div class="choices">${r.options.map((o,i)=>
     `<button class="choice-slip" data-choice="${esc(o.text)}"><span class="cs-text">${esc(o.text)}</span><span class="cs-tag">${esc(o.label)}</span></button>`).join('')}${nyTip}</div>` : '';
+  const inlineLetter = !r.cover ? `<section class="inline-letter" aria-label="文末呈函输入栏">
+    <div class="il-head"><span class="il-sign">呈函 · 续写</span><span class="il-hint">${r.options.length?'点上方选项直接追加，可多选组合':'在此直接落笔，回车换行'}</span></div>
+    <textarea class="il-body" rows="3" enterkeyhint="newline" placeholder="${r.options.length?'点选上方任意选项可连续叠入（再点同项可撤销），也可直接补充文字…':'在此直接输入你的行动或对话（回车换行，写完点「寄出」）'}"></textarea>
+    <div class="il-foot"><span class="il-count"></span><button type="button" class="il-clear">清空</button><button type="button" class="il-pop" title="切换至可拖动悬浮呈函窗">浮窗</button><button type="button" class="let-send il-send"><span>寄出</span></button></div>
+  </section>` : '';
   const scribe = r.updates ? '命运已誊录 · 状态簿已归档' : '';
   /* 预设留言（只读标签，不生成）：
      猫神留言（Reborn）+ 小此末尾留言（Izumi）常显在页末；
@@ -7853,7 +7858,7 @@ function renderFloor(f, floorIdx){
       ${r.header?`<div class="chapter-tag"><h2>${esc(r.header)}</h2><span class="ct-rule"></span><span class="ct-latin">CAPVT ${f.idx}</span></div>`:''}${r.lxLabel && (r.lxLabel.meta || r.lxLabel.taste || r.lxLabel.tags.length) ? `<div class="lx-label">${r.lxLabel.meta?`<div class="lx-meta">${esc(r.lxLabel.meta)}</div>`:''}${r.lxLabel.taste?`<div class="lx-taste">${esc(r.lxLabel.taste)}</div>`:''}${r.lxLabel.tags.length?`<div class="lx-tags">${r.lxLabel.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>` : ''/* [修改 38] 拉刻西斯酒签签面：只在拉刻西斯楼层出现，其余楼层输出不变 */}
       <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg)}</div>
       ${catSlip}${mieSlip}${waveSlip}${tailSlip}
-      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${r.waveFolds ? r.waveFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}
+      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${r.waveFolds ? r.waveFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}${inlineLetter}
     </div>
     <footer class="folio-foot">
       <button class="ff-nav ff-prev" data-fnav="prev" ${prevOk?'':'disabled'} aria-label="上一页">‹ 上一页</button>
@@ -8305,6 +8310,7 @@ const epEl = document.getElementById('endpaper');
 const ritOpen = ()=> window.__ritual && window.__ritual.isOpen();
 const epOpen = ()=> epEl.classList.contains('open');
 addEventListener('keydown', e=>{
+  if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if(insertOpen) { if(e.key==='Escape') closeInsert(); return; }
   if(tocOpen()) { if(e.key==='Escape') closeToc(); return; }
   if(ritOpen()) return; // 仪典不接受书页键
@@ -8321,6 +8327,7 @@ addEventListener('keydown', e=>{
 /* 触摸手势：横滑翻楼层，竖滑读当前楼层（方向占优判定，斜滑不误触） */
 let touchStart = null;
 addEventListener('touchstart', e=>{
+  if(e.target && e.target.closest && e.target.closest('#letter,.inline-letter')) { touchStart = null; return; }
   const t = e.touches[0];
   touchStart = { x: t.clientX, y: t.clientY };
 }, {passive:true});
@@ -8334,10 +8341,76 @@ addEventListener('touchend', e=>{
   if(dx > 0){ if(cur>1) showFloor(cur-1,-1); else setStage('cover'), showCover(); }
   else if(cur>=1 && cur<FLOORS.length-1) showFloor(cur+1,1);
 }, {passive:true});
+function syncInlineComposer(){
+  const ilBody = pageBase.querySelector('.inline-letter .il-body');
+  const ilCnt  = pageBase.querySelector('.inline-letter .il-count');
+  const val = letBody ? letBody.value : '';
+  if(ilBody && ilBody.value !== val){
+    ilBody.value = val;
+    ilBody.style.height = 'auto';
+    ilBody.style.height = Math.max(74, Math.min(ilBody.scrollHeight + 2, 220)) + 'px';
+  }
+  if(ilCnt){
+    const n = [...val].length;
+    ilCnt.textContent = n ? `已书 ${n} 字` : '';
+  }
+  const lines = new Set(val.split(/\r?\n/).map(s=>s.trim()).filter(Boolean));
+  pageBase.querySelectorAll('[data-choice]').forEach(b=>{
+    const ch = String(b.dataset.choice || '').trim();
+    b.classList.toggle('picked', !!(ch && lines.has(ch)));
+  });
+}
+function toggleChoiceDraft(choiceText){
+  const ch = String(choiceText || '').trim();
+  if(!ch) return;
+  const curLines = letBody.value ? letBody.value.split(/\r?\n/) : [];
+  const normIdx = curLines.findIndex(l => l.trim() === ch);
+  let nextVal = '';
+  if(normIdx >= 0){
+    curLines.splice(normIdx, 1);
+    nextVal = curLines.join('\n').replace(/^\n+|\n+$/g, '');
+  }else{
+    const base = letBody.value.replace(/\s+$/, '');
+    nextVal = base ? (base + '\n' + ch) : ch;
+  }
+  letBody.value = nextVal;
+  updLetterCount();
+  syncInlineComposer();
+  const ilBody = pageBase.querySelector('.inline-letter .il-body');
+  if(!letterEl.classList.contains('open') && ilBody){
+    try{ ilBody.scrollIntoView({ behavior:'smooth', block:'nearest' }); }catch(e){}
+  }else{
+    openLetter();
+    try{ letBody.setSelectionRange(nextVal.length, nextVal.length); }catch(e){}
+  }
+}
 function bindChoices(){
   pageBase.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click', ()=>{
-    enterDraft(b.dataset.choice);
+    toggleChoiceDraft(b.dataset.choice);
   }));
+  const il = pageBase.querySelector('.inline-letter');
+  if(il){
+    const ilBody = il.querySelector('.il-body');
+    const ilSend = il.querySelector('.il-send');
+    const ilClr  = il.querySelector('.il-clear');
+    const ilPop  = il.querySelector('.il-pop');
+    if(ilBody){
+      ilBody.addEventListener('input', ()=>{
+        letBody.value = ilBody.value;
+        ilBody.style.height = 'auto';
+        ilBody.style.height = Math.max(74, Math.min(ilBody.scrollHeight + 2, 220)) + 'px';
+        updLetterCount();
+        syncInlineComposer();
+      });
+    }
+    if(ilClr) ilClr.addEventListener('click', ()=>{
+      letBody.value = ''; updLetterCount(); syncInlineComposer();
+      if(ilBody) ilBody.focus();
+    });
+    if(ilPop) ilPop.addEventListener('click', ()=>{ openLetter(); letBody.focus(); });
+    if(ilSend) ilSend.addEventListener('click', ()=>tavernSend(ilBody ? ilBody.value : letBody.value));
+    syncInlineComposer();
+  }
 }
 
 /* ================================================================
@@ -8370,7 +8443,9 @@ function updLetterCount(){
  * 故此处一律用 offsetLeft/offsetTop/offsetWidth（缩放前的布局坐标），
  * 夹逼也用 stage.clientWidth/Height（同样是局部坐标），全程不碰 rect。
  */
-function positionLetter(){
+let letterCustomPos = null;
+function positionLetter(resetPos){
+  if(resetPos){ letterCustomPos = null; letterEl.classList.remove('dragged'); }
   const stage = tome.parentElement || document.getElementById('stage');
   const sw = stage.clientWidth  || window.innerWidth;
   const sh = stage.clientHeight || window.innerHeight;
@@ -8378,14 +8453,60 @@ function positionLetter(){
   const lh = letterEl.offsetHeight || 240;
   const pad = 10;
   const lift = sw <= 760 ? 62 : 26;   // 手机端为书签底栏留位
-  // 局部坐标：tome.offsetLeft/Top 已是相对 #stage 的布局偏移（flex 居中已算好）
-  let lx = tome.offsetLeft + (tome.offsetWidth  - lw) / 2;
-  let ly = tome.offsetTop  + (tome.offsetHeight - lh) - lift;
+  let lx = letterCustomPos ? letterCustomPos.x : (tome.offsetLeft + (tome.offsetWidth  - lw) / 2);
+  let ly = letterCustomPos ? letterCustomPos.y : (tome.offsetTop  + (tome.offsetHeight - lh) - lift);
   lx = Math.min(Math.max(pad, lx), Math.max(pad, sw - lw - pad));
   ly = Math.min(Math.max(pad, ly), Math.max(pad, sh - lh - pad));
   letterEl.style.left = Math.round(lx) + 'px';
   letterEl.style.top  = Math.round(ly) + 'px';
 }
+/* 悬浮呈函标题栏拖动（鼠标 + 触屏，自动换算伪全屏 #stage zoom 坐标，双击或点「归位」复位） */
+(function initLetterDrag(){
+  const handle = document.getElementById('let-drag-handle');
+  const resetBtn = document.getElementById('let-reset-pos');
+  if(resetBtn) resetBtn.addEventListener('click', (e)=>{ e.stopPropagation(); positionLetter(true); });
+  if(!handle) return;
+  handle.addEventListener('dblclick', (e)=>{
+    if(e.target && e.target.closest && e.target.closest('button')) return;
+    positionLetter(true);
+  });
+  let drag = null;
+  handle.addEventListener('pointerdown', (e)=>{
+    if(e.button && e.button !== 0) return;
+    if(e.target && e.target.closest && e.target.closest('button')) return;
+    const stage = tome.parentElement || document.getElementById('stage');
+    const sr = stage.getBoundingClientRect();
+    const zScale = (sr.width > 0 && stage.clientWidth > 0) ? (sr.width / stage.clientWidth) : 1;
+    const lx0 = parseFloat(letterEl.style.left) || letterEl.offsetLeft || 0;
+    const ly0 = parseFloat(letterEl.style.top)  || letterEl.offsetTop  || 0;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx0, ly0, zScale, stage };
+    letterEl.classList.add('dragging');
+    try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+  });
+  handle.addEventListener('pointermove', (e)=>{
+    if(!drag || e.pointerId !== drag.id) return;
+    const sw = drag.stage.clientWidth  || window.innerWidth;
+    const sh = drag.stage.clientHeight || window.innerHeight;
+    const lw = letterEl.offsetWidth  || Math.min(560, sw * .92);
+    const lh = letterEl.offsetHeight || 240;
+    const pad = 8;
+    const nx = Math.min(Math.max(pad, drag.lx0 + (e.clientX - drag.x0) / drag.zScale), Math.max(pad, sw - lw - pad));
+    const ny = Math.min(Math.max(pad, drag.ly0 + (e.clientY - drag.y0) / drag.zScale), Math.max(pad, sh - lh - pad));
+    letterCustomPos = { x: nx, y: ny };
+    letterEl.classList.add('dragged');
+    letterEl.style.left = Math.round(nx) + 'px';
+    letterEl.style.top  = Math.round(ny) + 'px';
+  });
+  const endDrag = (e)=>{
+    if(!drag || (e && e.pointerId != null && e.pointerId !== drag.id)) return;
+    letterEl.classList.remove('dragging');
+    try{ handle.releasePointerCapture(drag.id); }catch(err){}
+    drag = null;
+  };
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+})();
 function openLetter(){
   positionLetter();
   letterEl.classList.add('open');
@@ -8398,11 +8519,12 @@ function persistDraft(){ /* 用户定：信笺「用过即抛」——不落盘�
 function enterDraft(text){
   letBody.value = text;
   openLetter();
+  syncInlineComposer();
   letBody.focus();
   try{ letBody.setSelectionRange(text.length, text.length); }catch(e){}
   persistDraft();
 }
-letBody.addEventListener('input', ()=>{ persistDraft(); updLetterCount(); });
+letBody.addEventListener('input', ()=>{ persistDraft(); updLetterCount(); syncInlineComposer(); });
 window.addEventListener('resize', ()=>{ if(letterEl.classList.contains('open')) positionLetter(); });
 // 全屏态切换会改 #stage 的 zoom 与 .tome 尺寸（不触发 window resize），故显式重定位
 if(window.MutationObserver){
@@ -8412,7 +8534,7 @@ if(window.MutationObserver){
 /* 旧悬浮球位置记忆的遗留键，顺手清退（一次性：信笺与 NPC 表单皆不留痕） */
 document.getElementById('let-close').addEventListener('click', closeLetter);
 document.getElementById('let-clear').addEventListener('click', ()=>{
-  letBody.value=''; persistDraft(); updLetterCount(); letBody.focus();
+  letBody.value=''; persistDraft(); updLetterCount(); syncInlineComposer(); letBody.focus();
 });
 /* 用户定：信笺用过即抛 —— 启动即清掉遗留草稿，且不再回填 */
 wipeTransient();
@@ -8464,8 +8586,12 @@ function escapeSlashSendArg(text){
 async function tavernSend(text){
   const trimmed = (text||'').trim();
   if(!trimmed || letSend.disabled) return;
+  const ilSendBtn = pageBase.querySelector('.inline-letter .il-send');
+  const ilBodyEl  = pageBase.querySelector('.inline-letter .il-body');
   letterEl.classList.add('sending');
   letSend.disabled = true; letBody.disabled = true;
+  if(ilSendBtn) ilSendBtn.disabled = true;
+  if(ilBodyEl)  ilBodyEl.disabled  = true;
   let ok = false;
   try{
     if(typeof triggerSlash === 'function'){
@@ -8489,7 +8615,9 @@ async function tavernSend(text){
   }finally{
     letterEl.classList.remove('sending');
     letSend.disabled = false; letBody.disabled = false;
-    if(ok){ letBody.value=''; updLetterCount(); persistDraft(); closeLetter(); }
+    if(ilSendBtn) ilSendBtn.disabled = false;
+    if(ilBodyEl)  ilBodyEl.disabled  = false;
+    if(ok){ letBody.value=''; updLetterCount(); syncInlineComposer(); persistDraft(); closeLetter(); }
   }
 }
 document.getElementById('fs-toggle').addEventListener('click', toggleFullscreen);
