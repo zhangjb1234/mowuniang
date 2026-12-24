@@ -684,8 +684,91 @@ for (const rule of REQUIRED_DIST_CSS) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6h FAIL] Missing inline/draggable letter feature in dist: ${tok}`);
     }
   }
+  // Gate 6i: 图灵 Gemini N+C 岚之山 full compatibility check
+  const sampleTuring = [
+    '好的，让我严格按照格式思考。',
+    '<!-- begin_of_Subtext_think -->',
+    '<think> </think>',
+    '<build>',
+    '叙事推进构思：注意不要在 build 规划里提前触发 <魔物生成> 或泄露给正文。',
+    '</build>',
+    '<time>',
+    'time: 魔王历1205年4月15日·满月(晴朗微风)☆10:30-10:50(搬运红矿)',
+    'scene: 雷斯卡特耶·东街·工匠行会料场',
+    '</time>',
+    '<turing_weather>',
+    '当前天气：晴，微风',
+    '明天天气：多云',
+    '后天天气：小雨',
+    '大后天天气：晴',
+    '</turing_weather>',
+    '<fiction_notice>本段纯属奇幻虚构创作。</fiction_notice>',
+    '<content>',
+    '<sonnet>铁砧鸣响于赤矿之晨\n巨力惊醒沉睡的工坊</sonnet>',
+    '<!-- 模拟段落：草稿优化标记不应露出 -->',
+    '弥萝拍着三百斤红矿箱大笑出声，顺手端来一碗冰凉麦芽甜酒。',
+    '<math>Turing：阁下，长期看小说容易影响智力，求 ∫x^2 dx。</math>',
+    '<sonnet>麦酒微凉而约期将至\n南渠风声暗藏新章</sonnet>',
+    '</content>',
+    '<魔物生成>',
+    '种族：荷斯陶洛斯',
+    '姓名：弥萝',
+    '</魔物生成>',
+    '<parallel_world>',
+    '堤露埃拉：王城尖塔/批阅公文/留意到东街传来的喧闹声。',
+    '</parallel_world>',
+    '<grudge_board>',
+    '【恩】弥萝：赏识<user>怪力｜预计今日午后兑现卤肉午饭。',
+    '</grudge_board>',
+    '<summary>魔王历1205年4月15日，雷斯卡特耶工匠行会，主角举起红矿箱获弥萝录用。</summary>',
+    '<critique>本轮动作节奏干脆利落，对白连排自然，形容词克制到位。</critique>',
+    '<choices>',
+    '<user>接过麦酒痛饮，继续卸完剩下的红矿箱',
+    '<user>借口洗手去南面水渠查探寒意',
+    '弥萝拉着你参观锻造炉并展示稀有矿石',
+    '路过的狼耳女工起哄要和你比掰手腕',
+    '<user>故意把矿箱重重砸地吓唬挑事的工头',
+    '料场后巷忽然传来异样猫叫与空间涟漪',
+    '</choices>',
+    '<UpdateVariable><Analysis>- ok</Analysis><JSONPatch>[]</JSONPatch></UpdateVariable>'
+  ].join('\n');
+  const ptr = sb._parseFloor(sampleTuring);
+  const trProse = JSON.stringify(ptr.flow);
+  if (!ptr.header.includes('工匠行会料场') || /time:|scene:|☆/.test(ptr.header)) {
+    throw new Error('[Gate 6i FAIL] Turing <time> header broken: ' + ptr.header);
+  }
+  if (/叙事推进构思|虚构创作|模拟段落|影响智力|批阅公文|卤肉午饭|本轮动作节奏|begin_of_Subtext_think/.test(trProse)) {
+    throw new Error('[Gate 6i FAIL] Turing meta/build/math leaked into prose: ' + trProse);
+  }
+  if (!ptr.flow.some(x => x.type === 'prose' && x.text.includes('冰凉麦芽甜酒')) || !ptr.flow.some(x => x.type === 'prose' && x.text.includes('*铁砧鸣响于赤矿之晨*'))) {
+    throw new Error('[Gate 6i FAIL] Turing <content> or <sonnet> prose missing: ' + trProse);
+  }
+  if (!ptr.turingFolds || ptr.turingFolds.length !== 4) {
+    throw new Error(`[Gate 6i FAIL] Expected 4 turingFolds (weather/parallel/grudge/summary), got ${(ptr.turingFolds||[]).length}`);
+  }
+  if (!ptr.turingNotes || ptr.turingNotes.length !== 1 || !ptr.turingNotes[0].text.includes('动作节奏干脆利落')) {
+    throw new Error('[Gate 6i FAIL] Turing <critique> missing: ' + JSON.stringify(ptr.turingNotes));
+  }
+  if (ptr.options.length !== 6 || !ptr.options[0].text.startsWith('你接过麦酒') || ptr.options[0].label !== '路线一') {
+    throw new Error('[Gate 6i FAIL] Turing 6-option <choices> parse failed: ' + JSON.stringify(ptr.options));
+  }
+  if (ptr.cards.length !== 1 || ptr.updates !== 1) {
+    throw new Error(`[Gate 6i FAIL] Turing card/updates broken: cards=${ptr.cards.length}, updates=${ptr.updates}`);
+  }
+  // Gate 6i edge checks: prefill-cut </build>, <judge_think>, Chinese-tag folds (<女性生理>/<改>) & Wave+<turing_weather> non-collision
+  const ptrEdge = sb._parseFloor([
+    'prefill内部构思提到 <魔物生成>种族：史莱姆</魔物生成>',
+    '</build>',
+    '<judge_think>战斗检定内部演算</judge_think>',
+    '<content><正文>酒馆壁炉劈啪作响。</正文></content>',
+    '<女性生理>状态记录</女性生理>',
+    '<改>纠偏记录</改>'
+  ].join('\n'));
+  if (/prefill|史莱姆|内部演算|状态记录|纠偏记录/.test(JSON.stringify(ptrEdge.flow)) || ptrEdge.cards.length !== 0 || (ptrEdge.turingFolds||[]).length !== 2) {
+    throw new Error('[Gate 6i FAIL] Turing prefill/Chinese-tag edge check failed: ' + JSON.stringify(ptrEdge));
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Mobile map font & STScript /send escape verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Mobile map font & /send escape verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
