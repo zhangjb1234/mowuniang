@@ -3477,7 +3477,7 @@ tomeEl.appendChild(rit);
 let R = null;
 function freshR(){
   return { step:0, tone:null, tOff:null, tlCustom:'', heroines:new Map(), identity:null, identityCustom:'',
-    race:null, hero:{name:'',gender:'',age:'',appearance:'',faction:'',bg:'',outfit:'',inventory:''},
+    race:null, hero:{name:'',gender:'',age:'',appearance:'',faction:'',bg:'',outfit:'',inventory:'',skills:''},
     pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
     companion:null, compPace:'balanced', customRes: null,
@@ -3714,6 +3714,23 @@ function bodyStep0(){
     <label class="wide">前尘往事<textarea data-hero="bg" rows="4" placeholder="你睁开眼之前的来历——可多行书写，留空由AI按基调拟定">${esc(R.hero.bg)}</textarea></label>
     <label class="wide">服装<input data-hero="outfit" type="text" value="${esc(R.hero.outfit)}" placeholder="当前衣着，留空由AI按设定拟定"></label>
     <label class="wide">行囊<textarea data-hero="inventory" rows="3" placeholder="随身之物与资产——原文档照搬，留空由AI按设定拟定">${esc(R.hero.inventory)}</textarea></label>
+    <div class="wide" style="margin-top:4px">
+      <div class="rit-hint" style="margin:0 0 6px">✨ <b>初始技能与法术（可选 · 可点选叠入，也可自由填写或留空白板）</b>：魔法归【魔法与术式】，剑术/飞行/鉴宝等非魔法能力归【武艺与天赋技能】</div>
+      <div class="rchip-row" style="margin-bottom:6px">
+        <button type="button" class="rchip" data-sk-preset="家族剑术（技能·武艺）">⚔️ 家族剑术</button>
+        <button type="button" class="rchip" data-sk-preset="骑士守御（技能·武艺）">🛡️ 骑士守御</button>
+        <button type="button" class="rchip" data-sk-preset="迅捷身法（技能·武艺）">💨 迅捷身法</button>
+        <button type="button" class="rchip" data-sk-preset="野外追踪与营地料理（技能·技艺）">🏕️ 野外求生</button>
+        <button type="button" class="rchip" data-sk-preset="行商鉴宝与识货（技能·技艺）">💎 行商鉴宝</button>
+        <button type="button" class="rchip" data-sk-preset="种族天生天赋（技能·天赋：如羽翼飞行/夜视/敏锐嗅觉，按种族落定）">🪶 种族天赋</button>
+        <button type="button" class="rchip" data-sk-preset="基础生活魔法（魔法·古式系：照明/生火/净衣/保暖）">✨ 生活魔法</button>
+        <button type="button" class="rchip" data-sk-preset="元素精灵感知（魔法·精灵系：感知并借用微弱四元素）">🌿 精灵感知</button>
+        <button type="button" class="rchip" data-sk-preset="初级圣光祈祷（魔法·神圣系：微弱疗伤与驱寒加护）">✝️ 初级祈祷</button>
+        <button type="button" class="rchip" data-sk-preset="魔力诊脉感知（魔法·医疗系：察觉伤势与魔力淤滞）">🩺 魔力诊脉</button>
+        <button type="button" class="rchip" data-sk-preset="clear">🧹 清空</button>
+      </div>
+    </div>
+    <label class="wide">初始技能与法术<textarea data-hero="skills" rows="2" placeholder="可选：点选上方标签叠入，或手写自定义技艺/法术（如「东瀛退魔居合」「羽翼飞行」「初级风精灵戏法」）；留空则纯白板开局">${esc(R.hero.skills||'')}</textarea></label>
   </div>
   <div class="rit-adv${R.advOpen?' open':''}"><!-- [修改 33a] 进阶设定折叠区 -->
   <button type="button" class="rit-adv-head" data-adv-toggle aria-expanded="${R.advOpen?'true':'false'}"><b>进阶设定</b><span class="rit-adv-sum">${esc(advSummary())}</span><em>${R.advOpen?'收起':'展开'}</em></button>
@@ -4485,6 +4502,7 @@ function bodySummary(){
     ${row('身份', R.identity?(esc(pickName(RT.identities,R.identity))+(R.identity==='monster'&&R.race?(' · '+esc(R.race==='__custom__'?'自定义':R.race)):'')+(R.identity==='custom'&&R.identityCustom?(' — '+esc(R.identityCustom)):'')):'', 0)}
     ${row('主角', esc(heroBits), 0)}
     ${row('行囊', esc(R.hero.inventory), 0)}
+    ${row('初始技能', esc(R.hero.skills||''), 0)}
     ${row('信仰', esc(faithText()||''), 0)}
     ${row('初始等级', esc(R.pLevel||'按命运基调'), 0)}
     ${row('初始资质', `灵感 ${ap.ling} / 魅力 ${ap.mei} / 体质 ${ap.ti} / 信仰 ${ap.xin}${R.aptMode==='roll'?'（骰点）':''}`, 0)}
@@ -4509,6 +4527,7 @@ const SUM_ICO = {
   '身份':'<path d="M4 6c3-2 13-2 16 0 0 7-3 12-8 14-5-2-8-7-8-14z"/><path d="M8.5 10.5h2M13.5 10.5h2"/>',
   '主角':'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
   '行囊':'<path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
+  '初始技能':'<path d="M12 2l3 7h7l-5.5 4.2L18.5 21 12 16.5 5.5 21l2-7.8L2 9h7z"/>',
   '信仰':'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   '初始等级':'<path d="M6 14l6-6 6 6M6 20l6-6 6 6"/>',
   '初始资质':'<path d="M12 3l8 9-8 9-8-9z"/><path d="M4 12h16"/>',
@@ -4562,6 +4581,7 @@ function buildMsg(){
   if(R.hero.bg) msg += '前尘往事：'+R.hero.bg+'\n';
   if(R.hero.outfit) msg += '当前服装：'+R.hero.outfit+'\n';
   if(R.hero.inventory) msg += '行囊：'+R.hero.inventory+'\n';
+  if(R.hero.skills && String(R.hero.skills).trim()) msg += '初始技能与法术：'+String(R.hero.skills).trim()+'（首轮按〈魔法与技能速查总目〉区分「魔法·XX系」与「技能·武艺/技艺/天赋」写入主角.技能并同步输出<技能生成>）\n';
   const initLv = R.pLevel ? R.pLevel : (mode==='blessed'?'Lv.5':mode==='trial'?'Lv.1':mode==='woven'?'Lv.3':'由背景决定');
   msg += '初始等级：'+(R.pLevel||initLv)+'（Lv.1~220，按对应T阶与等级公式生成）\n';
   if(R.companion==='none' || !R.companion){
@@ -4706,7 +4726,7 @@ function collectProfile(){
   return {mode:R.tone,timeline:R.tOff==null?null:(R.tOff<0?'before':'after'),tlCustom:R.tlCustom,tOff:R.tOff,heroines:heroines,layout:6,
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
-    bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
+    bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,skills:R.hero.skills||'',pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
     region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,regionCustomCont:R.regionCustomCont||'',regionCustomBiome:R.regionCustomBiome||'',regionCustomPol:R.regionCustomPol||'',mapReveal:R.mapReveal||'fog',comps:comps,customNpcs:R.customNpcs,
     companion:R.companion, compPace:R.compPace||'balanced',
     customRes:(R.customRes && MCR()) ? MCR().exportable(R.customRes) : null,   // [修改 41] 含五阶段档案，约 6–10KB
@@ -4738,7 +4758,7 @@ function profileApply(d, step){
   else nr.tOff = d.timeline==='before' ? -1 : d.timeline==='after' ? 1 : null;
   nr.identity=d.identity||null; nr.identityCustom=d.raceCustom||''; nr.race=d.race||null;
   nr.hero.name=d.name||''; nr.hero.gender=d.gender||''; nr.hero.age=d.age||''; nr.hero.appearance=d.height||'';
-  nr.hero.faction=d.faction||''; nr.hero.bg=d.bg||''; nr.hero.outfit=d.outfit||''; nr.hero.inventory=d.inventory||'';
+  nr.hero.faction=d.faction||''; nr.hero.bg=d.bg||''; nr.hero.outfit=d.outfit||''; nr.hero.inventory=d.inventory||''; nr.hero.skills=d.skills||'';
   nr.pLevel=d.pLevel||''; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
   { const mg = rgMigrate(d.region, d.regionSub); nr.region = mg.region; nr.regionSub = mg.sub; }   // [修改 47] 旧的子级 id 迁成「大区 + 落脚处」
   nr.regionCustom=d.locCustom||''; nr.regionCustomCont=d.regionCustomCont||''; nr.regionCustomBiome=d.regionCustomBiome||''; nr.regionCustomPol=d.regionCustomPol||'';
@@ -4939,6 +4959,17 @@ function renderRitual(keepScroll){
     renderRitual(true);
   }));
   /* [修改 80 → 修改 82 · UI v1221o] 快捷身世模板（原著雷斯卡特耶男主三档 / 前魔王时代苏醒勇者 / 教堂小牧师 / 异界来客） */
+  rit.querySelectorAll('[data-sk-preset]').forEach(b=>b.addEventListener('click', ()=>{
+    const v = b.dataset.skPreset || '';
+    if(v === 'clear'){ R.hero.skills = ''; renderRitual(true); return; }
+    const cur = String(R.hero.skills || '').trim();
+    const parts = cur ? cur.split(/[、，,\n]+/).map(s=>s.trim()).filter(Boolean) : [];
+    const idx = parts.indexOf(v);
+    if(idx >= 0) parts.splice(idx, 1);
+    else parts.push(v);
+    R.hero.skills = parts.join('、');
+    renderRitual(true);
+  }));
   rit.querySelectorAll('[data-bg-preset]').forEach(b=>b.addEventListener('click', ()=>{
     const k = b.dataset.bgPreset;
     if(k === 'clear'){ R.hero.bg = ''; renderRitual(true); return; }

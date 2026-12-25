@@ -7106,30 +7106,65 @@ function renderArtes(){
   const ti = D.tierNames||[];
   const sk = Stat.get('主角.技能', {}) || {};
   const skKeys = Object.keys(sk);
+  const lv = Math.max(1, Number(p.等级)||1);
+  const tier = Math.min(11, Math.max(1, Math.ceil(lv/20)));
+  const ling = Number(g(p,'资质.灵感',10))||10;
+  const tiZ  = Number(g(p,'资质.体质',10))||10;
+  const atk = (Number(p.战斗力基础)||100) + (Number(p.战斗力加成)||0);
+  const agi = (Number(p.敏捷基础)||60) + (Number(p.敏捷加成)||0);
+  const def = (Number(p.防御基础)||60) + (Number(p.防御加成)||0);
+  const statCap = Math.max(220, atk, agi, def, Math.round(220 * Math.pow(2.4, Math.min(tier - 1, 5))));
+  const capBase = 2 + (tier - 1) * 2;
+  const capMagic = capBase + (ling >= 14 ? 2 : ling >= 12 ? 1 : 0);
+  const capSkill = capBase + (tiZ >= 14 ? 2 : tiZ >= 12 ? 1 : 0);
+  const isMagicItem = (k, s)=>{
+    const cat = String((s && s.类别) || '');
+    const nm  = String(k || '');
+    if(/非魔法|武艺|技艺|天赋|体技|剑术|步法|飞行/.test(cat)) return false;
+    return /魔法|法术|术式|咒|加护|奇迹|魔导|淫魔|神圣|死灵|精灵|古式|仪式|兽魔|医疗魔/.test(cat) || /魔法|术式|咒文|加护|奇迹|吸取|呼吸|誓约|契约|转移|空间创生|神蚀/.test(nm);
+  };
+  const magicKeys = [], skillKeys = [];
+  skKeys.forEach(k => (isMagicItem(k, sk[k]) ? magicKeys : skillKeys).push(k));
+  const renderSkillCard = k => {
+    const s = sk[k]||{};
+    return `<div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc([s.类别,s.等级].filter(Boolean).join(' · ')||'技能')}</span></h4>
+      <div class="p-desc">${esc(s.效果||'—')}${s.消耗?`<br>消耗 · ${esc(s.消耗)}`:''}</div></div>`;
+  };
   return `
   <div class="sec-title">命契 · 属性</div>
   <div class="plaque"><h4>${esc(p.姓名||'无名旅人')}<span class="k-latin">${esc(p.身份||'冒险者')} · ${esc(p.种族||'人类')}</span></h4>
     <div class="p-desc">
-    等级 ${p.等级??1} · ${esc(p.阶层||'第一阶·平民阶')} · 历练 ${p.历练值??0}/100<br>
+    等级 ${lv} · ${esc(p.阶层||'第一阶·平民阶')} · 历练 ${p.历练值??0}/100<br>
     名声 ${esc(p.名声||'默默无闻')} · 职业 ${esc(p.职业||'无')} · 专精 ${esc(p.专精||'无')} · 信仰 ${esc(p.信仰对象||'无')}</div></div>
   ${meter('体力', p.当前体力??200, p.体力上限??200, ['#5B6B4C','#7C8B68'])}
   ${meter('法力', p.当前法力??120, p.法力上限??120, ['#43617A','#2F4A5E'])}
-  ${meter('战斗力', p.战斗力基础??100, 220, ['#96372E','#B04A3E'])}
-  ${meter('敏捷', p.敏捷基础??60, 220, ['#A98A46','#C9AE6D'])}
-  ${meter('防御', p.防御基础??60, 220, ['#6E5E4C','#8A7040'])}
+  ${meter('战斗力'+(p.战斗力加成?` (+${p.战斗力加成})`:''), atk, statCap, ['#96372E','#B04A3E'])}
+  ${meter('敏捷'+(p.敏捷加成?` (+${p.敏捷加成})`:''), agi, statCap, ['#A98A46','#C9AE6D'])}
+  ${meter('防御'+(p.防御加成?` (+${p.防御加成})`:''), def, statCap, ['#6E5E4C','#8A7040'])}
   <div class="plaque" style="margin-top:9px"><h4>命数<span class="k-latin">Fatum</span></h4>
     <div class="p-desc">幸运 ${p.幸运??10}/20 · 魔化度 ${p.魔化度??0}/100（${esc(p.魔化段位||'纯人类')}）· 心界住民好感 ${Stat.get('心界住民.好感度', p.心界住民好感??0)}${mcrBtn()}</div></div>
   <div class="sec-title">资质四象</div>
-  ${meter('灵感', g(p,'资质.灵感',10), 20)}${meter('魅力', g(p,'资质.魅力',10), 20, ['#96372E','#B04A3E'])}${meter('体质', g(p,'资质.体质',10), 20, ['#5B6B4C','#7C8B68'])}${meter('信仰', g(p,'资质.信仰',0), 20, ['#43617A','#2F4A5E'])}
+  ${meter('灵感', ling, 20)}${meter('魅力', g(p,'资质.魅力',10), 20, ['#96372E','#B04A3E'])}${meter('体质', tiZ, 20, ['#5B6B4C','#7C8B68'])}${meter('信仰', g(p,'资质.信仰',0), 20, ['#43617A','#2F4A5E'])}
+  <details class="m-fold bg" style="margin:10px 0 12px"><summary><span class="mf-k">📖 属性与能力效用速查（点击展开）</span></summary><div class="mf-body">【体力】血量兼精力槽（MGE 不致死，归零＝脱力/被捕获）。日常走路交谈不扣体力；长途跋涉、剧烈较量、体技或热烈交合会消耗，休息/进食/治疗恢复。
+【法力】蓝条。施放任何主动魔法（含生活戏法）皆扣法力；不足则施法失败或魔力透支。
+【战斗力】力量对抗、武艺威力与攻势检定基准。
+【敏捷】先手顺序、闪避脱身、潜行追踪与身法应变（高敏捷动作更利落，不提供无限回合）。
+【防御】护身抗击、格挡减伤、挣脱束缚与护住同伴的韧性。
+【灵感】发现隐藏线索（亡灵/魔力残痕/暗门）＋决定学习与驾驭【魔法与术式】的速度、成功率与稳驾数量。
+【魅力】说服、谈判、砍价代替交战的资本，提升魔物娘初始好感与佳婿风评增速。
+【体质】体力上限±20%、恢复加快、显著减缓魔化度（≥14 豁免日常饮食/环境被动侵蚀），并提升【武艺与天赋】持久驾驭力，也更受魔物娘偏爱。
+【信仰】影响同/异信仰 NPC 态度，强化对应神系神圣魔法与圣物效力。
+【幸运】仅在真正偶然的奇遇、抽宝与逢凶化吉时介入。
+【等级×属性与技能】已学技能/魔法永久保留；等级越高、灵感/体质越高，能稳定发动的技能就越多（当前参考稳驾：魔法约 ${capMagic} 项 / 技能约 ${capSkill} 项，越阶强用高阶术式需过检定）。</div></details>
   <div class="sec-title">装备槽</div>
   ${(()=>{ const eq=p.装备槽||{}; const names=[['武器',eq.武器],['防具',eq.防具],['饰品',eq.饰品]];
     /* 值交给 chips() 统一 esc，这里只做“空值归一”，勿重复转义 */
     const list=names.map(([k,v])=>`${k} · ${(!v||v==='空')?'空':String(v)}`);
     return chips(list); })()}
-  <div class="sec-title">习得技能</div>
-  ${skKeys.length ? skKeys.map(k=>{ const s=sk[k]||{}; return `
-    <div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc([s.类别,s.等级].filter(Boolean).join(' · ')||'技能')}</span></h4>
-    <div class="p-desc">${esc(s.效果||'—')}${s.消耗?`<br>消耗 · ${esc(s.消耗)}`:''}</div></div>`; }).join('') : emptyNote('尚未习得任何技能。')}
+  <div class="sec-title">魔法与术式 · 魔力驱动（${magicKeys.length} / 参考稳驾 ${capMagic}）</div>
+  ${magicKeys.length ? magicKeys.map(renderSkillCard).join('') : emptyNote('尚未习得魔法术式（可通过萨巴斯拜师、魔导书、神殿加护或伴侣双修领悟）。')}
+  <div class="sec-title">武艺与天赋技能 · 非魔法能力（${skillKeys.length} / 参考稳驾 ${capSkill}）</div>
+  ${skillKeys.length ? skillKeys.map(renderSkillCard).join('') : emptyNote('尚未建档武艺或种族天赋（如家族剑术、羽翼飞行、鉴宝追踪等，可在旅途切磋与奇遇中习得）。')}
   ${ti.length ? `<div class="sec-title">阶序 · 十一位阶</div><div class="dex-legend">${ti.map((s,i)=>`${i?'<span class="dl-arrow">·</span>':''}<span class="dl-step">${esc(s)}</span>`).join('')}</div>`:''}`;
 }
 
