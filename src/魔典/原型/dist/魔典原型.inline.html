@@ -12400,6 +12400,52 @@ const MGE_WORLD_MAP = (function(){
     ]
   };
 
+  /* 六大依靠空间/魔导魔法跨洲移动的巡回商号与奇店（随世界历法轮转停靠，亦可在舆图手动轮询；严格受战争迷雾与隐秘伪装保护） */
+  const MAPPA_MOBILE_SHOPS = [
+    {
+      id: 'mob_white_goat', icon: '🚪', short: '白山羊空间分店', k: '空间转移分店', offset: 0,
+      n: '白山羊魔法店 · 空间转移分店',
+      d: '【原著正典·萨巴斯】白山羊·玛丽埃塔以空间生成魔法挂出的瞬移分店；木门可突然出现在任一大城暗巷，推门直通本店全线魔药与魔导器。',
+      stops: ['royal_makai', 'pregia', 'serena', 'verden', 'dragonia', 'cote_alf'],
+      color: '#f59e0b'
+    },
+    {
+      id: 'mob_lumiao_bookcar', icon: '📚', short: '露喵流动书车', k: '跨界书车', offset: 1,
+      n: '露喵大图书馆 · 跨界流动书车',
+      d: '【原著正典·萨巴斯】由黑猫书灵与低阶魔女牵引的浮空魔导书车，专收冷门古籍、外域风土残卷与罕见法术抄本。',
+      stops: ['pregia', 'polove', 'aurelia', 'lescatie', 'four_gods', 'zipangu_sakai'],
+      color: '#38bdf8'
+    },
+    {
+      id: 'mob_mad_hatter_tea', icon: '🎩', short: '疯帽子茶会车', k: '仙境附魔车', offset: 2,
+      n: '疯帽子与三月兔 · 巡回附魔茶会车',
+      d: '【原著正典·不可思议之国】顺着仙境空间裂隙漂流的茶会马车，常在黄昏雾气中支起长桌，售卖离谱附魔小饰与变身茶点。',
+      stops: ['serena', 'lescatie', 'cote_alf', 'frostgard', 'qasar', 'zipangu_core'],
+      color: '#ec4899'
+    },
+    {
+      id: 'mob_momonika_broom', icon: '🎀', short: '莫莫妮卡快闪', k: '扫帚舰队巡演', offset: 3,
+      n: '莫莫妮卡 · 扫帚舰队潮牌快闪巡演',
+      d: '【原著正典·萨巴斯】魔导潮流大明星率领魔女扫帚舰队空降各地广场，贩售限定版魔导穿搭、魅惑香水与偶像周边。',
+      stops: ['royal_makai', 'dragonia', 'cote_alf', 'nocturna', 'serena', 'zipangu_core'],
+      color: '#a855f7'
+    },
+    {
+      id: 'mob_claride_auction', icon: '💎', short: '双河秘宝巡拍', k: '跨界巡回拍卖', offset: 4,
+      n: '克拉利德×双河 · 跨界巡回秘宝拍卖团',
+      d: '【原著正典商帮联营】由魔导护航飞艇与隐蔽传送阵接力的流动秘宝拍场，每期仅停留数日，专为行家展出孤品魔具与遗迹珍宝。',
+      stops: ['verden', 'pregia', 'serena', 'qasar', 'giamant', 'zipangu_sakai'],
+      color: '#eab308'
+    },
+    {
+      id: 'mob_sabbath_backside', icon: '🕯️', short: '教堂内侧夜集', k: '空间内侧暗市', offset: 0,
+      n: '萨巴斯黑弥撒 · 教堂「内侧」隐蔽夜集',
+      d: '【WG3 p.47 正典】萨巴斯魔女以空间生成魔法在人类主神教堂「内侧」开辟的午夜隐蔽小集，外人走过圣堂毫无察觉，唯持暗号者可入。',
+      stops: ['ordalia', 'aurelia', 'luxemberg', 'lescatie'],
+      color: '#c084fc'
+    }
+  ];
+
   const searchHayByReg = new Map();
   const buildSearchHay = (n) => {
     const rAlias = raceSearchByReg.get(n.id) || '';
@@ -12748,7 +12794,7 @@ const MGE_WORLD_MAP = (function(){
     get TERRAIN_URL(){ return __mappaTerrain2kUrl; },
     get TERRAIN_5K_URL(){ return __mappaTerrain5kUrl; },
     REGIONS, SUB_FIEFS, SUB_ENTITIES, ALL_NODES, ROUTES, REALM_PATHS, SUB_PATHS, TAPERED_RIVERS, SYMBOLS, SEA_LABELS,
-    WONDER_SPOTS, OW_PORTALS, POLICY_LABELS, CONT_TONES, HABITAT_OVERVIEW, SPECIES_CATALOG, spByNo, raceSearchByReg, searchHayByReg, VENUES: MAPPA_VENUES,
+    WONDER_SPOTS, OW_PORTALS, POLICY_LABELS, CONT_TONES, HABITAT_OVERVIEW, SPECIES_CATALOG, spByNo, raceSearchByReg, searchHayByReg, VENUES: MAPPA_VENUES, MOBILE_SHOPS: MAPPA_MOBILE_SHOPS,
     SURFACE_SORTED, SURFACE_ALL_POLITIES, SURFACE_LABELS, SUB_LABELS, FOG_WATERMARKS,
     STATIC_DEFS_SVG, STATIC_RIVERS_SVG, STATIC_LAKES_SVG, STATIC_SYMBOLS_SVG, STATIC_SEAS_SVG, STATIC_FOG_WM_SVG,
     STATIC_SUBCAPS_SVG, STATIC_LABELS_SVG,
@@ -13066,6 +13112,7 @@ const __mappaState = {
   dirOpen: false,
   is3d: false,
   showPortals: true,
+  showVenues: true,
   showBorders: true,
   showLabels: true,
   lblScale: 1,
@@ -13079,6 +13126,7 @@ const __mappaState = {
   faith: 'all',
   ugType: 'all',
   wonderIdx: 0,
+  mobileShift: 0,
   q: '',
   z: 1,
   tx: 0,
@@ -13280,9 +13328,13 @@ function mappaMatchesFilter(n, isPostFall, exp){
   if(S.faith !== 'all' && mappaEffFaith(n, isPostFall, E) !== S.faith) return false;
   const ql = String(S.q || '').trim().toLowerCase();
   if(ql){
-    const hay = (cov && cov.searchHay !== undefined && cov.races !== undefined)
+    let hay = (cov && cov.searchHay !== undefined && cov.races !== undefined)
       ? ((n.name + ' ' + (n.short || '') + ' ' + (n.mapLabel || '') + ' ' + (n.latin || '') + ' ' + (n.capital || '') + ' ' + cov.searchHay).toLowerCase())
       : (MGE_WORLD_MAP.searchHayByReg.get(n.id) || '');
+    if(!cov && typeof mappaMobileShopsAt === 'function'){
+      const mbs = mappaMobileShopsAt(n.id, isPostFall, E);
+      if(mbs.length) hay += ' 移动商号 流动商号 巡回魔法店 ' + mbs.map(x => `${x.shop.k} ${x.shop.short} ${x.shop.n} ${x.shop.d}`).join(' ').toLowerCase();
+    }
     if(!hay.includes(ql)) return false;
   }
   return true;
@@ -13535,6 +13587,109 @@ function mappaBuildSurfacePortalsSvg(isPostFall, exp){
       </g>`);
     });
   });
+  return parts.join('');
+}
+
+function mappaVenueIconInfo(v){
+  const txt = ((v && v.k) || '') + ' ' + ((v && v.n) || '');
+  if(/拍卖|竞卖|暗拍|拍场/.test(txt)) return { ico:'🔨', col:'#f59e0b', grp:'拍卖场', prio:10 };
+  if(/商会|商帮|钱庄|交易所|总行|商行|商市|货栈|互市|公社/.test(txt)) return { ico:'⚖️', col:'#eab308', grp:'商会/钱庄', prio:9 };
+  if(/魔法|魔药|药坊|魔导|刻印|炼金|图书馆|书肆|工坊|魔装|秘宝|锻坊|锻炉|医坊/.test(txt)) return { ico:'🧪', col:'#a855f7', grp:'魔导/药坊', prio:8 };
+  if(/斗技|武斗|赛场|演武|骑士/.test(txt)) return { ico:'⚔️', col:'#ef4444', grp:'斗技场', prio:7 };
+  if(/黑市|暗市|冥市|暗巷|魔狱/.test(txt)) return { ico:'🕶️', col:'#94a3b8', grp:'黑市/暗市', prio:6 };
+  if(/温泉|汤屋|酒馆|酒肆|戏院|欢场|花街|夜市|茶|舞会|港|剧场/.test(txt)) return { ico:'🏮', col:'#ec4899', grp:'酒肆/名所', prio:5 };
+  return { ico:'🏛️', col:'#d4af37', grp:'著名名所', prio:4 };
+}
+
+function mappaMobileShopSeed(){
+  const raw = String(Stat.get('世界.时间', '') || Stat.get('世界.日期', '') || '');
+  let h = 0;
+  for(let i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) % 997;
+  return h;
+}
+
+function mappaMobileShopStopInfo(shop, isPostFall){
+  const stops = (shop && shop.stops) || [];
+  if(!stops.length) return { stopId:'', nextStopId:'', stopIdx:0 };
+  const S = __mappaState;
+  const seed = mappaMobileShopSeed();
+  let idx = (seed + (shop.offset || 0) + (S.mobileShift || 0)) % stops.length;
+  if(idx < 0) idx += stops.length;
+  /* 沦陷前露喵流动书车不在人类纯教团城内公开停靠，顺延下一站 */
+  if(!isPostFall && shop.id === 'mob_lumiao_bookcar' && stops[idx] === 'lescatie'){
+    idx = (idx + 1) % stops.length;
+  }
+  const nextIdx = (idx + 1) % stops.length;
+  return { stopId: stops[idx], nextStopId: stops[nextIdx], stopIdx: idx };
+}
+
+function mappaMobileShopsAt(regId, isPostFall, exp){
+  const WM = MGE_WORLD_MAP;
+  const shops = (WM && WM.MOBILE_SHOPS) || [];
+  const out = [];
+  for(const shop of shops){
+    const info = mappaMobileShopStopInfo(shop, isPostFall);
+    if(info.stopId === regId) out.push({ shop, stopId: info.stopId, nextStopId: info.nextStopId });
+  }
+  return out;
+}
+
+function mappaBuildSurfaceVenuesSvg(isPostFall, exp){
+  const S = __mappaState;
+  const WM = MGE_WORLD_MAP;
+  const E = exp || mappaExplorationState();
+  if(S.subHub || S.layer !== 'surface' || !S.showVenues) return '';
+  const hasFilter = mappaHasGlobalFilter();
+  const parts = [];
+
+  /* ① 各地常驻著名商会 / 拍卖场 / 魔导名所图标（仅渲染已探知且非隐秘伪装区，零剧透） */
+  const vMap = WM.VENUES || {};
+  WM.REGIONS.filter(r => r.layer === 'surface' && E.isExplored(r.id)).forEach(r => {
+    if(mappaIsCovertMasked(r, E)) return;
+    const vKey = (r.id === 'lescatie' && !isPostFall) ? 'lescatie_pre' : r.id;
+    const vs = vMap[vKey];
+    if(!vs || !vs.length) return;
+    let lead = vs[0], leadInfo = mappaVenueIconInfo(vs[0]);
+    for(let i = 1; i < vs.length; i++){
+      const inf = mappaVenueIconInfo(vs[i]);
+      if(inf.prio > leadInfo.prio){ lead = vs[i]; leadInfo = inf; }
+    }
+    const isSel = !S.showHabitat && !S.selFogId && S.selId === r.id;
+    const hit = hasFilter ? mappaMatchesFilter(r, isPostFall, E) : false;
+    const dim = hasFilter && !hit && !isSel;
+    const vx = +(r.cap_x + 11.2).toFixed(1);
+    const vy = +(r.cap_y + 9.4).toFixed(1);
+    const shortV = lead.n.replace(/[（(][\s\S]*?[）)]/g, '').slice(0, 12);
+    parts.push(`<g class="mm-portal-pin mm-venue-pin${hit?' is-hit':''}" data-mvenue="${esc(r.id)}" data-mvname="${esc(lead.n)}" ${dim?'opacity=".15"':''} style="cursor:pointer">
+      ${(hit || isSel) ? `<circle cx="${vx}" cy="${vy}" r="11.2" fill="rgba(253,224,71,.24)" stroke="#fde047" stroke-width="1.8"/>` : ''}
+      <circle cx="${vx}" cy="${vy}" r="${(isSel||hit)?'7.4':'6.0'}" fill="rgba(18,16,28,.82)" stroke="${(isSel||hit)?'#fde047':leadInfo.col}" stroke-width="${(isSel||hit)?'2.0':'1.45'}"/>
+      <text x="${vx}" y="${+(vy + 2.8).toFixed(1)}" text-anchor="middle" font-size="7.4px">${esc(leadInfo.ico)}</text>
+      ${vs.length > 1 ? `<circle cx="${+(vx + 5.2).toFixed(1)}" cy="${+(vy - 4.6).toFixed(1)}" r="3.4" fill="${leadInfo.col}" stroke="#12101c" stroke-width="0.7"/><text x="${+(vx + 5.2).toFixed(1)}" y="${+(vy - 3.3).toFixed(1)}" text-anchor="middle" font-size="4.6px" font-weight="700" fill="#12101c">${vs.length}</text>` : ''}
+      ${(hit || isSel) ? `<text class="mm-portal-lbl" x="${vx}" y="${+(vy + 15.0).toFixed(1)}">${esc(leadInfo.ico + shortV)}${vs.length>1?' 等'+vs.length+'处':''}</text>` : ''}
+    </g>`);
+  });
+
+  /* ② 六大魔法移动商号实时停靠点（虚线辉光环 + 浮动短名；若当前停靠地尚在战争迷雾中则隐藏防剧透） */
+  const slotCountByReg = new Map();
+  (WM.MOBILE_SHOPS || []).forEach(shop => {
+    const info = mappaMobileShopStopInfo(shop, isPostFall);
+    const r = WM.byId.get(info.stopId);
+    if(!r || r.layer !== 'surface' || !E.isExplored(r.id) || mappaIsCovertMasked(r, E)) return;
+    const mIdx = slotCountByReg.get(r.id) || 0;
+    slotCountByReg.set(r.id, mIdx + 1);
+    const isSel = !S.showHabitat && !S.selFogId && S.selId === r.id && S.selCity === shop.n;
+    const hit = hasFilter ? mappaMatchesFilter(r, isPostFall, E) : false;
+    const dim = hasFilter && !hit && !isSel;
+    const mx = +(r.cap_x - 11.4 - mIdx * 11.5).toFixed(1);
+    const my = +(r.cap_y - 10.2).toFixed(1);
+    parts.push(`<g class="mm-portal-pin mm-mobile-pin${hit?' is-hit':''}" data-mvenue="${esc(r.id)}" data-mvname="${esc(shop.n)}" data-mmobile="${esc(shop.id)}" ${dim?'opacity=".18"':''} style="cursor:pointer">
+      ${(hit || isSel) ? `<circle cx="${mx}" cy="${my}" r="13.8" fill="rgba(253,224,71,.28)" stroke="#fde047" stroke-width="2.0"/>` : ''}
+      <circle cx="${mx}" cy="${my}" r="9.0" fill="rgba(30,16,52,.84)" stroke="${(hit||isSel)?'#fde047':shop.color}" stroke-width="1.8" stroke-dasharray="2.8 1.8"/>
+      <text x="${mx}" y="${+(my + 3.2).toFixed(1)}" text-anchor="middle" font-size="8.8px">${esc(shop.icon)}</text>
+      ${!dim ? `<text class="mm-portal-lbl" x="${mx}" y="${+(my - 11.6).toFixed(1)}">✨${esc(shop.short)}</text>` : ''}
+    </g>`);
+  });
+
   return parts.join('');
 }
 
@@ -13863,11 +14018,22 @@ function mappaBuildDrawerHtml(ctx, isPostFall, exp){
     ${modianRenderDrawerAlmanac(Stat.get('世界', g(D,'world', {})), selNode, isPostFall, !!cov)}
     ${(()=>{
       if(cov) return '';
-      const vKey = (selNode.id === 'lescatie' && !isPostFall) ? 'lescatie_pre' : (selNode.parentId && !(WM.VENUES && WM.VENUES[selNode.id]) ? selNode.parentId : selNode.id);
+      const targetHubId = (selNode.parentId && !(WM.VENUES && WM.VENUES[selNode.id])) ? selNode.parentId : selNode.id;
+      const mbs = typeof mappaMobileShopsAt === 'function' ? mappaMobileShopsAt(targetHubId, isPostFall, exp) : [];
+      const mobHtml = mbs.length ? `<div class="mdx-mc-sec">🔮 本期停靠于此的移动魔法商号（共 ${mbs.length} 处 · 随历法轮转 / 点顶部「🔮 移动商号」刷新）</div>
+        <div class="mdx-mc-npcs">${mbs.map(({shop, nextStopId}) => {
+          const nextNd = WM.byId.get(nextStopId);
+          const nextLabel = (nextNd && exp.isExplored(nextNd.id)) ? (nextNd.short || nextNd.mapLabel || nextNd.name) : '🌫️ 未探知疆域';
+          return `<div class="mdx-mnpc" data-mcity="${esc(shop.n)}" style="cursor:pointer;border-color:${esc(shop.color)}" title="点击设为精准落脚点：${esc(shop.n)}"><div class="mdx-mnpc-hd"><span>✨ ${esc(shop.icon)} ${esc(shop.n)}${S.selCity===shop.n?' ✦':''}</span><span class="mdx-mnpc-t" style="color:${esc(shop.color)}">${esc(shop.k)}</span></div><div>${esc(shop.d)}<div style="margin-top:3px;opacity:.78;font-size:.9em">🧭 下一站传送预告：${esc(nextLabel)}</div></div></div>`;
+        }).join('')}</div>` : '';
+      const vKey = (selNode.id === 'lescatie' && !isPostFall) ? 'lescatie_pre' : targetHubId;
       const vs = (WM.VENUES && WM.VENUES[vKey]) || [];
-      if(!vs.length) return '';
-      return `<div class="mdx-mc-sec">🏛️ 著名商号 · 拍卖场 · 机构与名所（共 ${vs.length} 处 · 点击可设为精确落脚点）</div>
-        <div class="mdx-mc-npcs">${vs.map(v => `<div class="mdx-mnpc" data-mcity="${esc(v.n)}" style="cursor:pointer" title="点击设为精准落脚点：${esc(v.n)}"><div class="mdx-mnpc-hd"><span>${esc(v.n)}${S.selCity===v.n?' ✦':''}</span><span class="mdx-mnpc-t">${esc(v.k)}</span></div><div>${esc(v.d)}</div></div>`).join('')}</div>`;
+      const statHtml = vs.length ? `<div class="mdx-mc-sec">🏛️ 著名商号 · 拍卖场 · 机构与名所（共 ${vs.length} 处 · 点击可设为精确落脚点）</div>
+        <div class="mdx-mc-npcs">${vs.map(v => {
+          const inf = mappaVenueIconInfo(v);
+          return `<div class="mdx-mnpc" data-mcity="${esc(v.n)}" style="cursor:pointer" title="点击设为精准落脚点：${esc(v.n)}"><div class="mdx-mnpc-hd"><span>${esc(inf.ico)} ${esc(v.n)}${S.selCity===v.n?' ✦':''}</span><span class="mdx-mnpc-t">${esc(v.k)}</span></div><div>${esc(v.d)}</div></div>`;
+        }).join('')}</div>` : '';
+      return mobHtml + statHtml;
     })()}
     ${races.length ? `<div class="mdx-mc-sec">图鉴栖息种族（共 ${races.length} 种 · 点选可反查已探知栖息地）</div><div class="mdx-mc-chips">${races.map(rc => {
       const m = String(rc).match(/NO\.(\d{3})/);
@@ -13921,12 +14087,12 @@ function mappaBuildLegendItemsHtml(exp){
     return fogChip + [
       ['#fbbf24','大国都城'],['#38bdf8','异族王国'],['#2c5fa8','教团秩序'],
       ['#2d8659','明绿亲魔'],['#b83256','暗黑魔界'],['#db2777','🐇兔子洞']
-    ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('');
+    ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('') + '<span>🔨拍卖·⚖️商会·🧪魔导·✨移动商号</span>';
   }
   return fogChip + [
     ['#ded7c7','雪峰'],['#9c8b5e','平原'],['#656846','林海'],
     ['#b4996c','砂海'],['#864637','魔界红土'],['#443834','火山']
-  ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('') + '<span>✦ >=215%展开诸侯&5K底图</span>';
+  ].map(([c, lb]) => `<span><i class="mdx-ml-sw" style="background:${c}"></i>${lb}</span>`).join('') + '<span>🔨拍卖·⚖️商会·🧪魔导·✨移动商号</span><span>✦ >=215%展开诸侯&5K底图</span>';
 }
 
 function mappaBuildQuickStripHtml(isPostFall, exp){
@@ -14137,6 +14303,7 @@ function renderMappa(){
       <g id="mappa-subcaps" style="display:${isSurf?'block':'none'}">${WM.STATIC_SUBCAPS_SVG}</g>
       <g id="mappa-cities" data-mounted="${(isSurf && S.z >= 2.05)?'1':'0'}" style="display:${isSurf && S.z >= 2.05?'block':'none'}">${citiesHtml}</g>
       <g id="mappa-surf-portals" style="display:${isSurf && S.showPortals?'block':'none'}">${mappaBuildSurfacePortalsSvg(isPostFall, exp)}</g>
+      <g id="mappa-surf-venues" style="display:${isSurf && S.showVenues?'block':'none'}">${mappaBuildSurfaceVenuesSvg(isPostFall, exp)}</g>
       <g id="mappa-active-pins">${mappaBuildActivePinsSvg(ctx, isPostFall, exp)}</g>
       <g id="mappa-labels" style="display:${isSurf && !subActive?'block':'none'}">${WM.STATIC_LABELS_SVG}</g>
       <g id="mappa-sublabels" data-mounted="${subActive?'1':'0'}" style="display:${isSurf && subActive?'block':'none'}">${subLabelsHtml}</g>
@@ -14176,6 +14343,8 @@ function renderMappa(){
         ${fogBtnHtml}
         <button type="button" class="mdx-mbtn" data-mlocate ${(ctx.hereReg || ctx.isCustomLoc) ? '' : 'disabled'} title="${esc(ctx.curLoc ? '当前位置：'+ctx.curLoc : '定位至当前已踏足地域')}">📍 定位${ctx.hereReg ? `·${esc(ctx.hereReg.short||ctx.hereReg.mapLabel)}` : (ctx.isCustomLoc ? '·未测绘地界' : '')}</button>
         ${(!subObj && exp.isExplored('ow_wonderland')) ? `<button type="button" class="mdx-mbtn rabbit" data-mwonder-roll title="重抽不可思议之国兔子洞在五洲森林的随机落点">🎲 兔子洞</button>` : ''}
+        ${!subObj ? `<button type="button" class="mdx-mbtn${S.showVenues?' on':''}" data-mvenues title="在已探知疆域显示/隐藏著名商会、拍卖场、魔导店与移动商号图标">🏛️ 商号</button>` : ''}
+        ${!subObj ? `<button type="button" class="mdx-mbtn" data-mmobile-roll title="轮转六大会靠魔法移动的巡回商号（白山羊空间分店/露喵书车/疯帽子茶会车等）停靠地并定位">🔮 移动商号</button>` : ''}
         ${!subObj ? `<button type="button" class="mdx-mbtn${(S.fbarOpen||hasFilter)?' on':''}" data-mfbar-toggle title="展开/收起高级筛选、图层开关与风貌导览">⚙️ 筛选/图层${hasFilter?' ●':''}</button>` : ''}
         <button type="button" class="mdx-mbtn${Math.abs((S.lblScale||1)-1)>0.05?' on':''}" data-mlbl-scale title="切换地图地名大小（标准 / 大字 / 超大 / 小字）">${lblScaleTxt}</button>
         <button type="button" class="mdx-mbtn${S.wide?' on':''}" data-mwide title="拓宽舆图工作台并启用左右分栏视图">⛶ 宽幅</button>
@@ -14223,6 +14392,7 @@ function renderMappa(){
       </div>
       <div class="mdx-mf-row">
         <span class="mdx-mf-lbl">图层与辅助：</span>
+        <button type="button" class="mdx-mbtn${S.showVenues?' on':''}" data-mvenues>🏛️ 商号/移动奇店</button>
         <button type="button" class="mdx-mbtn${S.showPortals?' on':''}" data-mportals>⛩️ 迷宫/异界入口</button>
         <button type="button" class="mdx-mbtn${S.showBorders?' on':''}" data-mborders>国界</button>
         <button type="button" class="mdx-mbtn${S.showLabels?' on':''}" data-mlabels>地名</button>
@@ -14575,6 +14745,10 @@ function bindMappa(root){
       const portalsG = svgEl.querySelector('#mappa-surf-portals');
       if(portalsG) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(isPostFall, cachedExp);
     }
+    if(S.layer === 'surface' && S.showVenues){
+      const venuesG = svgEl.querySelector('#mappa-surf-venues');
+      if(venuesG) venuesG.innerHTML = mappaBuildSurfaceVenuesSvg(isPostFall, cachedExp);
+    }
   };
 
   const applyCommittedViewport = (forceLod) => {
@@ -14701,6 +14875,7 @@ function bindMappa(root){
     root.querySelectorAll('[data-mfocus]').forEach(b => b.classList.toggle('on', b.dataset.mfocus === S.focus));
     root.querySelectorAll('[data-mugtype]').forEach(b => b.classList.toggle('on', b.dataset.mugtype === S.ugType));
     root.querySelector('[data-mportals]')?.classList.toggle('on', !!S.showPortals);
+    root.querySelectorAll('[data-mvenues]').forEach(b => b.classList.toggle('on', !!S.showVenues));
     root.querySelector('[data-mborders]')?.classList.toggle('on', !!S.showBorders);
     root.querySelector('[data-mlabels]')?.classList.toggle('on', !!S.showLabels);
     root.querySelector('[data-mroutes]')?.classList.toggle('on', !!S.showRoutes);
@@ -14777,6 +14952,11 @@ function bindMappa(root){
     if(portalsG){
       portalsG.style.display = (isSurf && S.showPortals) ? 'block' : 'none';
       if(isSurf && S.showPortals) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(isPostFall, exp);
+    }
+    const venuesG = svgEl && svgEl.querySelector('#mappa-surf-venues');
+    if(venuesG){
+      venuesG.style.display = (isSurf && S.showVenues) ? 'block' : 'none';
+      if(isSurf && S.showVenues) venuesG.innerHTML = mappaBuildSurfaceVenuesSvg(isPostFall, exp);
     }
 
     lastSelId = S.selId;
@@ -14867,6 +15047,40 @@ function bindMappa(root){
       if(S.layer === 'surface' && S.showPortals && !portalsG.innerHTML) portalsG.innerHTML = mappaBuildSurfacePortalsSvg(mappaIsPostFall(cachedCtx), cachedExp);
     }
     syncMappaUI({ chromeOnly:true, skipDrawer:true });
+  });
+  root.querySelectorAll('[data-mvenues]').forEach(btn => btn.addEventListener('click', () => {
+    S.showVenues = !S.showVenues;
+    const venuesG = svgEl && svgEl.querySelector('#mappa-surf-venues');
+    if(venuesG){
+      venuesG.style.display = (S.layer === 'surface' && S.showVenues) ? 'block' : 'none';
+      if(S.layer === 'surface' && S.showVenues) venuesG.innerHTML = mappaBuildSurfaceVenuesSvg(mappaIsPostFall(cachedCtx), cachedExp);
+    }
+    syncMappaUI({ chromeOnly:true, skipDrawer:true });
+  }));
+  root.querySelector('[data-mmobile-roll]')?.addEventListener('click', () => {
+    S.mobileShift = ((S.mobileShift || 0) + 1) % 60;
+    S.showVenues = true;
+    if(S.layer !== 'surface') S.layer = 'surface';
+    const isPost = mappaIsPostFall(cachedCtx);
+    const vis = [];
+    (WM.MOBILE_SHOPS || []).forEach(shop => {
+      const info = mappaMobileShopStopInfo(shop, isPost);
+      const nd = WM.byId.get(info.stopId);
+      if(nd && cachedExp.isExplored(nd.id) && !mappaIsCovertMasked(nd, cachedExp)) vis.push({ shop, nd });
+    });
+    if(vis.length){
+      const pick = vis[S.mobileShift % vis.length];
+      S.showHabitat = false;
+      S.selFogId = '';
+      S.selId = pick.nd.id;
+      S.selCity = pick.shop.n;
+      S.cardOpen = true;
+      mappaCenterOnNode(pick.nd, Math.max(S.z, 1.85));
+      notify(`🔮 移动魔法商号已轮转！已探知疆域现停靠 ${vis.length} 处，正聚焦：${pick.shop.icon}${pick.shop.short}（${pick.nd.short||pick.nd.name}）`, 'gild', 3200);
+    } else {
+      notify('🔮 六大移动魔法商号已随空间魔法转移；本期落点皆位于未探知迷雾区，探索更多疆域或验印全图后可见', 'warn', 3200);
+    }
+    syncMappaUI();
   });
   root.querySelector('[data-mborders]')?.addEventListener('click', () => {
     S.showBorders = !S.showBorders;
@@ -15128,7 +15342,7 @@ function bindMappa(root){
     const O = opts || {};
     if(!id) return;
     S.showHabitat = false;
-    S.selCity = '';
+    S.selCity = O.city || '';
     S.cardOpen = true;
     if(!S.subHub){
       if(id === '__custom_loc__'){
@@ -15243,6 +15457,15 @@ function bindMappa(root){
       if(moved) return;
       e.stopPropagation();
       selectNode(pinEl.getAttribute('data-mpin'), { switchLayer:false, center:false });
+      return;
+    }
+    const venueEl = t.closest('[data-mvenue]');
+    if(venueEl){
+      if(moved) return;
+      e.stopPropagation();
+      const vid = venueEl.getAttribute('data-mvenue');
+      const vname = venueEl.getAttribute('data-mvname') || '';
+      selectNode(vid, { switchLayer:false, center: S.z < 1.65, city: vname });
       return;
     }
     const portalEl = t.closest('[data-mportal]');
@@ -15399,8 +15622,35 @@ function bindMappa(root){
       if(!t || !t.closest){ hideTip(); return; }
 
       let key = '', htmlStr = '';
-      const portalEl = t.closest('[data-mportal]');
-      if(portalEl){
+      const venueEl = t.closest('[data-mvenue]');
+      const portalEl = !venueEl ? t.closest('[data-mportal]') : null;
+      if(venueEl){
+        const vid = venueEl.getAttribute('data-mvenue');
+        const mid = venueEl.getAttribute('data-mmobile') || '';
+        const nd = WM.byId.get(vid);
+        if(!nd || !cachedExp.isExplored(vid) || mappaIsCovertMasked(nd, cachedExp)){ hideTip(); return; }
+        const isPost = mappaIsPostFall(cachedCtx);
+        if(mid){
+          key = 'mob:' + mid + ':' + vid + ':' + (S.mobileShift || 0);
+          if(key !== lastTipKey){
+            const shop = (WM.MOBILE_SHOPS || []).find(x => x.id === mid);
+            if(shop){
+              const info = mappaMobileShopStopInfo(shop, isPost);
+              const nextNd = WM.byId.get(info.nextStopId);
+              const nextLb = (nextNd && cachedExp.isExplored(nextNd.id)) ? (nextNd.short || nextNd.mapLabel || nextNd.name) : '🌫️ 未探知疆域';
+              htmlStr = `<b>✨ ${esc(shop.icon)} ${esc(shop.n)}</b><br><span style="color:${esc(shop.color)}">🔮 移动魔法商号 · 本期停靠：${esc(nd.short||nd.name)}</span><br><span>${esc(shop.d)}</span><br><span style="opacity:.82">下一站：${esc(nextLb)} · 点击设为落脚点</span>`;
+            }
+          }
+        } else {
+          key = 'ven:' + vid + ':' + (isPost ? '1' : '0');
+          if(key !== lastTipKey){
+            const vKey = (vid === 'lescatie' && !isPost) ? 'lescatie_pre' : vid;
+            const vs = (WM.VENUES && WM.VENUES[vKey]) || [];
+            const lines = vs.slice(0, 4).map(v => `${mappaVenueIconInfo(v).ico} <b>[${esc(v.k)}]</b> ${esc(v.n)}`).join('<br>');
+            htmlStr = `<b>🏛️ ${esc(nd.short||nd.name)} · 商号与名所（${vs.length}处）</b><br>${lines}${vs.length>4?`<br><span style="opacity:.78">…等共 ${vs.length} 处，点击查看详情</span>`:'<br><span style="opacity:.8">点击打开详情并设为精确落脚点</span>'}`;
+          }
+        }
+      } else if(portalEl){
         const pid = portalEl.getAttribute('data-mportal');
         if(!cachedExp.isExplored(pid)){ hideTip(); return; }
         if(portalEl.hasAttribute('data-mrabbit')){
