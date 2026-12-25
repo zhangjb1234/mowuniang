@@ -8320,21 +8320,21 @@ const MGE_WORLD_MAP = (function(){
     {
       id: 'mob_lumiao_bookcar', icon: '📚', short: '露喵流动书车', k: '跨界书车', offset: 1,
       n: '露喵大图书馆 · 跨界流动书车',
-      d: '【原著正典·萨巴斯】由黑猫书灵与低阶魔女牵引的浮空魔导书车，专收冷门古籍、外域风土残卷与罕见法术抄本。',
-      stops: ['pregia', 'polove', 'aurelia', 'lescatie', 'four_gods', 'zipangu_sakai'],
+      d: '【原著正典·萨巴斯】由黑猫书灵与低阶魔女牵引的浮空魔导书车，专在亲魔学城与中立商港巡回，收购冷门古籍、外域风土残卷与罕见法术抄本。',
+      stops: ['pregia', 'polove', 'verden', 'lescatie', 'four_gods', 'zipangu_sakai'],
       color: '#38bdf8'
     },
     {
       id: 'mob_mad_hatter_tea', icon: '🎩', short: '疯帽子茶会车', k: '仙境附魔车', offset: 2,
       n: '疯帽子与三月兔 · 巡回附魔茶会车',
       d: '【原著正典·不可思议之国】顺着仙境空间裂隙漂流的茶会马车，常在黄昏雾气中支起长桌，售卖离谱附魔小饰与变身茶点。',
-      stops: ['serena', 'lescatie', 'cote_alf', 'frostgard', 'qasar', 'zipangu_core'],
+      stops: ['serena', 'cote_alf', 'frostgard', 'qasar', 'zipangu_core', 'lescatie'],
       color: '#ec4899'
     },
     {
       id: 'mob_momonika_broom', icon: '🎀', short: '莫莫妮卡快闪', k: '扫帚舰队巡演', offset: 3,
       n: '莫莫妮卡 · 扫帚舰队潮牌快闪巡演',
-      d: '【原著正典·萨巴斯】魔导潮流大明星率领魔女扫帚舰队空降各地广场，贩售限定版魔导穿搭、魅惑香水与偶像周边。',
+      d: '【原著正典·萨巴斯】魔导潮流大明星率领魔女扫帚舰队空降魔界与亲魔城邦广场，贩售限定版魔导穿搭、魅惑香水与偶像周边。',
       stops: ['royal_makai', 'dragonia', 'cote_alf', 'nocturna', 'serena', 'zipangu_core'],
       color: '#a855f7'
     },
@@ -8346,10 +8346,10 @@ const MGE_WORLD_MAP = (function(){
       color: '#eab308'
     },
     {
-      id: 'mob_sabbath_backside', icon: '🕯️', short: '教堂内侧夜集', k: '空间内侧暗市', offset: 0,
-      n: '萨巴斯黑弥撒 · 教堂「内侧」隐蔽夜集',
-      d: '【WG3 p.47 正典】萨巴斯魔女以空间生成魔法在人类主神教堂「内侧」开辟的午夜隐蔽小集，外人走过圣堂毫无察觉，唯持暗号者可入。',
-      stops: ['ordalia', 'aurelia', 'luxemberg', 'lescatie'],
+      id: 'mob_sabbath_backside', icon: '🕯️', short: '空间内侧秘市', k: '空间内侧暗市', offset: 5,
+      n: '萨巴斯暗巷 · 「空间内侧」午夜秘市',
+      d: '【WG3 p.47 正典】萨巴斯魔女以空间生成魔法在边境灰区、中立商邦与魔界旧堂「内侧」开辟的午夜隐蔽秘市（绝不公然刷在教皇国与反魔帝都脸上），唯持暗号或高灵感者可入。',
+      stops: ['lescatie', 'verden', 'serena', 'pregia', 'cote_alf', 'nocturna'],
       color: '#c084fc'
     }
   ];
@@ -9517,6 +9517,17 @@ function mappaMobileShopSeed(){
   return h;
 }
 
+function mappaMobileStopAllowed(stopId, isPostFall){
+  const WM = MGE_WORLD_MAP;
+  const nd = WM && WM.byId ? WM.byId.get(stopId) : null;
+  if(!nd) return false;
+  if(!isPostFall && mappaIsLescatieDomain(nd)) return false;
+  /* 严禁任何魔界/萨巴斯移动商号公开停靠在教团神权讨伐国（如教皇国）或反魔世俗帝国！ */
+  const pol = mappaEffPolicy(nd, isPostFall);
+  if(pol === 'order_crusade' || pol === 'order_imperial') return false;
+  return true;
+}
+
 function mappaMobileShopStopInfo(shop, isPostFall){
   const stops = (shop && shop.stops) || [];
   if(!stops.length) return { stopId:'', nextStopId:'', stopIdx:0 };
@@ -9524,11 +9535,15 @@ function mappaMobileShopStopInfo(shop, isPostFall){
   const seed = mappaMobileShopSeed();
   let idx = (seed + (shop.offset || 0) + (S.mobileShift || 0)) % stops.length;
   if(idx < 0) idx += stops.length;
-  /* 沦陷前露喵流动书车不在人类纯教团城内公开停靠，顺延下一站 */
-  if(!isPostFall && shop.id === 'mob_lumiao_bookcar' && stops[idx] === 'lescatie'){
+  for(let step = 0; step < stops.length; step++){
+    if(mappaMobileStopAllowed(stops[idx], isPostFall)) break;
     idx = (idx + 1) % stops.length;
   }
-  const nextIdx = (idx + 1) % stops.length;
+  let nextIdx = (idx + 1) % stops.length;
+  for(let step = 0; step < stops.length; step++){
+    if(mappaMobileStopAllowed(stops[nextIdx], isPostFall)) break;
+    nextIdx = (nextIdx + 1) % stops.length;
+  }
   return { stopId: stops[idx], nextStopId: stops[nextIdx], stopIdx: idx };
 }
 
