@@ -3740,7 +3740,8 @@ function sbFromStat(sd, prose){
   if(q) rows.push(['资质', Object.entries(q).map(([k, v]) => `${k} ${sbStr(v)}`).join(' · ')]);
   const cr = sbNum(p.魔化度), seg = sbKnown(p.魔化段位);
   if(cr !== null || seg) rows.push(['魔化度', (cr !== null ? String(cr) : '') + (seg ? `（${seg}）` : '')]);
-  const fm = [['教团信任', fame.教团信任度], ['魔界友好', fame.魔界友好度], ['佳婿风评', fame.佳婿风评]]
+  const sbGInfo = (typeof modianHeroGenderInfo === 'function') ? modianHeroGenderInfo(p) : { fameLabel: '佳婿风评' };
+  const fm = [['教团信任', fame.教团信任度], ['魔界友好', fame.魔界友好度], [sbGInfo.fameLabel, fame.佳婿风评]]
     .filter(([, v]) => sbNum(v) !== null).map(([k, v]) => `${k} ${sbNum(v)}`);
   if(fm.length) rows.push(['阵营', fm.join(' · ')]);
   if(place) rows.push(['所在地', place]);
@@ -6917,6 +6918,43 @@ function modianRenderDrawerAlmanac(w, selNode, isPostFall, covertMasked){
     </div>`;
 }
 
+/* [修改 88 · UI v1226a] 女性/魔物娘主角全周期识别（覆盖人类女性→魔物娘化后→直接魔物娘开局→扶她）与风评标签/魔化六阶提示 */
+function modianHeroGenderInfo(p){
+  const hero = p || (typeof Stat !== 'undefined' ? Stat.get('主角', g(D,'schemaDefaults.主角', {})) : {}) || {};
+  const gd = String(hero.性别 || '').trim();
+  const rc = String(hero.种族 || '').trim();
+  const id = String(hero.身份 || '').trim();
+  const sg = String(hero.魔化段位 || '').trim();
+  const bf = hero.Buff栏 ? (typeof hero.Buff栏 === 'string' ? hero.Buff栏 : JSON.stringify(hero.Buff栏)) : '';
+  const isFuta = /(扶她|双性|futa)/i.test(gd + ' ' + bf + ' ' + sg + ' ' + id);
+  const isExplicitMale = !isFuta && /^(男|男性|人类男性|少年|青年|男人)$/.test(gd);
+  const isFemaleWord = /(女|魔物娘|少女|姑娘|娘|雌|女性)/.test(gd) || /(人类女性|魔物娘)/.test(id);
+  const isNonHumanMamonoRace = !!rc && !/(人类|夜魔|梦魇男|未知|待更新|无)/.test(rc) && !isExplicitMale;
+  const isMamono = /(魔物娘|新生|已魔物化)/.test(gd + ' ' + sg + ' ' + id) || isNonHumanMamonoRace;
+  const isFemaleOrMamono = isFuta || isFemaleWord || isMamono;
+  const fameLabel = isFuta ? '佳婿·芳名' : (isFemaleOrMamono ? '芳名佳缘' : '佳婿风评');
+  const corruptHint = isMamono
+    ? '魔物娘阶段：魔力充盈度（持续支持姐妹贴贴、进阶蜕变与已勾选的特化玩法）'
+    : (isFemaleOrMamono
+      ? '女性魔化六阶：0 无风险 · 1~20 魔香初染 · 21~45 意识微醺 · 46~70 身心倾慕/常识动摇 · 71~95 蜕变临门/孕茧重塑 · 96~100 魔物娘化·新生'
+      : '男性夜魔化五阶：0~29 纯人类 · 30~59 沾染 · 60~84 半魔 · 85~99 临界 · 100 完全夜魔');
+  const defaultSeg = isMamono ? ('魔力充盈' + (rc && rc !== '人类' ? '·' + rc : '')) : (isFemaleOrMamono ? '无风险' : '纯人类');
+  return { isFemaleOrMamono, isMamono, isFuta, fameLabel, corruptHint, defaultSeg };
+}
+if(typeof window !== 'undefined'){
+  window.__modianSaveFemCfg = function(fem){
+    try{
+      if(!fem){
+        window.__modian_fem_cfg = null;
+        localStorage.removeItem('__modian_fem_cfg');
+      } else {
+        window.__modian_fem_cfg = fem;
+        localStorage.setItem('__modian_fem_cfg', JSON.stringify(fem));
+      }
+    }catch(e){}
+  };
+}
+
 function renderHome(){
   const w  = Stat.get('世界', g(D,'world', {}));
   const p  = Stat.get('主角', g(D,'schemaDefaults.主角', {}));
@@ -6941,6 +6979,7 @@ function renderHome(){
       </div></div>` : '';
 
   /* ② 生命·法力（左栏）：由原先的一行文本升级为量条 */
+  const gInfo = modianHeroGenderInfo(p);
   const vitals = [
     meter('体力', p.当前体力 ?? 0, p.体力上限 ?? 200, ['#5B6B4C','#7C8B68']),
     meter('法力', p.当前法力 ?? 0, p.法力上限 ?? 120, ['#43617A','#2F4A5E']),
@@ -6959,7 +6998,8 @@ function renderHome(){
     <div>
       <div class="sec-title" style="margin-top:10px">生命 · 法力</div>
       ${vitals}
-      ${p.魔化段位 ? `<div class="chip-row"><span class="chip">${esc(p.魔化段位)}</span></div>` : ''}
+      ${p.魔化段位 ? `<div class="chip-row"><span class="chip" title="${esc(gInfo.corruptHint)}">${esc(p.魔化段位)}</span></div>` : ''}
+      ${gInfo.isFemaleOrMamono ? `<div class="p-desc" style="margin-top:3px;font-size:11px;opacity:.78">${esc(gInfo.corruptHint)}</div>` : ''}
       ${p.信仰对象 && p.信仰对象!=='无' ? kvLike('信仰', p.信仰对象) : ''}
     </div>
     <div>
@@ -6968,7 +7008,7 @@ function renderHome(){
     </div>
   </div>
   <div class="sec-title sv-cinnabar">天平速览</div>
-  ${meter('佳婿风评', f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
+  ${meter(gInfo.fameLabel, f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
   ${meterCentered('魔界友好度', f.魔界友好度??0)}
   ${meterCentered('教团信任度', f.教团信任度??0)}
   <div class="sec-title">囊中与帐下</div>
@@ -7014,6 +7054,7 @@ function renderFiles(){
 /* —— 贰 · 佳婿声望 —— */
 function renderFama(){
   const f = Stat.get('阵营声望', g(D,'schemaDefaults.阵营声望', {佳婿风评:0,魔界友好度:0,教团信任度:0})) || {};
+  const gInfo = modianHeroGenderInfo();
   const w = Stat.get('主角.通缉', g(D,'schemaDefaults.主角.通缉', {教团:'无',世俗:'无',魔物娘侧:'无'})) || {};
   const wo = Stat.get('世界', g(D,'world', {})) || {};
   const local = Stat.get('阵营声望.地方声望', {}) || {};
@@ -7064,8 +7105,8 @@ function renderFama(){
       <div class="p-desc">${row('综合局势', fc.综合局势)}${row('当前目标', fc.当前目标)}${(fc.事件进度 && fc.事件进度!=='无') ? row('事件进度', fc.事件进度) : ''}${(fc.最后更新时间 && fc.最后更新时间!=='未记录') ? row('更新', fc.最后更新时间) : ''}</div></div>`;
   }).join('') : emptyNote('尚无势力动向记录（接触或卷入势力事件后自动建档）。');
   return `
-  <div class="sec-title sv-cinnabar">佳婿风评 · 魔物娘侧的口耳相传</div>
-  ${meter('佳婿风评', f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
+  <div class="sec-title sv-cinnabar">${esc(gInfo.fameLabel)} · 魔物娘侧的口耳相传</div>
+  ${meter(gInfo.fameLabel, f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
   <div class="sec-title">阵营天平</div>
   ${meterCentered('魔界友好度', f.魔界友好度??0)}
   ${meterCentered('教团信任度', f.教团信任度??0)}
@@ -7103,6 +7144,7 @@ if(!window.__mcrOpenBound){
 }
 function renderArtes(){
   const p = Stat.get('主角', g(D,'schemaDefaults.主角', {}));
+  const gInfo = modianHeroGenderInfo(p);
   const ti = D.tierNames||[];
   const sk = Stat.get('主角.技能', {}) || {};
   const skKeys = Object.keys(sk);
@@ -7142,7 +7184,7 @@ function renderArtes(){
   ${meter('敏捷'+(p.敏捷加成?` (+${p.敏捷加成})`:''), agi, statCap, ['#A98A46','#C9AE6D'])}
   ${meter('防御'+(p.防御加成?` (+${p.防御加成})`:''), def, statCap, ['#6E5E4C','#8A7040'])}
   <div class="plaque" style="margin-top:9px"><h4>命数<span class="k-latin">Fatum</span></h4>
-    <div class="p-desc">幸运 ${p.幸运??10}/20 · 魔化度 ${p.魔化度??0}/100（${esc(p.魔化段位||'纯人类')}）· 心界住民好感 ${Stat.get('心界住民.好感度', p.心界住民好感??0)}${mcrBtn()}</div></div>
+    <div class="p-desc" title="${esc(gInfo.corruptHint)}">幸运 ${p.幸运??10}/20 · 魔化度 ${p.魔化度??0}/100（${esc(p.魔化段位||gInfo.defaultSeg)}）· 心界住民好感 ${Stat.get('心界住民.好感度', p.心界住民好感??0)}${mcrBtn()}</div></div>
   <div class="sec-title">资质四象</div>
   ${meter('灵感', ling, 20)}${meter('魅力', g(p,'资质.魅力',10), 20, ['#96372E','#B04A3E'])}${meter('体质', tiZ, 20, ['#5B6B4C','#7C8B68'])}${meter('信仰', g(p,'资质.信仰',0), 20, ['#43617A','#2F4A5E'])}
   <details class="m-fold bg" style="margin:10px 0 12px"><summary><span class="mf-k">📖 属性与能力效用速查（点击展开）</span></summary><div class="mf-body">【体力】血量兼精力槽（MGE 不致死，归零＝脱力/被捕获）。日常走路交谈不扣体力；长途跋涉、剧烈较量、体技或热烈交合会消耗，休息/进食/治疗恢复。
@@ -7151,7 +7193,7 @@ function renderArtes(){
 【敏捷】先手顺序、闪避脱身、潜行追踪与身法应变（高敏捷动作更利落，不提供无限回合）。
 【防御】护身抗击、格挡减伤、挣脱束缚与护住同伴的韧性。
 【灵感】发现隐藏线索（亡灵/魔力残痕/暗门）＋决定学习与驾驭【魔法与术式】的速度、成功率与稳驾数量。
-【魅力】说服、谈判、砍价代替交战的资本，提升魔物娘初始好感与佳婿风评增速。
+【魅力】说服、谈判、砍价代替交战的资本，提升魔物娘初始好感与${esc(gInfo.fameLabel)}增速。
 【体质】体力上限±20%、恢复加快、显著减缓魔化度（≥14 豁免日常饮食/环境被动侵蚀），并提升【武艺与天赋】持久驾驭力，也更受魔物娘偏爱。
 【信仰】影响同/异信仰 NPC 态度，强化对应神系神圣魔法与圣物效力。
 【幸运】仅在真正偶然的奇遇、抽宝与逢凶化吉时介入。

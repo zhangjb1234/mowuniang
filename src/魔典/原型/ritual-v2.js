@@ -3474,10 +3474,88 @@ const rit = document.createElement('section');
 rit.id = 'ritual'; rit.className = 'ritual'; rit.setAttribute('aria-label','启封仪典');
 tomeEl.appendChild(rit);
 
+const FEM_XP_DEFS = [
+  { k:'brainwash',   ico:'🧠', n:'洗脑催眠', d:'甜蜜快感催眠 / 梦魔香薰 / 等级吸取放空，令抗拒融化为安心依恋' },
+  { k:'commonsense', ico:'📜', n:'常识修改', d:'魔界价值观潜移默化，将露肤衣着、亲密侍奉与贴贴视为理所当然' },
+  { k:'womb',        ico:'🫧', n:'胎内回归', d:'史莱姆体囊 / 厄喀德娜蛇腹温床 / 魔花蜜苞 / 触手暖巢温柔重塑' },
+  { k:'egg',         ico:'🥚', n:'卵化破壳', d:'龙族 / 拉米亚 / 蛛丝暖茧 / 蜂后魔卵包裹蕴养，破壳新生' },
+  { k:'futa',        ico:'⚡', n:'扶她化',   d:'淫魔法 / 萨巴斯奇药 / 虏之果实诱发，兼具女性体感与产精供能' },
+  { k:'sister',      ico:'🎀', n:'妹化',     d:'原著魅魔「姐姐大人×软萌妹妹」文化＋幼化/等级吸取粘人撒娇化' }
+];
+const FEM_PACE_LABELS = { slow:'慢热反差', normal:'标准节奏', fast:'速通融化' };
+function freshFem(){
+  return { mode:'oath', pace:'slow', xp:{ brainwash:false, commonsense:false, womb:false, egg:false, futa:false, sister:false } };
+}
+function ensureFem(rObj){
+  if(!rObj) return freshFem();
+  if(!rObj.fem || typeof rObj.fem !== 'object') rObj.fem = freshFem();
+  if(!['oath','corrupt'].includes(rObj.fem.mode)) rObj.fem.mode = 'oath';
+  if(!['slow','normal','fast'].includes(rObj.fem.pace)) rObj.fem.pace = 'slow';
+  if(!rObj.fem.xp || typeof rObj.fem.xp !== 'object') rObj.fem.xp = freshFem().xp;
+  FEM_XP_DEFS.forEach(x=>{ rObj.fem.xp[x.k] = !!rObj.fem.xp[x.k]; });
+  return rObj.fem;
+}
+function isRitualFemaleOrMamono(){
+  if(!R) return false;
+  if(R.identity === 'human_f' || R.identity === 'monster') return true;
+  const g = String((R.hero && R.hero.gender) || '').trim();
+  const idc = String(R.identityCustom || '').trim();
+  if(/(女|扶她|魔物娘|双性|少女|姑娘|娘|雌|futa)/i.test(g + ' ' + idc)) return true;
+  if(R.race && R.race !== '__custom__' && !/^(男|男性)$/.test(g)) return true;
+  return false;
+}
+function femActiveXpList(fem){
+  const f = fem || ensureFem(R);
+  return FEM_XP_DEFS.filter(x=>f.xp && f.xp[x.k]);
+}
+function femSummaryText(){
+  const f = ensureFem(R);
+  const on = femActiveXpList(f).map(x=>x.n);
+  if(f.mode === 'corrupt'){
+    const pTxt = FEM_PACE_LABELS[f.pace] || '慢热反差';
+    return '恶堕纯爱·深度调教（' + pTxt + '｜' + (on.length ? on.join(' / ') : '仅纯爱渐进魔化') + '）';
+  }
+  return '温柔誓约·自主魔化（满好感/誓约征求意愿' + (on.length ? ('｜另允：' + on.join(' / ')) : '') + '）';
+}
+function femPanelHtml(){
+  if(!isRitualFemaleOrMamono()) return '';
+  const f = ensureFem(R);
+  const isCorrupt = f.mode === 'corrupt';
+  const onCnt = femActiveXpList(f).length;
+  return `<div class="rg-detail" style="margin:6px 0 4px">
+    <div class="rg-dt-hd"><b>🌸 女性 / 魔物娘主角专属模式配置</b><span class="rchip-hint" style="margin-left:auto">覆盖人类女性 → 魔物娘化后 → 魔物娘开局全周期 · 不锁情感取向</span></div>
+    <div class="rchip-row" style="margin:7px 0 4px;gap:6px">
+      <button type="button" class="rchip${!isCorrupt?' on':''}" data-fem-mode="oath">${!isCorrupt?'✓ ':''}🤍 温柔誓约 · 自主魔化</button>
+      <button type="button" class="rchip${isCorrupt?' on':''}" data-fem-mode="corrupt">${isCorrupt?'✓ ':''}💜 恶堕纯爱 · 深度调教</button>
+    </div>
+    <p class="rit-hint" style="margin:2px 0 6px">${isCorrupt
+      ? '<b>恶堕纯爱模式</b>：严守《魔物娘图鉴》核心底线（纯爱占有×甜蜜融化，绝无死亡、残虐或 NTR），按所选节奏与下方勾选的玩法逐步引导你沉沦、魔物娘化，并在蜕变为魔物娘后继续深化姐妹/伴侣调教与互动。'
+      : '<b>温柔誓约模式</b>：正常走四道心防建立情感羁绊，相处期魔化度温和可控；仅在好感满额或缔结誓约后，由对方郑重征求你的意愿，获你同意才开启五阶渐进魔物娘化（拒绝亦可幸福长伴）。'}</p>
+    ${isCorrupt ? `<div class="rchip-row" style="margin:0 0 6px;gap:5px;align-items:center">
+      <span style="font-size:11px;opacity:.8;margin-right:2px">调教节奏：</span>
+      <button type="button" class="rchip${f.pace==='slow'?' on':''}" data-fem-pace="slow">${f.pace==='slow'?'✓ ':''}慢热反差（推荐）</button>
+      <button type="button" class="rchip${f.pace==='normal'?' on':''}" data-fem-pace="normal">${f.pace==='normal'?'✓ ':''}标准节奏</button>
+      <button type="button" class="rchip${f.pace==='fast'?' on':''}" data-fem-pace="fast">${f.pace==='fast'?'✓ ':''}速通融化</button>
+    </div>` : ''}
+    <div class="rchip-row" style="margin:2px 0 4px;gap:5px;align-items:center">
+      <span style="font-size:11px;opacity:.82;margin-right:2px">扩展玩法开关（${onCnt}/6 已选 · 未勾选项将硬性禁用，绝不强塞）：</span>
+      <button type="button" class="rchip" data-fem-xp-all="1">全选 6 项</button>
+      <button type="button" class="rchip" data-fem-xp-all="0">清空</button>
+    </div>
+    <div class="rchip-row" style="margin:2px 0 4px;gap:5px">
+      ${FEM_XP_DEFS.map(x=>{
+        const on = !!(f.xp && f.xp[x.k]);
+        return `<button type="button" class="rchip${on?' on':''}" data-fem-xp="${x.k}" title="${esc(x.d)}">${on?'✓ ':''}${x.ico} ${x.n}</button>`;
+      }).join('')}
+    </div>
+    <p class="rit-hint" style="margin:2px 0 0">💡 悬停各玩法标签可看说明；全程<b>不限制情感取向</b>（与魔物娘贴贴、扶她化双修、或魔物娘化后攻略/共享人类男性皆可自由演绎）；心界住民与女主的男性向技能/称谓将由后台控制器实时适配，零损耗原版男主线。</p>
+  </div>`;
+}
 let R = null;
 function freshR(){
   return { step:0, tone:null, tOff:null, tlCustom:'', heroines:new Map(), identity:null, identityCustom:'',
     race:null, hero:{name:'',gender:'',age:'',appearance:'',faction:'',bg:'',outfit:'',inventory:'',skills:''},
+    fem:freshFem(),
     pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
     companion:null, compPace:'balanced', customRes: null,
@@ -3588,6 +3666,11 @@ function closeRitualNow(enter){
           : { name: '', continent: '', biome: '', policy: '' });
       }
     }catch(e){}
+    try{
+      if(typeof window.__modianSaveFemCfg === 'function'){
+        window.__modianSaveFemCfg(isRitualFemaleOrMamono() ? ensureFem(R) : null);
+      }
+    }catch(e){}
     /* [修改 32c] 启程时不再清暂存（改为第一页正文到达时清），中途刷新可回到 Ⅵ 重新启程 */
     saveDraft();
     const msg = buildMsg();
@@ -3677,9 +3760,10 @@ function bodyStep0(){
   <div class="rit-form">
     <label>姓名<input data-hero="name" type="text" value="${esc(R.hero.name)}" placeholder="你在这片大陆的名字，留空由命运补全"></label>
     <div class="rit-duo"><!-- [修改 32a] 性别、年龄并排占一格 -->
-      <label>性别<input data-hero="gender" type="text" value="${esc(R.hero.gender)}" placeholder="男 / 女"></label>
+      <label>性别<input data-hero="gender" type="text" value="${esc(R.hero.gender)}" placeholder="男 / 女 / 扶她 / 魔物娘"></label>
       <label>年龄<input data-hero="age" type="text" inputmode="numeric" value="${esc(R.hero.age)}" placeholder="例：18"></label>
     </div>
+    <div id="rit-fem-slot" class="wide">${femPanelHtml()}</div>
     <label class="wide">外貌<textarea data-hero="appearance" rows="3" placeholder="身高、身材、发色、瞳色、显眼特征……例：178cm / 贫乳长发虎牙 / 白发兽耳">${esc(R.hero.appearance)}</textarea></label>
     <div class="wide" style="margin-bottom:-2px">
       <div class="rchip-row" style="margin-bottom:4px">
@@ -4500,6 +4584,7 @@ function bodySummary(){
     ${row('命运基调', R.tone?esc(pickName(RT.tones,R.tone))+'<br><span class="sum-dim">'+esc((TONE_DIRECTIVE[R.tone]||'').split('：')[1]||'')+'</span>':'', 0)}
     ${row('开局时间', timeFull, 2)}
     ${row('身份', R.identity?(esc(pickName(RT.identities,R.identity))+(R.identity==='monster'&&R.race?(' · '+esc(R.race==='__custom__'?'自定义':R.race)):'')+(R.identity==='custom'&&R.identityCustom?(' — '+esc(R.identityCustom)):'')):'', 0)}
+    ${isRitualFemaleOrMamono()?row('特化模式', esc(femSummaryText()), 0):''}
     ${row('主角', esc(heroBits), 0)}
     ${row('行囊', esc(R.hero.inventory), 0)}
     ${row('初始技能', esc(R.hero.skills||''), 0)}
@@ -4525,6 +4610,7 @@ const SUM_ICO = {
   '开局时间':'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
   '开局女主':'<path d="M4 18h16M5 18 4 8l4.5 4L12 5l3.5 7L20 8l-1 10"/>',
   '身份':'<path d="M4 6c3-2 13-2 16 0 0 7-3 12-8 14-5-2-8-7-8-14z"/><path d="M8.5 10.5h2M13.5 10.5h2"/>',
+  '特化模式':'<path d="M12 3c2 3 5 4 5 7a5 5 0 1 1-10 0c0-3 3-4 5-7z"/><path d="M12 15v6"/>',
   '主角':'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
   '行囊':'<path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
   '初始技能':'<path d="M12 2l3 7h7l-5.5 4.2L18.5 21 12 16.5 5.5 21l2-7.8L2 9h7z"/>',
@@ -4572,6 +4658,18 @@ function buildMsg(){
   if(R.identity==='custom' && R.identityCustom) msg += '（'+R.identityCustom+'）';
   msg += '\n';
   if(R.hero.gender) msg += '性别：'+R.hero.gender+'\n';
+  if(isRitualFemaleOrMamono()){
+    const f = ensureFem(R);
+    const onList = femActiveXpList(f).map(x=>x.n);
+    const offList = FEM_XP_DEFS.filter(x=>!(f.xp && f.xp[x.k])).map(x=>x.n);
+    const pTxt = FEM_PACE_LABELS[f.pace] || '慢热反差';
+    const modeTitle = f.mode === 'corrupt' ? ('恶堕纯爱·深度调教（节奏：' + pTxt + '）') : '温柔誓约·自主魔化（满好感/缔结誓约后征求{{user}}意愿同意方才渐进魔物娘化）';
+    const buffTag = f.mode === 'corrupt'
+      ? ('特化模式·恶堕纯爱(' + pTxt + (onList.length ? ('｜' + onList.join('/')) : '') + ')')
+      : ('特化模式·温柔誓约' + (onList.length ? ('(' + onList.join('/') + ')') : ''));
+    msg += '女性与魔物娘特化模式：' + modeTitle + '｜全周期生效（涵盖人类女性→魔物娘化后→直接魔物娘开局→扶她阶段）｜不锁情感取向\n';
+    msg += '特化扩展玩法：启用[' + (onList.length ? onList.join('、') : '无') + '] ｜ 禁用[' + (offList.length ? offList.join('、') : '无') + ']（严禁主动强塞任何禁用项；首轮初始化变量时请将「' + buffTag + '」记入 主角.Buff栏 以供后续全流程持久读取）\n';
+  }
   if(R.hero.age) msg += '年龄：'+R.hero.age+'\n';
   if(R.hero.appearance) msg += '外貌：'+R.hero.appearance+'\n';
   if(R.hero.faction) msg += '所属势力：'+R.hero.faction+'\n';
@@ -4726,6 +4824,7 @@ function collectProfile(){
   return {mode:R.tone,timeline:R.tOff==null?null:(R.tOff<0?'before':'after'),tlCustom:R.tlCustom,tOff:R.tOff,heroines:heroines,layout:6,
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
+    fem:ensureFem(R),
     bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,skills:R.hero.skills||'',pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
     region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,regionCustomCont:R.regionCustomCont||'',regionCustomBiome:R.regionCustomBiome||'',regionCustomPol:R.regionCustomPol||'',mapReveal:R.mapReveal||'fog',comps:comps,customNpcs:R.customNpcs,
     companion:R.companion, compPace:R.compPace||'balanced',
@@ -4758,6 +4857,12 @@ function profileApply(d, step){
   else nr.tOff = d.timeline==='before' ? -1 : d.timeline==='after' ? 1 : null;
   nr.identity=d.identity||null; nr.identityCustom=d.raceCustom||''; nr.race=d.race||null;
   nr.hero.name=d.name||''; nr.hero.gender=d.gender||''; nr.hero.age=d.age||''; nr.hero.appearance=d.height||'';
+  if(d.fem && typeof d.fem === 'object'){
+    nr.fem = freshFem();
+    if(['oath','corrupt'].includes(d.fem.mode)) nr.fem.mode = d.fem.mode;
+    if(['slow','normal','fast'].includes(d.fem.pace)) nr.fem.pace = d.fem.pace;
+    if(d.fem.xp && typeof d.fem.xp === 'object') FEM_XP_DEFS.forEach(x=>{ nr.fem.xp[x.k] = !!d.fem.xp[x.k]; });
+  }
   nr.hero.faction=d.faction||''; nr.hero.bg=d.bg||''; nr.hero.outfit=d.outfit||''; nr.hero.inventory=d.inventory||''; nr.hero.skills=d.skills||'';
   nr.pLevel=d.pLevel||''; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
   { const mg = rgMigrate(d.region, d.regionSub); nr.region = mg.region; nr.regionSub = mg.sub; }   // [修改 47] 旧的子级 id 迁成「大区 + 落脚处」
@@ -5307,9 +5412,71 @@ function renderRitual(keepScroll){
     R.bonds.set(npc.id,{npc:npc,rel:null,dir:null,customRel:'',fav:null,catOpen:null});
     notify('命运掷骰：'+race,'gild',2500); renderRitual(true);
   });
+  /* [修改 88 · UI v1226a] 女性/魔物娘主角专属模式面板绑定（支持随性别输入动态显隐不丢焦点） */
+  function bindFemPanel(){
+    const slot = rit.querySelector('#rit-fem-slot');
+    if(!slot) return;
+    slot.querySelectorAll('[data-fem-mode]').forEach(b=>b.addEventListener('click', ()=>{
+      const f = ensureFem(R);
+      const next = b.dataset.femMode === 'corrupt' ? 'corrupt' : 'oath';
+      if(f.mode !== next){
+        f.mode = next;
+        if(next === 'corrupt'){
+          if(!femActiveXpList(f).length){
+            FEM_XP_DEFS.forEach(x=>{ f.xp[x.k] = true; });
+          }
+          notify('已切换为「恶堕纯爱·深度调教模式」（默认勾选6项扩展玩法，可自由取消不喜项）','gild',3200);
+        } else {
+          FEM_XP_DEFS.forEach(x=>{ f.xp[x.k] = false; });
+          notify('已切换为「温柔誓约·自主魔化模式」（满好感/誓约后征求同意方才渐进魔化）','gild',3200);
+        }
+      }
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-fem-pace]').forEach(b=>b.addEventListener('click', ()=>{
+      const f = ensureFem(R);
+      f.pace = ['slow','normal','fast'].includes(b.dataset.femPace) ? b.dataset.femPace : 'slow';
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-fem-xp]').forEach(b=>b.addEventListener('click', ()=>{
+      const f = ensureFem(R);
+      const k = b.dataset.femXp;
+      if(k in f.xp) f.xp[k] = !f.xp[k];
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-fem-xp-all]').forEach(b=>b.addEventListener('click', ()=>{
+      const f = ensureFem(R);
+      const on = b.dataset.femXpAll === '1';
+      FEM_XP_DEFS.forEach(x=>{ f.xp[x.k] = on; });
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+  }
+  bindFemPanel();
   /* 输入框（不触发重绘） */
-  rit.querySelectorAll('[data-hero]').forEach(el=>el.addEventListener('input', ()=>{ R.hero[el.dataset.hero]=el.value; }));
-  rit.querySelectorAll('[data-rc]').forEach(el=>el.addEventListener('input', ()=>{ R[el.dataset.rc]=el.value; }));
+  rit.querySelectorAll('[data-hero]').forEach(el=>el.addEventListener('input', ()=>{
+    const wasFem = isRitualFemaleOrMamono();
+    R.hero[el.dataset.hero]=el.value;
+    if(el.dataset.hero==='gender' && isRitualFemaleOrMamono()!==wasFem){
+      const slot = rit.querySelector('#rit-fem-slot');
+      if(slot){ slot.innerHTML = femPanelHtml(); bindFemPanel(); }
+    }
+  }));
+  rit.querySelectorAll('[data-rc]').forEach(el=>el.addEventListener('input', ()=>{
+    const wasFem = isRitualFemaleOrMamono();
+    R[el.dataset.rc]=el.value;
+    if(el.dataset.rc==='identityCustom' && isRitualFemaleOrMamono()!==wasFem){
+      const slot = rit.querySelector('#rit-fem-slot');
+      if(slot){ slot.innerHTML = femPanelHtml(); bindFemPanel(); }
+    }
+  }));
   rit.querySelectorAll('[data-rc-sel]').forEach(el=>el.addEventListener('change', ()=>{ R[el.dataset.rcSel]=el.value; saveDraftSoon(); }));
   rit.querySelectorAll('[data-rit-enc]').forEach(b=>b.addEventListener('click', ()=>{
     const k = b.dataset.ritEnc;

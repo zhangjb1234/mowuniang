@@ -348,6 +348,28 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
   if (rvCode.includes('if(!entry.rel) return;')) {
     throw new Error('[Gate 5 FAIL] Regression: buildMsg must NOT drop selected bonds without preset relation!');
   }
+  for (const femTok of ['FEM_XP_DEFS', 'isRitualFemaleOrMamono', 'data-fem-mode', 'data-fem-pace', 'data-fem-xp', '女性与魔物娘特化模式：', '特化扩展玩法：']) {
+    if (!rvCode.includes(femTok)) throw new Error(`[Gate 5 FAIL] Missing Female/Monster-Girl ritual feature: ${femTok}`);
+  }
+  {
+    const aG = dist.indexOf('function modianHeroGenderInfo(p){');
+    const bG = dist.indexOf("if(typeof window !== 'undefined'){\n  window.__modianSaveFemCfg", aG);
+    if (aG < 0 || bG < 0) throw new Error('[Gate 5 FAIL] modianHeroGenderInfo missing at top-level in dist');
+    const ctxG = vm.createContext({ g: () => ({}), D: {} });
+    vm.runInContext(dist.slice(aG, bG), ctxG);
+    const rMale = ctxG.modianHeroGenderInfo({ 性别: '男性', 种族: '人类', 身份: '冒险者', 魔化段位: '纯人类' });
+    const rInc  = ctxG.modianHeroGenderInfo({ 性别: '男', 种族: '夜魔', 身份: '旅人', 魔化段位: '完全夜魔' });
+    const rFem  = ctxG.modianHeroGenderInfo({ 性别: '女性', 种族: '人类', 身份: '人类女性', 魔化段位: '无风险' });
+    const rMam1 = ctxG.modianHeroGenderInfo({ 性别: '魔物娘', 种族: '魅魔', 身份: '魔物娘', 魔化段位: '魔物娘化·新生' });
+    const rMam2 = ctxG.modianHeroGenderInfo({ 性别: '未知', 种族: '拉米亚', 身份: '游历者', 魔化段位: '' });
+    const rFuta = ctxG.modianHeroGenderInfo({ 性别: '女性', 种族: '人类', Buff栏: { '扶她化': '激活' } });
+    if (rMale.isFemaleOrMamono || rMale.fameLabel !== '佳婿风评') throw new Error('[Gate 5 FAIL] Male hero misclassified: ' + JSON.stringify(rMale));
+    if (rInc.isFemaleOrMamono || rInc.fameLabel !== '佳婿风评') throw new Error('[Gate 5 FAIL] Male incubus misclassified: ' + JSON.stringify(rInc));
+    if (!rFem.isFemaleOrMamono || rFem.isMamono || rFem.fameLabel !== '芳名佳缘') throw new Error('[Gate 5 FAIL] Human female misclassified: ' + JSON.stringify(rFem));
+    if (!rMam1.isFemaleOrMamono || !rMam1.isMamono || rMam1.fameLabel !== '芳名佳缘') throw new Error('[Gate 5 FAIL] Monster-girl stage dropped out of female mode: ' + JSON.stringify(rMam1));
+    if (!rMam2.isFemaleOrMamono || !rMam2.isMamono) throw new Error('[Gate 5 FAIL] Direct monster-girl without female gender text dropped: ' + JSON.stringify(rMam2));
+    if (!rFuta.isFemaleOrMamono || !rFuta.isFuta || rFuta.fameLabel !== '佳婿·芳名') throw new Error('[Gate 5 FAIL] Futa state misclassified: ' + JSON.stringify(rFuta));
+  }
 }
 console.log('  [PASS Gate 5] Ritual bonds, 5 Demon Lords, faction presets & canon male-lead openings verified');
 
