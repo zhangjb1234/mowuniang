@@ -3986,7 +3986,7 @@ function readoutHtml(off){
   return `<b>魔王历 ${mwText(off)} · 圣历 ${shYear(off)} 年</b><span><em class="tl-st ${f?'fallen':'pre'}">${f?'已沦陷':'未沦陷'}</em>${relText(off)} · ${who}</span>`;
 }
 function heroCard(h){
-  const e = R.heroines.get(h.id), lock = heroLocked(h), act = !!e && !lock;
+  const e = R.heroines.get(h.id), lock = heroLocked(h), act = !!e && !lock, def = !!(act && e.defer);
   const P = heroPersona(h, R.tOff);
   const rc = P ? P.rc : h.rc0+' → '+h.rc;
   const lv = P ? (P.lv ? 'Lv.'+P.lv : '') : 'Lv.'+h.lv0+' → '+h.lv;
@@ -3994,28 +3994,35 @@ function heroCard(h){
   const desc = P
     ? `<b>${!h.rc0?'形态':P.human?'沦陷前':'沦陷后'}</b>：${esc(P.d||'')}${note}`
     : `<b>沦陷前</b>：${esc(h.d0||'')}${note}<br><b>沦陷后</b>：${esc(h.d||'')}`;
-  return `<div class="bnd-item hr-card${act?' active':''}${lock?' locked':''}">
+  return `<div class="bnd-item hr-card${act?' active':''}${def?' deferred':''}${lock?' locked':''}">
     <button type="button" class="hr-hd" data-hr="${esc(h.id)}" aria-pressed="${act?'true':'false'}"${lock?' aria-disabled="true"':''}>
       <span class="bnd-nm">${esc(h.n)}</span><span class="bnd-rc">${esc(rc)}</span>${lv?`<span class="hr-lv">${esc(lv)}</span>`:''}
-      ${lock?`<span class="hr-lock">尚未登场${e?' · 已保留':''}</span>`:''}
+      ${lock?`<span class="hr-lock">尚未登场${e?' · 已保留':''}</span>`:(def?'<span class="hr-defer-tag">仅设好感 · 暂不出场</span>':'')}
       <span class="hr-sw" aria-hidden="true"></span>
     </button>
     <div class="bnd-desc">${desc}</div>
-    ${act?`<label class="hr-fav"><span>好感度</span><input type="range" min="0" max="100" step="1" value="${e.fav}" data-hrfav="${esc(h.id)}" aria-label="${esc(h.n)} 初始好感度"><b class="hr-fav-v">${e.fav}</b></label>`:''}
+    ${act?`<div class="hr-mode-row">
+      <button type="button" class="hr-mode-btn${!def?' on':''}" data-hrmode="${esc(h.id)}" data-defer="0" title="开局第一幕即安排她出场或自然提及">开局登场</button>
+      <button type="button" class="hr-mode-btn${def?' on':''}" data-hrmode="${esc(h.id)}" data-defer="1" title="首轮仅写入好感度与等级变量，开局第一幕严禁强行出场或提及，留待后续旅途自然重逢">仅设好感 · 暂不出场</button>
+    </div>
+    <label class="hr-fav"><span>好感度</span><input type="range" min="0" max="100" step="1" value="${e.fav}" data-hrfav="${esc(h.id)}" aria-label="${esc(h.n)} 初始好感度"><b class="hr-fav-v">${e.fav}</b></label>`:''}
   </div>`;
 }
 function heroinesHtml(){
+  const actList = activeHeroines();
+  const appearCnt = actList.filter(([,e])=>!e.defer).length;
+  const deferCnt = actList.length - appearCnt;
   const kept = [...R.heroines.keys()].map(heroById).filter(h=>h && heroLocked(h)).length;
   const groups = HR_GROUPS.map(([g,title])=>{
     const list = HEROINES().filter(h=>(h.grp||'')===g);
     if(!list.length) return '';
     return `<div class="sec-title">${title}</div>
-    <div class="rchip-row hr-act"><button type="button" class="rchip" data-hrgrp="${esc(g)}" data-on="1">全部出场</button><button type="button" class="rchip" data-hrgrp="${esc(g)}" data-on="0">取消</button></div>
+    <div class="rchip-row hr-act"><button type="button" class="rchip" data-hrgrp="${esc(g)}" data-on="1">全部出场</button><button type="button" class="rchip" data-hrgrp="${esc(g)}" data-on="defer">全部仅设好感</button><button type="button" class="rchip" data-hrgrp="${esc(g)}" data-on="0">取消</button></div>
     <div class="hr-grid">${list.map(heroCard).join('')}</div>`;
   }).join('');
   return `
-  <div class="sec-title sv-cinnabar">开局女主 · 谁会出现在你的序章<span class="rit-pool">已择 <b>${activeHeroines().length}</b> 位</span></div>
-  <p class="rit-hint">勾选开局即登场（或被提及）的女主，再拉好感度条定下初始好感（0–100）。不勾选的女主开局不会被提起；人设随上方时间自动切换。</p>
+  <div class="sec-title sv-cinnabar">开局女主 · 出场与初始好感<span class="rit-pool">${deferCnt ? `出场 <b>${appearCnt}</b> · 仅设好感 <b>${deferCnt}</b>` : `已择 <b>${actList.length}</b> 位`}</span></div>
+  <p class="rit-hint">勾选女主并拉好感度条（0–100）定下初始好感；每张卡片可切换<b>「开局登场」</b>或<b>「仅设好感 · 暂不出场」</b>（后者仅写入初始好感变量、第一幕绝不强行现身或提及，留待后续旅途自然重逢）。人设随上方时间自动切换。</p>
   ${kept?`<p class="rit-hint hr-warn">开局早于沦陷前 25 年：已勾选的 ${kept} 位暂不出场（选择仍保留，把时间往后拨即可恢复）。</p>`:''}
   ${groups}`;
 }
@@ -4569,7 +4576,7 @@ function bodySummary(){
   const bondTxt = bondRows ? esc(bondRows).replace(/\n/g,'<br>') : '';
   const heroRows = activeHeroines().map(([h,e])=>{
     const P = heroPersona(h, R.tOff);
-    return '· '+h.n+'（'+(P?P.rc:h.rc0+' / '+h.rc)+'）好感 '+e.fav;
+    return '· '+h.n+'（'+(P?P.rc:h.rc0+' / '+h.rc)+'）好感 '+e.fav+(e.defer?' · 仅设好感(暂不出场)':'');
   }).join('\n');
   const keptN = [...R.heroines.keys()].map(heroById).filter(h=>h && heroLocked(h)).length;
   const heroTxt = (heroRows?esc(heroRows).replace(/\n/g,'<br>'):'')
@@ -4765,8 +4772,12 @@ function buildMsg(){
     }
   }
   msg += '\n请按照以上配置展开第一幕。';
-  const parts = [heroPart?'【开局女主】':'', hasBonds?'【初始羁绊】':''].filter(Boolean);
+  const actHeroes = activeHeroines();
+  const hasAppearHero = actHeroes.some(([,e])=>!e.defer);
+  const hasDeferHero = actHeroes.some(([,e])=>!!e.defer);
+  const parts = [hasAppearHero?'【开局女主】':'', hasBonds?'【初始羁绊】':''].filter(Boolean);
   if(parts.length) msg += '根据'+parts.join('与')+'安排对应角色在开局中出现或被提及。';
+  if(hasDeferHero) msg += '对于【女主预设好感（仅写变量·开局暂不出场）】所列女主，首轮仅按所列好感度与等级写入羁绊变量（所在地写其各自原著常规驻地、当前状态写「暂未重逢/各自日常」），第一幕正文严禁强行安排她们现身、偶遇或生硬提及，留待后续旅途自然重逢。';
   return msg;
 }
 /* [修改 21] 开局时间：双纪年 + 沦陷状态 + 变量初始化口径 */
@@ -4787,26 +4798,41 @@ function timeMsg(){
   if(String(R.tlCustom||'').trim()) s += '时间补充说明：'+String(R.tlCustom).trim()+'\n';
   return s;
 }
-/* [修改 21] 开局女主：只列勾选且已登场的；好感度是玩家定的起点 */
+/* [修改 21 → 修改 89 · UI v1226b] 开局女主：支持「开局登场」与「仅设好感·暂不出场」双轨分流 */
 function heroMsg(){
   const list = activeHeroines();
   if(!list.length) return '';
   const off = R.tOff;
-  let s = '\n【开局女主】\n';
-  if(off == null) s += '（开局时间交由命运：以下女主的人设随AI所定的沦陷状态取用——未沦陷用「沦陷前」一栏，已沦陷用「沦陷后」一栏）\n';
-  else if(isFallen(off)) s += '（雷斯卡特耶已沦陷：以下女主以沦陷后的魔物娘人设登场）\n';
-  else s += '（雷斯卡特耶未沦陷：以下女主以沦陷前的人设登场，魔物化通常发生在沦陷之后）\n';
-  list.forEach(([h,e])=>{
+  const appearList = list.filter(([,e])=>!e.defer);
+  const deferList = list.filter(([,e])=>!!e.defer);
+  const eraNote = (off == null)
+    ? '（开局时间交由命运：以下女主的人设随AI所定的沦陷状态取用——未沦陷用「沦陷前」一栏，已沦陷用「沦陷后」一栏）\n'
+    : (isFallen(off)
+      ? '（雷斯卡特耶已沦陷：以下女主以沦陷后的魔物娘人设登场）\n'
+      : '（雷斯卡特耶未沦陷：以下女主以沦陷前的人设登场，魔物化通常发生在沦陷之后）\n');
+  const formatHero = ([h,e], deferred)=>{
     const P = heroPersona(h, off);
-    s += '- '+h.n+'（'+(P?P.rc:h.rc0+' / '+h.rc)+(!h.rc0?'':' · '+((P&&P.human&&h.grp==='魔界骑士')?'圣冰华骑士团':(h.grp||'')))+'）\n';
-    if(P) s += '  人设：'+(P.d||'')+'\n';
-    else s += '  人设（沦陷前）：'+h.rc0+'——'+(h.d0||'')+'\n  人设（沦陷后）：'+h.rc+'——'+(h.d||'')+'\n';
-    if(h.mnote && (!P || P.human)) s += '  备注：'+h.mnote+'\n';
-    s += '  初始好感度：'+e.fav+'\n';
-    if(P) s += '  等级参考：Lv.'+P.lv+('（'+(h.rc0?(P.human?'沦陷前':'沦陷后')+'·':'')+mxStage(P.lv)+'）')+'\n';
-    else s += '  等级参考：沦陷前 Lv.'+h.lv0+' / 沦陷后 Lv.'+h.lv+'\n';
-  });
-  s += '（请在初始化变量时为上述女主写入 羁绊.{角色名}.好感度 = 所列初始好感度——这是玩家定下的起点，AI不得擅改初始值，此后按剧情增减；并把等级参考写入 羁绊.{角色名}.等级，阶层换算按〈等级属性与状态栏体系〉）\n';
+    let item = '- '+h.n+'（'+(P?P.rc:h.rc0+' / '+h.rc)+(!h.rc0?'':' · '+((P&&P.human&&h.grp==='魔界骑士')?'圣冰华骑士团':(h.grp||'')))+'）\n';
+    if(P) item += '  人设：'+(P.d||'')+'\n';
+    else item += '  人设（沦陷前）：'+h.rc0+'——'+(h.d0||'')+'\n  人设（沦陷后）：'+h.rc+'——'+(h.d||'')+'\n';
+    if(h.mnote && (!P || P.human)) item += '  备注：'+h.mnote+'\n';
+    item += '  初始好感度：'+e.fav+'\n';
+    if(P) item += '  等级参考：Lv.'+P.lv+('（'+(h.rc0?(P.human?'沦陷前':'沦陷后')+'·':'')+mxStage(P.lv)+'）')+'\n';
+    else item += '  等级参考：沦陷前 Lv.'+h.lv0+' / 沦陷后 Lv.'+h.lv+'\n';
+    if(deferred) item += '  出场控制：仅预设初始好感，开局第一幕严禁现身、严禁强行偶遇或生硬提及（留待后续旅途自然重逢）\n';
+    return item;
+  };
+  let s = '';
+  if(appearList.length){
+    s += '\n【开局女主】\n' + eraNote;
+    appearList.forEach(pair=>{ s += formatHero(pair, false); });
+    s += '（请在初始化变量时为上述女主写入 羁绊.{角色名}.好感度 = 所列初始好感度——这是玩家定下的起点，AI不得擅改初始值，此后按剧情增减；并把等级参考写入 羁绊.{角色名}.等级，阶层换算按〈等级属性与状态栏体系〉）\n';
+  }
+  if(deferList.length){
+    s += '\n【女主预设好感（仅写变量·开局暂不出场）】\n' + eraNote;
+    deferList.forEach(pair=>{ s += formatHero(pair, true); });
+    s += '（硬性要求：请在首轮初始化变量时为以上暂不出场的女主同样 insert 羁绊.{角色名}，锁定 好感度 = 所列初始好感度、等级 = 等级参考，所在地填写其各自原著常规驻地而非主角当前位置，当前状态写「暂未重逢/各自日常」；AI不得擅改初始好感度，且开局第一幕正文严禁强行让她们出场或生硬提及。）\n';
+  }
   return s;
 }
 
@@ -4820,7 +4846,7 @@ function collectProfile(){
     }
     comps.push(rec);
   });
-  const heroines=[]; R.heroines.forEach((h,id)=>{ heroines.push({id:id,fav:h.fav}); });
+  const heroines=[]; R.heroines.forEach((h,id)=>{ heroines.push({id:id,fav:h.fav,defer:!!h.defer}); });
   return {mode:R.tone,timeline:R.tOff==null?null:(R.tOff<0?'before':'after'),tlCustom:R.tlCustom,tOff:R.tOff,heroines:heroines,layout:6,
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
@@ -4878,7 +4904,7 @@ function profileApply(d, step){
   }
   nr.faith=d.faith||null; nr.faithCustom=d.faithCustom||'';
   nr.heroines=new Map();
-  (Array.isArray(d.heroines)?d.heroines:[]).forEach(h=>{ if(h && isPresetId(h.id)) nr.heroines.set(h.id,{fav:clampFav(h.fav)}); });
+  (Array.isArray(d.heroines)?d.heroines:[]).forEach(h=>{ if(h && isPresetId(h.id)) nr.heroines.set(h.id,{fav:clampFav(h.fav),defer:!!h.defer}); });
   nr.bonds=new Map();
   (d.comps||[]).forEach(c=>{
     if(isPresetId(c.npcId)){
@@ -5738,7 +5764,13 @@ function bindStep2(){
     const h = heroById(b.dataset.hr);
     if(!h) return;
     if(heroLocked(h)){ notify('这一年她尚未登场——把开局时间拨到沦陷前 25 年以内再选','warn',2800); return; }
-    if(R.heroines.has(h.id)) R.heroines.delete(h.id); else R.heroines.set(h.id,{fav:0});
+    if(R.heroines.has(h.id)) R.heroines.delete(h.id); else R.heroines.set(h.id,{fav:0,defer:false});
+    renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-hrmode]').forEach(b=>b.addEventListener('click', ()=>{
+    const e = R.heroines.get(b.dataset.hrmode);
+    if(!e) return;
+    e.defer = b.dataset.defer === '1';
     renderRitual(true);
   }));
   rit.querySelectorAll('[data-hrfav]').forEach(el=>{
@@ -5751,10 +5783,13 @@ function bindStep2(){
     });
   });
   rit.querySelectorAll('[data-hrgrp]').forEach(b=>b.addEventListener('click', ()=>{
-    const g = b.dataset.hrgrp, on = b.dataset.on==='1';
+    const g = b.dataset.hrgrp, mode = b.dataset.on;
     HEROINES().filter(h=>(h.grp||'')===g).forEach(h=>{
-      if(!on) R.heroines.delete(h.id);
-      else if(!heroLocked(h) && !R.heroines.has(h.id)) R.heroines.set(h.id,{fav:0});
+      if(mode==='0'){ R.heroines.delete(h.id); }
+      else if(!heroLocked(h)){
+        const prev = R.heroines.get(h.id);
+        R.heroines.set(h.id, { fav: prev ? prev.fav : 0, defer: mode==='defer' });
+      }
     });
     renderRitual(true);
   }));
@@ -5821,6 +5856,13 @@ const CSS_V21 = `
 .hr-fav{display:flex;align-items:center;gap:10px;padding:0 13px 11px;font-size:12px;letter-spacing:.12em;color:var(--ink-faint)}
 .hr-fav input{flex:1;min-width:0;height:22px;margin:0;accent-color:var(--cinnabar)}
 .hr-fav-v{min-width:2.4em;text-align:right;font-size:14px;letter-spacing:0;color:var(--cinnabar);font-variant-numeric:tabular-nums}
+.hr-defer-tag{font-size:10.5px;color:var(--lapis);border:1px dashed var(--lapis);border-radius:9px;padding:1px 7px;letter-spacing:.04em}
+.hr-mode-row{display:flex;gap:6px;padding:0 13px 7px}
+.hr-mode-btn{flex:1;padding:4px 8px;border:1px solid rgba(120,96,56,.42);border-radius:4px;background:rgba(255,253,246,.32);
+  font:inherit;font-size:11.5px;letter-spacing:.04em;color:var(--ink-faint);cursor:pointer;transition:background-color .16s,border-color .16s,color .16s}
+.hr-mode-btn.on{border-color:var(--cinnabar);background:rgba(150,55,46,.12);color:var(--cinnabar);font-weight:600}
+.hr-card.active.deferred .hr-sw{background:var(--lapis);border-color:var(--lapis)}
+.hr-card.active.deferred .hr-mode-btn.on{border-color:var(--lapis);background:rgba(47,74,94,.12);color:var(--lapis)}
 .hr-card.locked{opacity:.5}
 .hr-card.locked .hr-hd{cursor:not-allowed}
 .hr-warn{color:var(--cinnabar)}
@@ -5856,6 +5898,12 @@ html[data-mdx-theme="night"] .hr-card.active .hr-sw{background:var(--gilt);borde
 html[data-mdx-theme="night"] .hr-card.active .hr-sw::after{background:#140b22}
 html[data-mdx-theme="night"] .hr-fav input{accent-color:var(--gilt)}
 html[data-mdx-theme="night"] .hr-fav-v{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .hr-defer-tag{color:var(--nt-violet);border-color:var(--nt-violet)}
+html[data-mdx-theme="night"] .hr-mode-btn{background:rgba(7,4,12,.52);border-color:var(--nt-hair);color:var(--ink-faint)}
+html[data-mdx-theme="night"] .hr-mode-btn.on{border-color:var(--gilt);background:rgba(201,174,109,.15);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .ritual .hr-card.active.deferred{border-color:var(--nt-violet) !important;box-shadow:inset 3px 0 0 var(--nt-violet),var(--nt-float)}
+html[data-mdx-theme="night"] .hr-card.active.deferred .hr-sw{background:var(--nt-violet);border-color:var(--nt-violet)}
+html[data-mdx-theme="night"] .hr-card.active.deferred .hr-mode-btn.on{border-color:var(--nt-violet);background:rgba(180,120,255,.16);color:#e4ccff}
 html[data-mdx-theme="night"] .hr-lock{border-color:var(--nt-hair-strong)}
 @media (hover:hover){
   html[data-mdx-theme="night"] .hr-hd:hover{background:var(--nt-violet-dim)}
