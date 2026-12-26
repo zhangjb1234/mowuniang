@@ -118,6 +118,45 @@ html[data-mdx-theme="night"] .il-body::placeholder{color:rgba(196,178,224,.48)}
 html[data-mdx-theme="night"] .il-body:focus{border-color:rgba(232,195,133,.64);background:rgba(11,6,22,.82);box-shadow:0 0 0 2px rgba(180,120,255,.18)}
 html[data-mdx-theme="night"] .il-clear,html[data-mdx-theme="night"] .il-pop,html[data-mdx-theme="night"] .let-reset-pos{border-color:var(--nt-hair-strong);background:rgba(180,120,255,.07);color:var(--ink-soft)}
 html[data-mdx-theme="night"] .il-clear:hover,html[data-mdx-theme="night"] .il-pop:hover,html[data-mdx-theme="night"] .let-reset-pos:hover{color:var(--gilt-hi);border-color:var(--gilt);background:rgba(232,195,133,.12)}`
+  },
+  {
+    anchor: 'html[data-mdx-theme="night"] .m-fold{',
+    marker: '.mdx-draw-card{margin:14px auto;',
+    css: `.mdx-draw-card{margin:14px auto;padding:10px 13px;border:1px solid rgba(138,112,64,.44);border-radius:7px;background:rgba(246,242,231,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.mdx-draw-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.mdx-draw-title{font-size:12.5px;font-weight:700;letter-spacing:.1em;color:var(--cinnabar)}
+.mdx-draw-badge{font-size:10.5px;padding:1px 7px;border-radius:9px;border:1px solid rgba(138,112,64,.45);color:var(--ink-faint);letter-spacing:.04em}
+.mdx-draw-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
+.mdx-draw-btn{padding:4px 11px;border-radius:5px;border:1px solid var(--cinnabar);background:rgba(150,55,46,.12);color:var(--cinnabar);font:inherit;font-size:12px;font-weight:600;letter-spacing:.05em;cursor:pointer;transition:background-color .16s,opacity .16s}
+.mdx-draw-btn:hover:not(:disabled){background:rgba(150,55,46,.22)}
+.mdx-draw-btn:disabled{opacity:.55;cursor:wait}
+.mdx-draw-btn.sec{border-color:rgba(120,96,56,.45);background:rgba(255,253,246,.45);color:var(--ink-soft);font-weight:400}
+.mdx-draw-btn.sec:hover:not(:disabled){background:rgba(201,174,109,.18)}
+.mdx-draw-status{margin-top:6px;font-size:11.5px;color:var(--lapis-hi);letter-spacing:.03em;display:none}
+.mdx-draw-status.show{display:block}
+.mdx-draw-status.err{color:var(--cinnabar)}
+.mdx-draw-res{margin-top:8px;display:none}
+.mdx-draw-res.show{display:block}
+.mdx-draw-res img,.mdx-draw-res video,.mdx-img-fig img{display:block;max-width:100%;max-height:640px;margin:0 auto;border-radius:5px;object-fit:contain;box-shadow:0 4px 16px rgba(32,20,8,.22);cursor:zoom-in}
+.mdx-draw-prompt{margin-top:7px;font-size:11.5px;color:var(--ink-faint)}
+.mdx-draw-prompt>summary{cursor:pointer;user-select:none;letter-spacing:.04em}
+.mdx-draw-prompt>pre{margin:6px 0 0;padding:7px 9px;border-radius:4px;background:rgba(120,96,56,.08);white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.5;color:var(--ink-soft);max-height:180px;overflow:auto}
+.mdx-img-fig{margin:14px auto;text-align:center}
+.mdx-img-fig figcaption{margin-top:5px;font-size:11.5px;color:var(--ink-faint);letter-spacing:.04em}
+.mdx-extra-media{margin:14px 0}
+.mdx-chatu8-slot{margin:12px auto;text-align:center;line-height:1.5}
+.mdx-chatu8-slot img,.mdx-chatu8-slot video{max-width:100%;border-radius:6px}
+.mdx-lightbox{position:fixed;inset:0;z-index:100020;background:rgba(8,5,14,.88);display:flex;align-items:center;justify-content:center;padding:18px;cursor:zoom-out;backdrop-filter:blur(4px)}
+.mdx-lightbox img{max-width:96vw;max-height:92vh;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.65);object-fit:contain}
+html[data-mdx-theme="night"] .mdx-draw-card{background:var(--nt-card);border-color:var(--nt-hair);box-shadow:var(--nt-shadow)}
+html[data-mdx-theme="night"] .mdx-draw-title{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-draw-badge{border-color:var(--nt-hair-strong);color:var(--ink-faint)}
+html[data-mdx-theme="night"] .mdx-draw-btn{border-color:var(--gilt);background:rgba(201,174,109,.15);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-draw-btn:hover:not(:disabled){background:rgba(201,174,109,.28)}
+html[data-mdx-theme="night"] .mdx-draw-btn.sec{border-color:var(--nt-hair-strong);background:rgba(7,4,12,.55);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-draw-status{color:var(--nt-violet)}
+html[data-mdx-theme="night"] .mdx-draw-status.err{color:var(--nt-rose)}
+html[data-mdx-theme="night"] .mdx-draw-prompt>pre{background:rgba(7,4,12,.58);color:var(--ink-soft)}`
   }
 ];
 
@@ -204,6 +243,12 @@ if (!VERIFY_ONLY) {
   if (srcLetHead && distLetHead && srcLetHead[0] !== distLetHead[0]) {
     dist = dist.replace(distLetHead[0], srcLetHead[0]);
   }
+  // Sync body > #stage > #tome > #page-base div hierarchy for st-chatu8 (智绘姬) iframe traversal
+  dist = dist
+    .replace('<div id="ink-slips" role="status" aria-live="polite"></div>', '<aside id="ink-slips" role="status" aria-live="polite"></aside>')
+    .replace('<main id="stage">', '<div id="stage" role="main">')
+    .replace('<article class="page" id="page-base" aria-label="魔典书页"></article>', '<div class="page" id="page-base" role="article" aria-label="魔典书页"></div>')
+    .replace(/(<button id="fs-toggle"[\s\S]*?<\/button>\n)<\/main>/, '$1</div>');
 
   dist = normLf(dist);
   fs.writeFileSync(DIST_PATH, dist, 'utf8');
@@ -875,8 +920,11 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (!pdr.tailDraws || pdr.tailDraws.length !== 1 || !pdr.tailDraws[0].prompt.includes('dragonia floating castle')) {
     throw new Error('[Gate 6j FAIL] Post-</正文> tailDraws parse mismatch: ' + JSON.stringify(pdr.tailDraws));
   }
-  for (const tok of ['.mdx-draw-card', 'hydrateFloorDraws', 'mdxGetRbq', 'mdxFindRbqMatch', 'openImageViewer', 'data-draw-gen']) {
-    if (!dist.includes(tok)) throw new Error(`[Gate 6j FAIL] Missing inline draw bridge token in dist: ${tok}`);
+  for (const tok of ['.mdx-draw-card', '.mdx-chatu8-slot', 'hydrateFloorDraws', 'mdxGetChatu8', 'mdxGetRbq', 'mdxFindRbqMatch', 'openImageViewer', 'data-draw-gen', '<aside id="ink-slips"', '<div id="stage" role="main">', '<div class="page" id="page-base" role="article"']) {
+    if (!dist.includes(tok)) throw new Error(`[Gate 6j FAIL] Missing inline draw / st-chatu8 bridge token in dist: ${tok}`);
+  }
+  if (dist.includes('<div id="ink-slips"') || dist.includes('<main id="stage">')) {
+    throw new Error('[Gate 6j FAIL] Regression: body>:scope>div must reach #stage>#tome>#page-base>.scroll>.prose for st-chatu8!');
   }
 }
 console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Mobile map font & /send escape verified');

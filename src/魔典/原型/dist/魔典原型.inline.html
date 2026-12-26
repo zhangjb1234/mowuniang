@@ -461,6 +461,41 @@ html[data-mdx-theme="night"] .lx-label .lx-tags span{border-color:var(--nt-hair-
 .m-fold .mf-who{font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--ink)}
 .m-fold .mf-body{padding:0 14px 10px 26px;white-space:pre-wrap;word-break:break-word}
 @media (max-width:760px){.m-fold{max-width:96%;margin-left:2%}}
+.mdx-draw-card{margin:14px auto;padding:10px 13px;border:1px solid rgba(138,112,64,.44);border-radius:7px;background:rgba(246,242,231,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.mdx-draw-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.mdx-draw-title{font-size:12.5px;font-weight:700;letter-spacing:.1em;color:var(--cinnabar)}
+.mdx-draw-badge{font-size:10.5px;padding:1px 7px;border-radius:9px;border:1px solid rgba(138,112,64,.45);color:var(--ink-faint);letter-spacing:.04em}
+.mdx-draw-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
+.mdx-draw-btn{padding:4px 11px;border-radius:5px;border:1px solid var(--cinnabar);background:rgba(150,55,46,.12);color:var(--cinnabar);font:inherit;font-size:12px;font-weight:600;letter-spacing:.05em;cursor:pointer;transition:background-color .16s,opacity .16s}
+.mdx-draw-btn:hover:not(:disabled){background:rgba(150,55,46,.22)}
+.mdx-draw-btn:disabled{opacity:.55;cursor:wait}
+.mdx-draw-btn.sec{border-color:rgba(120,96,56,.45);background:rgba(255,253,246,.45);color:var(--ink-soft);font-weight:400}
+.mdx-draw-btn.sec:hover:not(:disabled){background:rgba(201,174,109,.18)}
+.mdx-draw-status{margin-top:6px;font-size:11.5px;color:var(--lapis-hi);letter-spacing:.03em;display:none}
+.mdx-draw-status.show{display:block}
+.mdx-draw-status.err{color:var(--cinnabar)}
+.mdx-draw-res{margin-top:8px;display:none}
+.mdx-draw-res.show{display:block}
+.mdx-draw-res img,.mdx-draw-res video,.mdx-img-fig img{display:block;max-width:100%;max-height:640px;margin:0 auto;border-radius:5px;object-fit:contain;box-shadow:0 4px 16px rgba(32,20,8,.22);cursor:zoom-in}
+.mdx-draw-prompt{margin-top:7px;font-size:11.5px;color:var(--ink-faint)}
+.mdx-draw-prompt>summary{cursor:pointer;user-select:none;letter-spacing:.04em}
+.mdx-draw-prompt>pre{margin:6px 0 0;padding:7px 9px;border-radius:4px;background:rgba(120,96,56,.08);white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.5;color:var(--ink-soft);max-height:180px;overflow:auto}
+.mdx-img-fig{margin:14px auto;text-align:center}
+.mdx-img-fig figcaption{margin-top:5px;font-size:11.5px;color:var(--ink-faint);letter-spacing:.04em}
+.mdx-extra-media{margin:14px 0}
+.mdx-chatu8-slot{margin:12px auto;text-align:center;line-height:1.5}
+.mdx-chatu8-slot img,.mdx-chatu8-slot video{max-width:100%;border-radius:6px}
+.mdx-lightbox{position:fixed;inset:0;z-index:100020;background:rgba(8,5,14,.88);display:flex;align-items:center;justify-content:center;padding:18px;cursor:zoom-out;backdrop-filter:blur(4px)}
+.mdx-lightbox img{max-width:96vw;max-height:92vh;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.65);object-fit:contain}
+html[data-mdx-theme="night"] .mdx-draw-card{background:var(--nt-card);border-color:var(--nt-hair);box-shadow:var(--nt-shadow)}
+html[data-mdx-theme="night"] .mdx-draw-title{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-draw-badge{border-color:var(--nt-hair-strong);color:var(--ink-faint)}
+html[data-mdx-theme="night"] .mdx-draw-btn{border-color:var(--gilt);background:rgba(201,174,109,.15);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-draw-btn:hover:not(:disabled){background:rgba(201,174,109,.28)}
+html[data-mdx-theme="night"] .mdx-draw-btn.sec{border-color:var(--nt-hair-strong);background:rgba(7,4,12,.55);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-draw-status{color:var(--nt-violet)}
+html[data-mdx-theme="night"] .mdx-draw-status.err{color:var(--nt-rose)}
+html[data-mdx-theme="night"] .mdx-draw-prompt>pre{background:rgba(7,4,12,.58);color:var(--ink-soft)}
 html[data-mdx-theme="night"] .m-fold{background:var(--nt-violet-dim);border-left-color:var(--nt-violet)}
 html[data-mdx-theme="night"] .m-fold.bg{background:var(--nt-gilt-dim);border-left-color:var(--nt-rose)}
 html[data-mdx-theme="night"] .m-fold .mf-k{color:var(--gilt)}
@@ -1131,11 +1166,11 @@ button.dw-slot{cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
-<div id="ink-slips" role="status" aria-live="polite"></div>
+<aside id="ink-slips" role="status" aria-live="polite"></aside>
 
-<main id="stage">
+<div id="stage" role="main">
   <div class="tome" id="tome">
-    <article class="page" id="page-base" aria-label="魔典书页"></article>
+    <div class="page" id="page-base" role="article" aria-label="魔典书页"></div>
     <nav class="thumb-tabs" id="thumb-tabs" aria-label="六大系统书签"></nav>
     <aside class="insert" id="insert" aria-label="系统插页"></aside>
     <aside class="endpaper" id="endpaper" aria-label="扉页 · 开场白"></aside>
@@ -1166,7 +1201,7 @@ button.dw-slot{cursor:pointer;font-family:inherit}
   </aside>
   <!-- 常驻全屏切换：页脚/插页里的按钮会随内容滚走或被收起，这里始终可点；再点一下即退出 -->
   <button id="fs-toggle" class="fs-toggle" aria-label="切换全屏" title="展卷 · 全屏"><span class="fs-icon"><i></i><i></i><i></i><i></i></span><span class="fs-t-label">全屏</span></button>
-</main>
+</div>
 
 
 
@@ -7006,17 +7041,24 @@ function cleanseFloor(raw){
          .replace(/<\s*image\b[^>]*>([\s\S]*?)<\/\s*image\s*>/gi, (w, body)=>pushDraw(body, 'image', w))
          .replace(/\[(img|scene|draw)\]([\s\S]*?)\[\/\1\]/gi, (w, tag, body)=>pushDraw(body, tag.toLowerCase(), w));
     try{
+      const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const rbq = (typeof hostPick === 'function') ? hostPick('RBQ') : null;
       const cfg = rbq && rbq.api && typeof rbq.api.getSettings === 'function' ? rbq.api.getSettings() : null;
       if(cfg){
         const st = String(cfg.startTag||'').trim(), ed = String(cfg.endTag||'').trim();
         if(st && ed && !(st === 'image###' && ed === '###')){
-          const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           t = t.replace(new RegExp(escRe(st) + '([\\s\\S]*?)' + escRe(ed), 'gi'), (w, body)=>pushDraw(body, st, w));
         }
         const cr = String(cfg.customRegex||'').trim();
         if(cr){
           try{ t = t.replace(new RegExp(cr, 'gi'), (w, g1)=> g1 ? pushDraw(g1, 'custom', w) : w); }catch(eRe){}
+        }
+      }
+      const c8 = (typeof mdxGetChatu8 === 'function') ? mdxGetChatu8() : null;
+      if(c8){
+        const st8 = String(c8.startTag||'').trim(), ed8 = String(c8.endTag||'').trim();
+        if(st8 && ed8 && !(st8 === 'image###' && ed8 === '###')){
+          t = t.replace(new RegExp(escRe(st8) + '([\\s\\S]*?)' + escRe(ed8), 'gi'), (w, body)=>pushDraw(body, st8, w));
         }
       }
     }catch(eCfg){}
@@ -7698,11 +7740,34 @@ function konataNoteHtml(note, img, tagText){
     segs: [{tag: tagText, text: note.content}],
   });
 }
-/* [修改 90 · UI v1227a] 绘卷插画卡片与插件桥接（RBQ-Draw / 柏宝绘 / 酒馆原生 /sd / 附件图） */
+/* [修改 90 → 91 · UI v1227b] 绘卷插画卡片与插件桥接（智绘姬 st-chatu8 原生 iframe 直通 / RBQ-Draw / 柏宝绘 / 酒馆原生 /sd / 附件图） */
 const MDX_DRAW_STORE = new Map();
 let mdxDrawPollTimer = null;
-function mdxGetRbq(){ try{ const r = hostPick('RBQ'); return (r && r.api) ? r : null; }catch(e){ return null; } }
+function mdxGetChatu8(){
+  try{
+    const st = hostPick('SillyTavern');
+    const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+    const cfg = ctx && ctx.extensionSettings && ctx.extensionSettings['st-chatu8'];
+    if(cfg && (cfg.scriptEnabled === true || cfg.scriptEnabled === 'true')) return cfg;
+  }catch(e){}
+  try{
+    if(window.parent && window.parent !== window && window.parent.document){
+      if(window.parent.document.querySelector('#st-chatu8-settings, .st-chatu8-fab, #chatu8-fab')) return { scriptEnabled:true, startTag:'image###', endTag:'###' };
+    }
+  }catch(e){}
+  return null;
+}
+function mdxGetRbq(){
+  try{
+    const r = hostPick('RBQ');
+    if(!r || !r.api) return null;
+    const cfg = typeof r.api.getSettings === 'function' ? r.api.getSettings() : null;
+    if(cfg && cfg.enabled === false) return null;
+    return r;
+  }catch(e){ return null; }
+}
 function mdxDetectDrawEngine(){
+  if(mdxGetChatu8()) return { id:'chatu8', label:'智绘姬' };
   if(mdxGetRbq()) return { id:'rbq', label:'RBQ 生图' };
   try{ if(hostPick('STBaiBaiImage')) return { id:'baibai', label:'柏宝绘' }; }catch(e){}
   try{ if(typeof hostPick('triggerSlash') === 'function') return { id:'sd', label:'酒馆 /sd' }; }catch(e){}
@@ -7711,6 +7776,13 @@ function mdxDetectDrawEngine(){
 function drawCardHtml(node, floorIdx){
   if(node.type === 'img'){
     return `<figure class="mdx-img-fig"><img src="${esc(node.src)}" alt="${esc(node.alt||'绘卷插画')}" loading="lazy" data-mdx-zoom="${esc(node.src)}">${node.alt?`<figcaption>${esc(node.alt)}</figcaption>`:''}</figure>`;
+  }
+  const c8 = mdxGetChatu8();
+  if(c8){
+    const stTag = String(c8.startTag || 'image###');
+    const edTag = String(c8.endTag || '###');
+    const body = String(node.rawPrompt || node.prompt || '').trim();
+    return `<section class="mdx-chatu8-slot" data-chatu8-native="1">${esc(stTag + '\n' + body + '\n' + edTag)}</section>`;
   }
   const key = String(floorIdx) + ':' + String(node.drawIdx ?? 0);
   MDX_DRAW_STORE.set(key, node);
@@ -7914,6 +7986,39 @@ function hydrateFloorDraws(root, floorIdx){
     });
   }
   hydrateFloorExtraMedia(root, floorIdx);
+  /* [修改 91] 智绘姬（st-chatu8）iframe 翻页清脏标 + 滚动入视口唤醒：
+     智绘姬按 body>div 逐层扫描且只处理当前在视口内的元素；换页时清掉祖先旧 chatu8Processed，
+     并在滚动使页末画笺进入视口时轻触一次非插件节点以唤醒智绘姬 MutationObserver（180ms 防抖） */
+  const c8 = mdxGetChatu8();
+  if(c8){
+    const clearC8Mark = el => { if(el && el.dataset){ delete el.dataset.chatu8Processed; delete el.dataset.chatu8ContentLength; } };
+    clearC8Mark(document.getElementById('stage'));
+    clearC8Mark(document.getElementById('tome'));
+    clearC8Mark(root);
+    const proseEl = root.querySelector('.prose');
+    clearC8Mark(proseEl);
+    const scrollEl = root.querySelector('.scroll');
+    const nudgeChatu8 = ()=>{
+      if(!proseEl || !proseEl.isConnected) return;
+      const slots = [...proseEl.querySelectorAll('.mdx-chatu8-slot')];
+      if(!slots.length) return;
+      const hasRaw = slots.some(s => !s.querySelector('button.image-tag-button, img, video') && String(s.textContent||'').trim().length > 0);
+      if(!hasRaw) return;
+      clearC8Mark(proseEl);
+      const ping = document.createTextNode('');
+      proseEl.appendChild(ping);
+      ping.remove();
+    };
+    setTimeout(nudgeChatu8, 120);
+    if(scrollEl && !scrollEl.dataset.c8ScrollBound){
+      scrollEl.dataset.c8ScrollBound = '1';
+      let stmr = null;
+      scrollEl.addEventListener('scroll', ()=>{
+        if(stmr) clearTimeout(stmr);
+        stmr = setTimeout(nudgeChatu8, 220);
+      }, { passive:true });
+    }
+  }
 }
 function hydrateFloorExtraMedia(root, floorIdx){
   const box = root && root.querySelector('[data-mdx-extra-media]');
@@ -8294,8 +8399,7 @@ function renderFloor(f, floorIdx){
     <header class="folio-head">${worldHeader(f.idx)}</header>
     <div class="scroll">
       ${r.header?`<div class="chapter-tag"><h2>${esc(r.header)}</h2><span class="ct-rule"></span><span class="ct-latin">CAPVT ${f.idx}</span></div>`:''}${r.lxLabel && (r.lxLabel.meta || r.lxLabel.taste || r.lxLabel.tags.length) ? `<div class="lx-label">${r.lxLabel.meta?`<div class="lx-meta">${esc(r.lxLabel.meta)}</div>`:''}${r.lxLabel.taste?`<div class="lx-taste">${esc(r.lxLabel.taste)}</div>`:''}${r.lxLabel.tags.length?`<div class="lx-tags">${r.lxLabel.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>` : ''/* [修改 38] 拉刻西斯酒签签面：只在拉刻西斯楼层出现，其余楼层输出不变 */}
-      <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg, f.idx)}</div>
-      ${r.tailDraws ? r.tailDraws.map(d=>drawCardHtml(d, f.idx)).join('') : ''}
+      <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg, f.idx)}${r.tailDraws ? r.tailDraws.map(d=>drawCardHtml(d, f.idx)).join('') : ''}</div>
       <div class="mdx-extra-media" data-mdx-extra-media></div>
       ${catSlip}${mieSlip}${waveSlip}${turingSlip}${tailSlip}
       ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${r.waveFolds ? r.waveFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${r.turingFolds ? r.turingFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}${inlineLetter}
