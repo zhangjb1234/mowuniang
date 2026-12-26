@@ -348,8 +348,8 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
   if (rvCode.includes('if(!entry.rel) return;')) {
     throw new Error('[Gate 5 FAIL] Regression: buildMsg must NOT drop selected bonds without preset relation!');
   }
-  for (const femTok of ['FEM_XP_DEFS', 'isRitualFemaleOrMamono', 'data-fem-mode', 'data-fem-pace', 'data-fem-xp', '女性与魔物娘特化模式：', '特化扩展玩法：', 'data-hrmode', 'data-on="defer"', '【女主预设好感（仅写变量·开局暂不出场）】', 'hasDeferHero']) {
-    if (!rvCode.includes(femTok)) throw new Error(`[Gate 5 FAIL] Missing Female/Monster-Girl or Deferred Heroine ritual feature: ${femTok}`);
+  for (const femTok of ['FEM_XP_DEFS', 'isRitualFemaleOrMamono', 'data-fem-mode', 'data-fem-pace', 'data-fem-xp', '女性与魔物娘特化模式：', '特化扩展玩法：', 'data-hrmode', 'data-on="defer"', '【女主预设好感（仅写变量·开局暂不出场）】', 'hasDeferHero', 'data-bmode', '【初始羁绊预设（仅写变量·开局暂不出场）】', 'hasDeferBonds']) {
+    if (!rvCode.includes(femTok)) throw new Error(`[Gate 5 FAIL] Missing Female/Monster-Girl or Deferred Heroine/Bond ritual feature: ${femTok}`);
   }
   {
     const aG = dist.indexOf('function modianHeroGenderInfo(p){');

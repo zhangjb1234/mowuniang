@@ -22338,20 +22338,22 @@ function heroinesHtml(){
   ${groups}`;
 }
 
-function bondEntry(id){ return R.bonds.get(id) || {rel:null,dir:null,customRel:'',fav:null,catOpen:null}; }
+function bondEntry(id){ return R.bonds.get(id) || {rel:null,dir:null,customRel:'',fav:null,defer:false,catOpen:null}; }
 function bondStatusBadge(entry){
   if(!entry) return '';
   const bits = [];
+  if(entry.defer) bits.push('暂不出场');
   if(entry.rel) bits.push(entry.rel.n + (entry.dir ? ' · ' + entry.dir.n : ''));
   const cr = String(entry.customRel || '').trim();
   if(cr) bits.push(cr.length > 14 ? cr.slice(0, 13) + '…' : cr);
   if(entry.fav != null) bits.push('好感 ' + entry.fav);
   if(!bits.length) return '<span class="bnd-rel is-auto">自然初遇</span>';
-  return '<span class="bnd-rel">' + esc(bits.join(' · ')) + '</span>';
+  return '<span class="bnd-rel' + (entry.defer ? ' is-defer' : '') + '">' + esc(bits.join(' · ')) + '</span>';
 }
 function bondChipDesc(entry){
   if(!entry) return '自然初遇';
   const bits = [];
+  if(entry.defer) bits.push('暂不出场');
   if(entry.rel) bits.push(entry.rel.n + (entry.dir ? ' (' + entry.dir.n + ')' : ''));
   const cr = String(entry.customRel || '').trim();
   if(cr) bits.push(cr.length > 14 ? cr.slice(0, 13) + '…' : cr);
@@ -22739,7 +22741,12 @@ function bodyNpc(){
 function buildRelBar(npc, entry){
   const RL = RT.relations||[];
   const hasFav = entry.fav != null;
-  let html = `<div class="hr-fav npc-fav"><span>初始好感</span><input type="range" min="0" max="100" step="1" value="${hasFav?entry.fav:0}" data-bfav="${esc(npc.id)}" aria-label="${esc(npc.n)} 初始好感度"><b class="hr-fav-v${hasFav?'':' is-auto'}">${hasFav?entry.fav:'随剧情'}</b>${hasFav?`<button type="button" class="npc-fav-clr" data-bfavclr="${esc(npc.id)}" title="清空初始好感，由AI按关系自然安排">重置</button>`:''}</div>`;
+  const def = !!entry.defer;
+  let html = `<div class="hr-mode-row npc-mode-row">
+    <button type="button" class="hr-mode-btn${!def?' on':''}" data-bmode="${esc(npc.id)}" data-defer="0" title="开局第一幕即安排TA出场或自然提及">开局登场</button>
+    <button type="button" class="hr-mode-btn${def?' on is-defer':''}" data-bmode="${esc(npc.id)}" data-defer="1" title="首轮仅按设定写入羁绊关系与初始好感变量，开局第一幕严禁强行出场或提及，留待后续旅途自然重逢">仅设好感/关系 · 暂不出场</button>
+  </div>`;
+  html += `<div class="hr-fav npc-fav"><span>初始好感</span><input type="range" min="0" max="100" step="1" value="${hasFav?entry.fav:0}" data-bfav="${esc(npc.id)}" aria-label="${esc(npc.n)} 初始好感度"><b class="hr-fav-v${hasFav?'':' is-auto'}">${hasFav?entry.fav:'随剧情'}</b>${hasFav?`<button type="button" class="npc-fav-clr" data-bfavclr="${esc(npc.id)}" title="清空初始好感，由AI按关系自然安排">重置</button>`:''}</div>`;
   html += `<div class="npc-crel-row"><input type="text" class="npc-crel-in" data-crel="${esc(npc.id)}" maxlength="120" value="${esc(entry.customRel||'')}" placeholder="自填关系 / 渊源（可选，留空也能正常出场；例：偶遇搭伙的旅伴、欠我人情的旧识…）"></div>`;
   html += `<div class="npc-ref-hd">参考关系标签（可选，不点也能直接出场）：</div>`;
   html += `<div class="rchip-row">`+RL.map((c,ci)=>`<button type="button" class="rchip${entry.catOpen===ci?' on':''}" data-rci="${ci}" data-bnpcr="${esc(npc.id)}">${esc(c.cat)}</button>`).join('')+`</div>`;
@@ -23025,70 +23032,83 @@ function buildMsg(){
   const heroPart = heroMsg();
   msg += heroPart;
   const hasBonds = R.bonds.size > 0;
-  let anyBondFav = false;
+  const appearBonds = [], deferBonds = [];
   if(hasBonds){
-    const bondRelLines = (entry)=>{
-      let out = '';
-      const cr = String(entry.customRel || '').trim();
-      if(entry.rel){
-        const dirExplain = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
-        out += '  关系：'+entry.rel.n+dirExplain+'\n';
-        out += '  含义：'+entry.rel.d+'\n';
-        if(cr) out += '  补充/自定义关系：'+cr+'\n';
-      }else if(cr){
-        out += '  关系：'+cr+'\n';
-      }else{
-        out += '  关系：未指定固定标签（请由AI结合开局场景与双方设定自然安排初遇或渊源）\n';
-      }
-      if(entry.fav != null){
-        out += '  初始好感度：'+entry.fav+'\n';
-        anyBondFav = true;
-      }
-      return out;
-    };
-    msg += '\n【初始羁绊】\n';
     R.bonds.forEach((entry, id)=>{
       const npc = bondNpcOf(id) || (entry && entry.npc);
       if(!npc || !entry) return;
+      (entry.defer ? deferBonds : appearBonds).push([npc, entry]);
+    });
+    const formatBondItem = (npc, entry, deferred)=>{
+      let out = '';
+      const cr = String(entry.customRel || '').trim();
+      let relBlock = '';
+      if(entry.rel){
+        const dirExplain = entry.dir ? (entry.dir.v==='i_to' ? '（方向：我对TA，即主角作为'+entry.rel.n+'一方/主动指向对方）' : entry.dir.v==='to_me' ? '（方向：TA对我，即对方作为主角的'+entry.rel.n+'一方/主动指向主角）' : '（方向：互相双向）') : '';
+        relBlock += '  关系：'+entry.rel.n+dirExplain+'\n';
+        relBlock += '  含义：'+entry.rel.d+'\n';
+        if(cr) relBlock += '  补充/自定义关系：'+cr+'\n';
+      }else if(cr){
+        relBlock += '  关系：'+cr+'\n';
+      }else{
+        relBlock += deferred
+          ? '  关系：未指定固定标签（待后续旅途自然相遇或结识）\n'
+          : '  关系：未指定固定标签（请由AI结合开局场景与双方设定自然安排初遇或渊源）\n';
+      }
+      if(entry.fav != null) relBlock += '  初始好感度：'+entry.fav+'\n';
+      if(deferred) relBlock += '  出场控制：仅预设羁绊与初始好感，开局第一幕严禁现身、严禁强行偶遇或生硬提及（留在其各自原驻地正常生活，待后续旅途自然重逢）\n';
       if(npc.preset){
         const P = npcPersona(npc, R.tOff);
-        msg += '- '+npc.n+'（'+(P ? P.rc : (npc.rc0+' / '+npc.rc))+(npc.reg ? ' · '+npc.reg : '')+'）\n';
+        out += '- '+npc.n+'（'+(P ? P.rc : (npc.rc0+' / '+npc.rc))+(npc.reg ? ' · '+npc.reg : '')+'）\n';
         if(P){
-          msg += '  人设：'+(P.d||'')+'（预设原著人物，外貌/性格/身世严格按世界书〈'+npc.src+'〉执行）\n';
-          msg += '  等级参考：'+P.lvMsg+'\n';
+          out += '  人设：'+(P.d||'')+'（预设原著人物，外貌/性格/身世严格按世界书〈'+npc.src+'〉执行）\n';
+          out += '  等级参考：'+P.lvMsg+'\n';
         }else{
-          msg += '  人设（沦陷前）：'+npc.rc0+'——'+(npc.d0||'')+'\n';
-          msg += '  人设（沦陷后）：'+npc.rc+'——'+(npc.d||'')+'（随AI所定开局年份的沦陷状态取用；严格按世界书〈'+npc.src+'〉执行）\n';
-          msg += '  等级参考：沦陷前 Lv.'+npc.lv0+'（'+mxStage(npc.lv0)+'） / 沦陷后 Lv.'+npc.lv+'（'+mxStage(npc.lv)+'）\n';
+          out += '  人设（沦陷前）：'+npc.rc0+'——'+(npc.d0||'')+'\n';
+          out += '  人设（沦陷后）：'+npc.rc+'——'+(npc.d||'')+'（随AI所定开局年份的沦陷状态取用；严格按世界书〈'+npc.src+'〉执行）\n';
+          out += '  等级参考：沦陷前 Lv.'+npc.lv0+'（'+mxStage(npc.lv0)+'） / 沦陷后 Lv.'+npc.lv+'（'+mxStage(npc.lv)+'）\n';
         }
-        msg += bondRelLines(entry);
-        if(npc.kw && npc.kw.length) msg += '  档案检索：'+npc.kw.join('、')+'\n';
+        out += relBlock;
+        if(npc.kw && npc.kw.length) out += '  档案检索：'+npc.kw.join('、')+'\n';
       }else if(npc.mapNpc){
-        msg += '- '+npc.n+'（'+(npc.rc||'未知')+(npc.reg ? ' · '+npc.reg : '')+'）\n';
-        if(npc.d) msg += '  舆图人设：'+npc.d+'\n';
-        if(npc.lvMsg) msg += '  等级参考：'+npc.lvMsg+'\n';
-        msg += bondRelLines(entry);
-        msg += '  （此角色来自世界舆图【'+(npc.reg||'当地')+'】驻地住民：请严格沿用以上种族、阶级与性格线索自然融入剧情；若其称谓为地区职衔/绰号而非正式人名，请在首次登场时结合当地文化为其起一个自然贴切的正式名字，并以该正式名字作为 羁绊.{正式名字} 的变量键名）\n';
+        out += '- '+npc.n+'（'+(npc.rc||'未知')+(npc.reg ? ' · '+npc.reg : '')+'）\n';
+        if(npc.d) out += '  舆图人设：'+npc.d+'\n';
+        if(npc.lvMsg) out += '  等级参考：'+npc.lvMsg+'\n';
+        out += relBlock;
+        out += '  （此角色来自世界舆图【'+(npc.reg||'当地')+'】驻地住民：请严格沿用以上种族、阶级与性格线索自然融入剧情；若其称谓为地区职衔/绰号而非正式人名，请在首次建档/登场时结合当地文化为其起一个自然贴切的正式名字，并以该正式名字作为 羁绊.{正式名字} 的变量键名）\n';
       }else{
-        msg += '- '+npc.n+'（'+(npc.rc||'未知')+'）\n';
-        msg += bondRelLines(entry);
-        if(npc.custom && npc.d) msg += '  备注：'+npc.d+'\n';
-        if(npc.rand) msg += '  （此角色由命运随机安排：请由AI在开局第一幕为其起一个正式名字并补全形象、性格与来历，须符合其种族图鉴设定；初始化变量时请以该正式名字作为 羁绊.{正式名字} 的键名，严禁将「？？？」写入变量键名）\n';
-        else if(npc.custom && /^？？？/.test(String(npc.n||'').trim())) msg += '  （此角色为玩家自定义且名讳交由AI拟定：请由AI在开局第一幕结合以上种族、备注与地域文化为其起一个自然贴切的正式名字并补全形象来历；初始化变量时必须用所起正式名字写入 羁绊.{正式名字}，严禁将「？？？」写入变量键名）\n';
-        else if(npc.custom) msg += '  （此角色为玩家自定义，请由AI依据以上信息补全其形象与来历）\n';
+        out += '- '+npc.n+'（'+(npc.rc||'未知')+'）\n';
+        out += relBlock;
+        if(npc.custom && npc.d) out += '  备注：'+npc.d+'\n';
+        if(npc.rand) out += '  （此角色由命运随机安排：请由AI为其拟定一个正式名字并补全形象、性格与来历，须符合其种族图鉴设定；初始化变量时请以该正式名字作为 羁绊.{正式名字} 的键名，严禁将「？？？」写入变量键名）\n';
+        else if(npc.custom && /^？？？/.test(String(npc.n||'').trim())) out += '  （此角色为玩家自定义且名讳交由AI拟定：请由AI结合以上种族、备注与地域文化为其起一个自然贴切的正式名字并补全形象来历；初始化变量时必须用所起正式名字写入 羁绊.{正式名字}，严禁将「？？？」写入变量键名）\n';
+        else if(npc.custom) out += '  （此角色为玩家自定义，请由AI依据以上信息补全其形象与来历）\n';
       }
-    });
-    if(anyBondFav){
-      msg += '（请在初始化变量时为上述标明「初始好感度」的角色写入 羁绊.{角色名}.好感度 = 所列初始好感度——这是玩家定下的起点，AI不得擅改初始值，此后按剧情增减）\n';
+      return out;
+    };
+    if(appearBonds.length){
+      msg += '\n【初始羁绊】\n';
+      appearBonds.forEach(([npc, entry])=>{ msg += formatBondItem(npc, entry, false); });
+      if(appearBonds.some(([,e])=>e.fav != null)){
+        msg += '（请在初始化变量时为上述标明「初始好感度」的角色写入 羁绊.{角色名}.好感度 = 所列初始好感度——这是玩家定下的起点，AI不得擅改初始值，此后按剧情增减）\n';
+      }
+    }
+    if(deferBonds.length){
+      msg += '\n【初始羁绊预设（仅写变量·开局暂不出场）】\n';
+      deferBonds.forEach(([npc, entry])=>{ msg += formatBondItem(npc, entry, true); });
+      msg += '（硬性要求：请在首轮初始化变量时为以上暂不出场的羁绊角色同样 insert 羁绊.{角色名}，严格锁定其所列关系、等级与初始好感度（若标明），所在地填写其各自原著/舆图常规驻地而非主角当前位置，当前状态写「暂未重逢/各自日常」；AI不得擅改初始好感度，且开局第一幕正文严禁强行安排TA出场、偶遇或生硬提及。）\n';
     }
   }
   msg += '\n请按照以上配置展开第一幕。';
   const actHeroes = activeHeroines();
   const hasAppearHero = actHeroes.some(([,e])=>!e.defer);
   const hasDeferHero = actHeroes.some(([,e])=>!!e.defer);
-  const parts = [hasAppearHero?'【开局女主】':'', hasBonds?'【初始羁绊】':''].filter(Boolean);
+  const hasAppearBonds = appearBonds.length > 0;
+  const hasDeferBonds = deferBonds.length > 0;
+  const parts = [hasAppearHero?'【开局女主】':'', hasAppearBonds?'【初始羁绊】':''].filter(Boolean);
   if(parts.length) msg += '根据'+parts.join('与')+'安排对应角色在开局中出现或被提及。';
-  if(hasDeferHero) msg += '对于【女主预设好感（仅写变量·开局暂不出场）】所列女主，首轮仅按所列好感度与等级写入羁绊变量（所在地写其各自原著常规驻地、当前状态写「暂未重逢/各自日常」），第一幕正文严禁强行安排她们现身、偶遇或生硬提及，留待后续旅途自然重逢。';
+  const deferParts = [hasDeferHero?'【女主预设好感（仅写变量·开局暂不出场）】':'', hasDeferBonds?'【初始羁绊预设（仅写变量·开局暂不出场）】':''].filter(Boolean);
+  if(deferParts.length) msg += '对于'+deferParts.join('与')+'所列角色，首轮仅按所列关系、好感度与等级写入羁绊变量（所在地写其各自常规驻地、当前状态写「暂未重逢/各自日常」），第一幕正文严禁强行安排TA现身、偶遇或生硬提及，留待后续旅途自然重逢。';
   return msg;
 }
 /* [修改 21] 开局时间：双纪年 + 沦陷状态 + 变量初始化口径 */
@@ -23150,7 +23170,7 @@ function heroMsg(){
 /* ---- 配置存档（与欢迎页面 mge_profiles_v2 兼容） ---- */
 function collectProfile(){
   const comps=[]; R.bonds.forEach((entry,npcId)=>{
-    const rec = {npcId:npcId,rel:entry.rel?entry.rel.v:null,dir:entry.dir?entry.dir.v:null,customRel:String(entry.customRel||'').trim(),fav:entry.fav!=null?clampFav(entry.fav):null,catOpen:entry.catOpen};
+    const rec = {npcId:npcId,rel:entry.rel?entry.rel.v:null,dir:entry.dir?entry.dir.v:null,customRel:String(entry.customRel||'').trim(),fav:entry.fav!=null?clampFav(entry.fav):null,defer:!!entry.defer,catOpen:entry.catOpen};
     const np = bondNpcOf(npcId) || entry.npc;
     if(np && np.mapNpc){
       rec.mapSnap = { id:np.id, mapNpc:true, g:np.g, rid:np.rid, reg:np.reg, n:np.n, rc:np.rc, lv:np.lv, tier:np.tier, lvShow:np.lvShow, lvMsg:np.lvMsg, d:np.d };
@@ -23227,7 +23247,7 @@ function profileApply(d, step){
     let rel=null;
     if(c.rel){ (RT.relations||[]).forEach(cat=>{ cat.rels.forEach(r=>{ if(r.v===c.rel) rel=r; }); }); }
     const dir=c.dir?(RT.directions||[]).find(x=>x.v===c.dir)||null:null;
-    nr.bonds.set(c.npcId,{npc:npc,rel:rel,dir:dir,customRel:String(c.customRel||''),fav:c.fav!=null?clampFav(c.fav):null,catOpen:c.catOpen??null});
+    nr.bonds.set(c.npcId,{npc:npc,rel:rel,dir:dir,customRel:String(c.customRel||''),fav:c.fav!=null?clampFav(c.fav):null,defer:!!c.defer,catOpen:c.catOpen??null});
   });
   return nr;
 }
@@ -23579,6 +23599,11 @@ function renderRitual(keepScroll){
     const id=b.dataset.delnpc;
     R.customNpcs=(R.customNpcs||[]).filter(n=>n.id!==id);
     R.bonds.delete(id); renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-bmode]').forEach(b=>b.addEventListener('click', ()=>{
+    const entry = R.bonds.get(b.dataset.bmode); if(!entry) return;
+    entry.defer = b.dataset.defer === '1';
+    renderRitual(true);
   }));
   rit.querySelectorAll('[data-bfav]').forEach(el=>{
     el.addEventListener('input', ()=>{
@@ -24174,6 +24199,9 @@ const CSS_V21 = `
 .hr-mode-btn.on{border-color:var(--cinnabar);background:rgba(150,55,46,.12);color:var(--cinnabar);font-weight:600}
 .hr-card.active.deferred .hr-sw{background:var(--lapis);border-color:var(--lapis)}
 .hr-card.active.deferred .hr-mode-btn.on{border-color:var(--lapis);background:rgba(47,74,94,.12);color:var(--lapis)}
+.npc-mode-row{padding:0 0 8px}
+.npc-mode-row .hr-mode-btn.on.is-defer{border-color:var(--lapis);background:rgba(47,74,94,.12);color:var(--lapis)}
+.bnd-rel.is-defer{border-style:dashed;border-color:var(--lapis);color:var(--lapis)}
 .hr-card.locked{opacity:.5}
 .hr-card.locked .hr-hd{cursor:not-allowed}
 .hr-warn{color:var(--cinnabar)}
@@ -24215,6 +24243,8 @@ html[data-mdx-theme="night"] .hr-mode-btn.on{border-color:var(--gilt);background
 html[data-mdx-theme="night"] .ritual .hr-card.active.deferred{border-color:var(--nt-violet) !important;box-shadow:inset 3px 0 0 var(--nt-violet),var(--nt-float)}
 html[data-mdx-theme="night"] .hr-card.active.deferred .hr-sw{background:var(--nt-violet);border-color:var(--nt-violet)}
 html[data-mdx-theme="night"] .hr-card.active.deferred .hr-mode-btn.on{border-color:var(--nt-violet);background:rgba(180,120,255,.16);color:#e4ccff}
+html[data-mdx-theme="night"] .npc-mode-row .hr-mode-btn.on.is-defer{border-color:var(--nt-violet);background:rgba(180,120,255,.16);color:#e4ccff}
+html[data-mdx-theme="night"] .bnd-rel.is-defer{border-color:var(--nt-violet);color:#e4ccff}
 html[data-mdx-theme="night"] .hr-lock{border-color:var(--nt-hair-strong)}
 @media (hover:hover){
   html[data-mdx-theme="night"] .hr-hd:hover{background:var(--nt-violet-dim)}
