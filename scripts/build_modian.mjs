@@ -843,8 +843,43 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (/prefill|史莱姆|内部演算|状态记录|纠偏记录/.test(JSON.stringify(ptrEdge.flow)) || ptrEdge.cards.length !== 0 || (ptrEdge.turingFolds||[]).length !== 2) {
     throw new Error('[Gate 6i FAIL] Turing prefill/Chinese-tag edge check failed: ' + JSON.stringify(ptrEdge));
   }
+  // Gate 6j: Inline image-gen bridge (RBQ-Draw `image###...###</image>`, `[img]`, `<image>`, Markdown `![](url)`, streaming tail guard & tailDraws)
+  const sampleDraw = [
+    '<正文>',
+    '黄昏的边境酒馆里弥漫着麦芽甜酒香气。',
+    'image###',
+    '',
+    'Scene Composition:1girl, border town tavern interior, warm dusk lighting, wooden counter, oil lamps;',
+    'Character 1 Prompt:original character, mature young woman, warm amber eyes|centers:c3;',
+    'Character 1 UC:lowres, bad anatomy, watermark;###</image>',
+    '她笑着把酒杯推过来。',
+    '[img]1girl, silver hair, moonlit balcony[/img]',
+    '![酒馆插画](https://example.com/tavern.webp)',
+    '</正文>',
+    '<image>dragonia floating castle at sunset</image>',
+    'image### streaming incomplete prompt without end'
+  ].join('\n');
+  const pdr = sb._parseFloor(sampleDraw);
+  const proseOnly = pdr.flow.filter(x => x.type === 'prose').map(x => x.text).join('\n');
+  if (/image###|Scene Composition|Character 1 UC|<\/image>|\[img\]|tavern\.webp|streaming incomplete/.test(proseOnly)) {
+    throw new Error('[Gate 6j FAIL] Raw draw tag leaked into prose: ' + proseOnly);
+  }
+  const flowDraws = pdr.flow.filter(x => x.type === 'draw');
+  const flowImgs = pdr.flow.filter(x => x.type === 'img');
+  if (flowDraws.length !== 2 || !flowDraws[0].prompt.includes('Scene Composition:1girl') || !flowDraws[0].prompt.includes('centers:c3') || flowDraws[0].prompt.includes('</image>')) {
+    throw new Error('[Gate 6j FAIL] In-prose draw nodes mismatch: ' + JSON.stringify(flowDraws));
+  }
+  if (flowImgs.length !== 1 || flowImgs[0].src !== 'https://example.com/tavern.webp' || flowImgs[0].alt !== '酒馆插画') {
+    throw new Error('[Gate 6j FAIL] Inline markdown image parse mismatch: ' + JSON.stringify(flowImgs));
+  }
+  if (!pdr.tailDraws || pdr.tailDraws.length !== 1 || !pdr.tailDraws[0].prompt.includes('dragonia floating castle')) {
+    throw new Error('[Gate 6j FAIL] Post-</正文> tailDraws parse mismatch: ' + JSON.stringify(pdr.tailDraws));
+  }
+  for (const tok of ['.mdx-draw-card', 'hydrateFloorDraws', 'mdxGetRbq', 'mdxFindRbqMatch', 'openImageViewer', 'data-draw-gen']) {
+    if (!dist.includes(tok)) throw new Error(`[Gate 6j FAIL] Missing inline draw bridge token in dist: ${tok}`);
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Mobile map font & /send escape verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Mobile map font & /send escape verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);

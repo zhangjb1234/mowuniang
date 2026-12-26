@@ -462,6 +462,40 @@ html[data-mdx-theme="night"] .lx-label .lx-tags span{border-color:var(--nt-hair-
 html[data-mdx-theme="night"] .m-fold{background:var(--nt-violet-dim);border-left-color:var(--nt-violet)}
 html[data-mdx-theme="night"] .m-fold.bg{background:var(--nt-gilt-dim);border-left-color:var(--nt-rose)}
 html[data-mdx-theme="night"] .m-fold .mf-k{color:var(--gilt)}
+/* [修改 90 · UI v1227a] 正文内联绘卷插画卡（RBQ-Draw / 柏宝绘 / 酒馆生图 / Markdown 插图全桥接） */
+.mdx-draw-card{margin:14px auto;padding:10px 13px;border:1px solid rgba(138,112,64,.44);border-radius:7px;background:rgba(246,242,231,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.mdx-draw-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.mdx-draw-title{font-size:12.5px;font-weight:700;letter-spacing:.1em;color:var(--cinnabar)}
+.mdx-draw-badge{font-size:10.5px;padding:1px 7px;border-radius:9px;border:1px solid rgba(138,112,64,.45);color:var(--ink-faint);letter-spacing:.04em}
+.mdx-draw-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
+.mdx-draw-btn{padding:4px 11px;border-radius:5px;border:1px solid var(--cinnabar);background:rgba(150,55,46,.12);color:var(--cinnabar);font:inherit;font-size:12px;font-weight:600;letter-spacing:.05em;cursor:pointer;transition:background-color .16s,opacity .16s}
+.mdx-draw-btn:hover:not(:disabled){background:rgba(150,55,46,.22)}
+.mdx-draw-btn:disabled{opacity:.55;cursor:wait}
+.mdx-draw-btn.sec{border-color:rgba(120,96,56,.45);background:rgba(255,253,246,.45);color:var(--ink-soft);font-weight:400}
+.mdx-draw-btn.sec:hover:not(:disabled){background:rgba(201,174,109,.18)}
+.mdx-draw-status{margin-top:6px;font-size:11.5px;color:var(--lapis-hi);letter-spacing:.03em;display:none}
+.mdx-draw-status.show{display:block}
+.mdx-draw-status.err{color:var(--cinnabar)}
+.mdx-draw-res{margin-top:8px;display:none}
+.mdx-draw-res.show{display:block}
+.mdx-draw-res img,.mdx-draw-res video,.mdx-img-fig img{display:block;max-width:100%;max-height:640px;margin:0 auto;border-radius:5px;object-fit:contain;box-shadow:0 4px 16px rgba(32,20,8,.22);cursor:zoom-in}
+.mdx-draw-prompt{margin-top:7px;font-size:11.5px;color:var(--ink-faint)}
+.mdx-draw-prompt>summary{cursor:pointer;user-select:none;letter-spacing:.04em}
+.mdx-draw-prompt>pre{margin:6px 0 0;padding:7px 9px;border-radius:4px;background:rgba(120,96,56,.08);white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.5;color:var(--ink-soft);max-height:180px;overflow:auto}
+.mdx-img-fig{margin:14px auto;text-align:center}
+.mdx-img-fig figcaption{margin-top:5px;font-size:11.5px;color:var(--ink-faint);letter-spacing:.04em}
+.mdx-extra-media{margin:14px 0}
+.mdx-lightbox{position:fixed;inset:0;z-index:100020;background:rgba(8,5,14,.88);display:flex;align-items:center;justify-content:center;padding:18px;cursor:zoom-out;backdrop-filter:blur(4px)}
+.mdx-lightbox img{max-width:96vw;max-height:92vh;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.65);object-fit:contain}
+html[data-mdx-theme="night"] .mdx-draw-card{background:var(--nt-card);border-color:var(--nt-hair);box-shadow:var(--nt-shadow)}
+html[data-mdx-theme="night"] .mdx-draw-title{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-draw-badge{border-color:var(--nt-hair-strong);color:var(--ink-faint)}
+html[data-mdx-theme="night"] .mdx-draw-btn{border-color:var(--gilt);background:rgba(201,174,109,.15);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-draw-btn:hover:not(:disabled){background:rgba(201,174,109,.28)}
+html[data-mdx-theme="night"] .mdx-draw-btn.sec{border-color:var(--nt-hair-strong);background:rgba(7,4,12,.55);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-draw-status{color:var(--nt-violet)}
+html[data-mdx-theme="night"] .mdx-draw-status.err{color:var(--nt-rose)}
+html[data-mdx-theme="night"] .mdx-draw-prompt>pre{background:rgba(7,4,12,.58);color:var(--ink-soft)}
 
 /* 翻页把手 */
 .leaf-handle{position:absolute;top:50%;z-index:8;transform:translateY(-50%);display:flex;align-items:center;gap:9px;padding:13px 15px;background:linear-gradient(165deg,rgba(246,242,231,.92),rgba(229,221,201,.9));border:1px solid rgba(120,88,40,.45);color:var(--ink-soft);font-size:12.5px;letter-spacing:.2em;box-shadow:0 8px 22px rgba(0,0,0,.4);transition:transform .3s var(--ease-spring),padding .3s}
@@ -2867,6 +2901,50 @@ function cleanseFloor(raw){
     if(folds.length) out.mFolds = folds;
     if(bgs.length) out.mBg = bgs;
   }
+  // ②¾ [修改 90 · UI v1227a] 正文内联生图标签与插图原位提取（兼容 RBQ-Draw `image###...###` / `<image>...</image>` / `[img]` / `[scene]` / 自定义正则 / Markdown 与 HTML <img>）
+  {
+    const draws = [];
+    const pushDraw = (rawInner, label, rawFull)=>{
+      const cleanRaw = String(rawInner||'').replace(/^\s*image###\s*/i, '').replace(/\s*###\s*$/i, '').trim();
+      const norm = cleanRaw.replace(/\s+/g, ' ').trim();
+      if(!norm) return '';
+      draws.push({ type:'draw', prompt:norm, rawPrompt:cleanRaw, label:label||'image', raw:String(rawFull||'') });
+      return '\n\n<魔典画笺>' + (draws.length - 1) + '</魔典画笺>\n\n';
+    };
+    const pushImg = (src, alt)=>{
+      const u = String(src||'').trim();
+      if(!u || !/^(?:https?:\/\/|\/|\.\/|\.\.\/|data:image\/|blob:)/i.test(u)) return '';
+      draws.push({ type:'img', src:u, alt:String(alt||'').trim() });
+      return '\n\n<魔典画笺>' + (draws.length - 1) + '</魔典画笺>\n\n';
+    };
+    t = t.replace(/(?:<\s*image\b[^>]*>\s*)?image###([\s\S]*?)###(?:\s*<\/\s*image\s*>)?/gi, (w, body)=>pushDraw(body, 'image###', w))
+         .replace(/<\s*image\b[^>]*>([\s\S]*?)<\/\s*image\s*>/gi, (w, body)=>pushDraw(body, 'image', w))
+         .replace(/\[(img|scene|draw)\]([\s\S]*?)\[\/\1\]/gi, (w, tag, body)=>pushDraw(body, tag.toLowerCase(), w));
+    try{
+      const rbq = (typeof hostPick === 'function') ? hostPick('RBQ') : null;
+      const cfg = rbq && rbq.api && typeof rbq.api.getSettings === 'function' ? rbq.api.getSettings() : null;
+      if(cfg){
+        const st = String(cfg.startTag||'').trim(), ed = String(cfg.endTag||'').trim();
+        if(st && ed && !(st === 'image###' && ed === '###')){
+          const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          t = t.replace(new RegExp(escRe(st) + '([\\s\\S]*?)' + escRe(ed), 'gi'), (w, body)=>pushDraw(body, st, w));
+        }
+        const cr = String(cfg.customRegex||'').trim();
+        if(cr){
+          try{ t = t.replace(new RegExp(cr, 'gi'), (w, g1)=> g1 ? pushDraw(g1, 'custom', w) : w); }catch(eRe){}
+        }
+      }
+    }catch(eCfg){}
+    t = t.replace(/!\[([^\]\n]{0,120})\]\(\s*((?:https?:\/\/|\/|\.\/|\.\.\/|data:image\/|blob:)[^\s)\n]+)\s*\)/gi, (w, alt, url)=>pushImg(url, alt))
+         .replace(/<\s*img\b[^>]*?\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*\/?>/gi, (w, s1, s2)=>{
+           const am = w.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+           return pushImg(s1 || s2, am ? (am[1] || am[2] || '') : '');
+         })
+         .replace(/(?:<\s*image\b[^>]*>\s*)?image###(?![\s\S]*###)[\s\S]*$/i, '')
+         .replace(/<\s*image\b[^>]*>(?![\s\S]*<\/\s*image\s*>)[\s\S]*$/i, '')
+         .replace(/\[(?:img|scene|draw)\](?![\s\S]*\[\/(?:img|scene|draw)\])[\s\S]*$/i, '');
+    if(draws.length) out.draws = draws;
+  }
   // ③ 猫神留言（Reborn 小猫之神）—— 必须先于 ⑥ 的 <details> 整块滤净收，否则必丢
   {
     const ranges = [];
@@ -3329,6 +3407,18 @@ function parseFloor(raw){
     }).filter(n=>!(n.type === 'prose' && /<魔典折叠>\d+<\/魔典折叠>/.test(n.text)));
     if(/^<魔典折叠>\d+<\/魔典折叠>$/.test(r.header)) r.header = '';
   }
+  // [修改 90] 内联绘卷画笺占位换回原位节点；若生图标签写在 </正文> 外则自动收入 r.tailDraws 不丢失
+  if(cl.draws){
+    const usedDraws = new Set();
+    r.flow = r.flow.map(n=>{
+      const m = n.type === 'prose' && n.text.match(/^<魔典画笺>(\d+)<\/魔典画笺>$/);
+      if(m && cl.draws[+m[1]]){ usedDraws.add(+m[1]); return { ...cl.draws[+m[1]], drawIdx: +m[1] }; }
+      return n;
+    }).filter(n=>!(n.type === 'prose' && /<魔典画笺>\d+<\/魔典画笺>/.test(n.text)));
+    if(/^<魔典画笺>\d+<\/魔典画笺>$/.test(r.header)) r.header = '';
+    const tailDraws = cl.draws.map((d, i)=> usedDraws.has(i) ? null : { ...d, drawIdx: i }).filter(Boolean);
+    if(tailDraws.length) r.tailDraws = tailDraws;
+  }
   /* 小此留言（Izumi）分楼：按出现顺序的最后一个留言块 = 末尾留言（常显，对齐猫爪笺）；
      其余 tucao = 穿插吐槽，锚到它后面那一段正文，书页上就落在该段旁边。
      锚定失败回退到「上一条之后」，保证笺仍会出现。 */
@@ -3523,7 +3613,263 @@ function konataNoteHtml(note, img, tagText){
     segs: [{tag: tagText, text: note.content}],
   });
 }
-function flowHtml(flow, midTucao, konataImg){
+/* [修改 90 · UI v1227a] 绘卷插画卡片与插件桥接（RBQ-Draw / 柏宝绘 / 酒馆原生 /sd / 附件图） */
+const MDX_DRAW_STORE = new Map();
+let mdxDrawPollTimer = null;
+function mdxGetRbq(){ try{ const r = hostPick('RBQ'); return (r && r.api) ? r : null; }catch(e){ return null; } }
+function mdxDetectDrawEngine(){
+  if(mdxGetRbq()) return { id:'rbq', label:'RBQ 生图' };
+  try{ if(hostPick('STBaiBaiImage')) return { id:'baibai', label:'柏宝绘' }; }catch(e){}
+  try{ if(typeof hostPick('triggerSlash') === 'function') return { id:'sd', label:'酒馆 /sd' }; }catch(e){}
+  return { id:'none', label:'生图提示词' };
+}
+function drawCardHtml(node, floorIdx){
+  if(node.type === 'img'){
+    return `<figure class="mdx-img-fig"><img src="${esc(node.src)}" alt="${esc(node.alt||'绘卷插画')}" loading="lazy" data-mdx-zoom="${esc(node.src)}">${node.alt?`<figcaption>${esc(node.alt)}</figcaption>`:''}</figure>`;
+  }
+  const key = String(floorIdx) + ':' + String(node.drawIdx ?? 0);
+  MDX_DRAW_STORE.set(key, node);
+  const eng = mdxDetectDrawEngine();
+  return `<section class="mdx-draw-card" data-draw-key="${esc(key)}" data-floor-idx="${esc(String(floorIdx))}">
+    <div class="mdx-draw-head">
+      <span class="mdx-draw-title">绘卷插画</span>
+      <span class="mdx-draw-badge">${esc(eng.label)}</span>
+      <div class="mdx-draw-acts">
+        <button type="button" class="mdx-draw-btn" data-draw-gen="${esc(key)}">生成插画</button>
+        <button type="button" class="mdx-draw-btn sec" data-draw-copy="${esc(key)}">复制提示词</button>
+      </div>
+    </div>
+    <div class="mdx-draw-status" data-draw-status></div>
+    <div class="mdx-draw-res" data-draw-res></div>
+    <details class="mdx-draw-prompt"><summary>查看生图提示词（${esc(node.label||'image')}）</summary><pre>${esc(node.rawPrompt||node.prompt||'')}</pre></details>
+  </section>`;
+}
+function mdxOpenLightbox(src, prompt, floorIdx, cacheId){
+  if(!src) return;
+  const rbq = mdxGetRbq();
+  if(rbq && typeof rbq.api.openImageViewer === 'function'){
+    try{ rbq.api.openImageViewer(prompt || '', src, { messageId: Number.isFinite(Number(floorIdx)) ? Number(floorIdx) : null, cacheId: cacheId || '' }); return; }catch(e){}
+  }
+  const ov = document.createElement('div');
+  ov.className = 'mdx-lightbox';
+  ov.innerHTML = `<img src="${esc(src)}" alt="绘卷插画">`;
+  const close = ()=>{ ov.remove(); document.removeEventListener('keydown', onEsc); };
+  const onEsc = e=>{ if(e.key === 'Escape') close(); };
+  ov.addEventListener('click', close);
+  document.addEventListener('keydown', onEsc);
+  document.body.appendChild(ov);
+}
+function mdxPaintDrawMedia(cardEl, item, url, meta){
+  if(!cardEl || !url) return;
+  const resEl = cardEl.querySelector('[data-draw-res]');
+  const btn = cardEl.querySelector('[data-draw-gen]');
+  const stEl = cardEl.querySelector('[data-draw-status]');
+  if(!resEl) return;
+  const rbq = mdxGetRbq();
+  const isVid = !!(rbq && rbq.utils && typeof rbq.utils.isVideoMedia === 'function' ? rbq.utils.isVideoMedia(meta || url) : /\.(mp4|webm|mov)(\?|$)/i.test(url));
+  const cid = (meta && meta.cacheId) ? String(meta.cacheId) : '';
+  const fidx = cardEl.dataset.floorIdx || '';
+  if(isVid){
+    resEl.innerHTML = `<video src="${esc(url)}" autoplay loop muted playsinline controls preload="metadata"></video>`;
+  }else{
+    resEl.innerHTML = `<img src="${esc(url)}" alt="绘卷插画" loading="lazy" data-mdx-zoom="${esc(url)}" data-mdx-cid="${esc(cid)}" data-mdx-fidx="${esc(fidx)}">`;
+    const im = resEl.querySelector('img');
+    if(im) im.addEventListener('click', ()=>mdxOpenLightbox(url, item.prompt, fidx, cid));
+  }
+  resEl.classList.add('show');
+  cardEl.dataset.renderedUrl = url;
+  if(btn) btn.textContent = '重新绘制';
+  if(stEl){ stEl.classList.remove('show', 'err'); stEl.textContent = ''; }
+}
+function mdxFindRbqMatch(rbq, floorIdx, prompt){
+  if(!rbq || !rbq.api) return null;
+  const pNorm = String(prompt||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const hasUrl = x => !!(x && (x.cacheId || x.url || x.displayUrl || x.serverUrl || x.serverPreviewUrl || x.serverOriginalUrl));
+  const matchP = x => {
+    const xp = String((x && (x.prompt || x.sourcePrompt)) || '').replace(/\s+/g,' ').trim().toLowerCase();
+    if(!xp || !pNorm) return false;
+    return xp === pNorm || xp.includes(pNorm) || pNorm.includes(xp);
+  };
+  try{
+    const ex = typeof rbq.api.getMessageExtra === 'function' ? rbq.api.getMessageExtra(floorIdx) : null;
+    if(ex){
+      if(Array.isArray(ex.rbq_images)){
+        const h1 = ex.rbq_images.find(x => hasUrl(x) && matchP(x));
+        if(h1) return h1;
+      }
+      if(ex.rbq_image && hasUrl(ex.rbq_image) && matchP(ex.rbq_image)) return ex.rbq_image;
+    }
+  }catch(e){}
+  try{
+    const cfg = typeof rbq.api.getSettings === 'function' ? rbq.api.getSettings() : null;
+    const hist = (cfg && Array.isArray(cfg.history)) ? cfg.history : [];
+    const ctx = typeof rbq.api.getContext === 'function' ? rbq.api.getContext() : null;
+    const chatId = ctx && ctx.chatId ? String(ctx.chatId) : '';
+    const h2 = hist.find(x => hasUrl(x) && matchP(x) && (x.messageId == null || Number(x.messageId) === Number(floorIdx)) && (!chatId || !x.chatId || String(x.chatId) === chatId));
+    if(h2) return h2;
+    const h3 = hist.find(x => hasUrl(x) && matchP(x));
+    if(h3) return h3;
+  }catch(e){}
+  return null;
+}
+async function mdxResolveRbqUrl(rbq, rec){
+  if(!rec) return '';
+  if(rbq && rbq.api && typeof rbq.api.ensureHistoryItemDisplayUrl === 'function'){
+    try{ const u = await rbq.api.ensureHistoryItemDisplayUrl(rec); if(u) return u; }catch(e){}
+  }
+  const cand = [rec.url, rec.displayUrl, rec.serverOriginalUrl, rec.serverUrl, rec.serverPreviewUrl].find(v => typeof v === 'string' && v.trim());
+  return cand || '';
+}
+function hydrateFloorDraws(root, floorIdx){
+  if(mdxDrawPollTimer){ clearTimeout(mdxDrawPollTimer); mdxDrawPollTimer = null; }
+  if(!root) return;
+  root.querySelectorAll('img[data-mdx-zoom]').forEach(im=>{
+    if(im.dataset.zoomBound) return;
+    im.dataset.zoomBound = '1';
+    im.addEventListener('click', ()=>mdxOpenLightbox(im.dataset.mdxZoom || im.src, im.alt || '', floorIdx, im.dataset.mdxCid || ''));
+  });
+  const rbq = mdxGetRbq();
+  const cards = [...root.querySelectorAll('.mdx-draw-card')];
+  const tryHydrateAll = async ()=>{
+    if(!rbq) return 0;
+    let hydrated = 0;
+    for(const cardEl of cards){
+      if(!cardEl.isConnected || cardEl.dataset.renderedUrl) { if(cardEl.dataset.renderedUrl) hydrated++; continue; }
+      const item = MDX_DRAW_STORE.get(cardEl.dataset.drawKey);
+      if(!item) continue;
+      const hit = mdxFindRbqMatch(rbq, floorIdx, item.prompt);
+      if(hit){
+        const url = await mdxResolveRbqUrl(rbq, hit);
+        if(url && cardEl.isConnected){ mdxPaintDrawMedia(cardEl, item, url, hit); hydrated++; }
+      }
+    }
+    return hydrated;
+  };
+  cards.forEach(cardEl=>{
+    const key = cardEl.dataset.drawKey;
+    const item = MDX_DRAW_STORE.get(key);
+    if(!item) return;
+    const genBtn = cardEl.querySelector('[data-draw-gen]');
+    const cpBtn = cardEl.querySelector('[data-draw-copy]');
+    const stEl = cardEl.querySelector('[data-draw-status]');
+    if(cpBtn) cpBtn.addEventListener('click', async ()=>{
+      const txt = item.rawPrompt || item.prompt || '';
+      let ok = false;
+      try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(txt); ok = true; } }catch(e){}
+      if(!ok){
+        try{ const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); }catch(e){}
+      }
+      notify(ok ? '已复制生图提示词' : '复制失败，请展开提示词手动复制', ok ? 'gild' : 'warn', 2200);
+    });
+    if(genBtn) genBtn.addEventListener('click', async ()=>{
+      if(genBtn.disabled) return;
+      const curRbq = mdxGetRbq();
+      if(curRbq && typeof curRbq.api.generateImage === 'function'){
+        genBtn.disabled = true;
+        const oldLbl = genBtn.textContent;
+        genBtn.textContent = '绘制中…';
+        if(stEl){ stEl.textContent = '正在调用 RBQ 生图引擎…'; stEl.className = 'mdx-draw-status show'; }
+        try{
+          const res = await curRbq.api.generateImage(item.prompt, 'button', { messageId: Number(floorIdx) }, msg=>{
+            if(stEl && msg){ stEl.textContent = String(msg); stEl.className = 'mdx-draw-status show'; }
+          });
+          const url = await mdxResolveRbqUrl(curRbq, res);
+          if(!url) throw new Error('生图完成但未返回可用图片地址');
+          if(cardEl.isConnected) mdxPaintDrawMedia(cardEl, item, url, res);
+          notify('绘卷插画已生成！', 'gild', 2600);
+        }catch(err){
+          if(stEl){ stEl.textContent = '生图失败：' + ((err && err.message) || String(err)); stEl.className = 'mdx-draw-status show err'; }
+          genBtn.textContent = oldLbl;
+        }finally{
+          genBtn.disabled = false;
+        }
+        return;
+      }
+      const slash = hostPick('triggerSlash');
+      if(typeof slash === 'function'){
+        genBtn.disabled = true;
+        const oldLbl = genBtn.textContent;
+        genBtn.textContent = '发送中…';
+        if(stEl){ stEl.textContent = '未检测到 RBQ 扩展，正在尝试调用酒馆 /sd 生图命令…'; stEl.className = 'mdx-draw-status show'; }
+        try{
+          await slash('/sd ' + item.prompt);
+          notify('已向酒馆 /sd 发送生图指令', 'gild', 2800);
+          setTimeout(()=>{ if(root.isConnected) hydrateFloorExtraMedia(root, floorIdx); }, 2500);
+        }catch(err){
+          if(stEl){ stEl.textContent = '调用 /sd 失败：' + ((err && err.message) || String(err)); stEl.className = 'mdx-draw-status show err'; }
+        }finally{
+          genBtn.disabled = false;
+          genBtn.textContent = oldLbl;
+        }
+        return;
+      }
+      notify('未检测到 RBQ / 酒馆生图扩展，请先启用生图插件（也可点「复制提示词」手动生图）', 'warn', 3600);
+    });
+  });
+  if(cards.length && rbq){
+    tryHydrateAll().then(doneCnt=>{
+      const isLatest = FLOORS.length && Number(FLOORS[FLOORS.length-1].idx) === Number(floorIdx);
+      const autoOn = typeof rbq.api.shouldAutoGenerate === 'function' && rbq.api.shouldAutoGenerate();
+      if(autoOn && isLatest && doneCnt < cards.length){
+        cards.forEach(c=>{
+          if(!c.dataset.renderedUrl){
+            const s = c.querySelector('[data-draw-status]');
+            if(s && !s.classList.contains('show')){ s.textContent = 'RBQ 自动生图进行中，成图后将自动显影（也可点「生成插画」立即触发）…'; s.className = 'mdx-draw-status show'; }
+          }
+        });
+        let ticks = 0;
+        const poll = async ()=>{
+          if(!root.isConnected || Number(FLOORS[cur]?.idx) !== Number(floorIdx)) return;
+          const cnt = await tryHydrateAll();
+          ticks++;
+          if(cnt < cards.length && ticks < 35){ mdxDrawPollTimer = setTimeout(poll, 1800); }
+        };
+        mdxDrawPollTimer = setTimeout(poll, 1600);
+      }
+    });
+  }
+  hydrateFloorExtraMedia(root, floorIdx);
+}
+function hydrateFloorExtraMedia(root, floorIdx){
+  const box = root && root.querySelector('[data-mdx-extra-media]');
+  if(!box) return;
+  const seen = new Set([...root.querySelectorAll('.mdx-draw-card')].map(c => c.dataset.renderedUrl).filter(Boolean));
+  [...root.querySelectorAll('.mdx-img-fig img')].forEach(im => { if(im.src) seen.add(im.src); });
+  const imgs = [];
+  const addImg = (u, alt)=>{
+    const s = String(u||'').trim();
+    if(!s || seen.has(s) || !/^(?:https?:\/\/|\/|\.\/|\.\.\/|data:image\/|blob:)/i.test(s)) return;
+    seen.add(s);
+    imgs.push({ src: s, alt: String(alt||'').trim() });
+  };
+  try{
+    const st = hostPick('SillyTavern');
+    const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+    const msg = ctx && Array.isArray(ctx.chat) ? ctx.chat[Number(floorIdx)] : null;
+    const ex = msg && msg.extra ? msg.extra : null;
+    if(ex){
+      if(Array.isArray(ex.media)) ex.media.forEach(m=>{ if(m && m.url && (!m.type || m.type==='image')) addImg(m.url, m.title || ''); });
+      if(typeof ex.image === 'string') addImg(ex.image, ex.title || '');
+    }
+  }catch(e){}
+  try{
+    if(window.parent && window.parent !== window && window.parent.document){
+      const mes = window.parent.document.querySelector(`.mes[mesid="${Number(floorIdx)}"]`);
+      if(mes){
+        mes.querySelectorAll('.mes_media_list_wrapper img, .mes_img_container img, .st-baibai-img, .baibai-image-card img, .st-ai-image img').forEach(im=>{
+          const src = im.getAttribute('src') || im.src;
+          if(src) addImg(src, im.getAttribute('alt') || '');
+        });
+      }
+    }
+  }catch(e){}
+  if(!imgs.length){ box.innerHTML = ''; return; }
+  box.innerHTML = imgs.map(it=>`<figure class="mdx-img-fig"><img src="${esc(it.src)}" alt="${esc(it.alt||'剧情插画')}" loading="lazy" data-mdx-zoom="${esc(it.src)}">${it.alt?`<figcaption>${esc(it.alt)}</figcaption>`:''}</figure>`).join('');
+  box.querySelectorAll('img[data-mdx-zoom]').forEach(im=>{
+    im.addEventListener('click', ()=>mdxOpenLightbox(im.dataset.mdxZoom || im.src, im.alt || '', floorIdx, ''));
+  });
+}
+function flowHtml(flow, midTucao, konataImg, floorIdx){
   /* 穿插吐槽按anchorPara 插到对应正文段之后；同一锚点多条合并进一张笺 */
   const byAnchor = new Map();
   for(const n of (midTucao||[])){
@@ -3550,6 +3896,7 @@ function flowHtml(flow, midTucao, konataImg){
       }
       return html;
     }
+    if(node.type==='draw' || node.type==='img') return drawCardHtml(node, floorIdx);
     // [修改 39] 小猫之神 2.x 内心话：原位折叠，默认收起
     if(node.type==='fold') return `<details class="m-fold"><summary><span class="mf-k">内心</span>${node.title?`<span class="mf-who">${esc(node.title)}</span>`:''}</summary><div class="mf-body">${esc(node.text)}</div></details>`;
     if(node.type==='mind') return `<aside class="mind-slip"><span class="ms-sigil" style="color:var(--cinnabar)">${ICON.quill}</span>${esc(node.text)}</aside>`;
@@ -3862,7 +4209,9 @@ function renderFloor(f, floorIdx){
     <header class="folio-head">${worldHeader(f.idx)}</header>
     <div class="scroll">
       ${r.header?`<div class="chapter-tag"><h2>${esc(r.header)}</h2><span class="ct-rule"></span><span class="ct-latin">CAPVT ${f.idx}</span></div>`:''}${r.lxLabel && (r.lxLabel.meta || r.lxLabel.taste || r.lxLabel.tags.length) ? `<div class="lx-label">${r.lxLabel.meta?`<div class="lx-meta">${esc(r.lxLabel.meta)}</div>`:''}${r.lxLabel.taste?`<div class="lx-taste">${esc(r.lxLabel.taste)}</div>`:''}${r.lxLabel.tags.length?`<div class="lx-tags">${r.lxLabel.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>` : ''/* [修改 38] 拉刻西斯酒签签面：只在拉刻西斯楼层出现，其余楼层输出不变 */}
-      <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg)}</div>
+      <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg, f.idx)}</div>
+      ${r.tailDraws ? r.tailDraws.map(d=>drawCardHtml(d, f.idx)).join('') : ''}
+      <div class="mdx-extra-media" data-mdx-extra-media></div>
       ${catSlip}${mieSlip}${waveSlip}${turingSlip}${tailSlip}
       ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${r.waveFolds ? r.waveFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${r.turingFolds ? r.turingFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}${inlineLetter}
     </div>
@@ -4291,6 +4640,7 @@ function showFloor(idx, dir){
   pageBase.innerHTML = html;
   paintMeters(pageBase);   // 正文里的量条（较量面板的体力/法力）必须补宽度
   bindChoices();
+  hydrateFloorDraws(pageBase, FLOORS[idx].idx);   // [修改 90] 内联绘卷生图桥接 & 外部插图同步
   pageBase.querySelector('[data-latest]')?.addEventListener('click', ()=>showFloor(FLOORS.length-1, 1));
   regenQuickBind();   // [修改 44] 页脚「重新生成」
   pageBase.querySelectorAll('[data-fnav]').forEach(b=>b.addEventListener('click', ()=>{
