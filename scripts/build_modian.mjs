@@ -28,7 +28,8 @@ const INLINE_MODULES = [
   'ritual-data.js',
   '魔典-自定义住民.js',
   'ritual-v2.js',
-  '魔典-装帧二.js'
+  '魔典-装帧二.js',
+  '魔典-掌中魔镜.js'
 ];
 
 const REQUIRED_DIST_CSS = [
@@ -205,6 +206,15 @@ if (!VERIFY_ONLY) {
   // Normalize pure LF on source HTML if needed
   const rawHtml = fs.readFileSync(HTML_PATH, 'utf8');
   if (rawHtml !== html) fs.writeFileSync(HTML_PATH, html, 'utf8');
+
+  // Ensure new inline module slots exist in dist before syncing
+  if (!dist.includes('<script data-modian-inline="魔典-掌中魔镜.js">')) {
+    const decoTag = '<script data-modian-inline="魔典-装帧二.js">';
+    const da = dist.indexOf(decoTag);
+    const db = da >= 0 ? dist.indexOf('</script>', da) : -1;
+    if (db < 0) throw new Error('Could not locate 魔典-装帧二.js anchor in dist for 魔典-掌中魔镜.js');
+    dist = dist.slice(0, db + '</script>'.length) + '\n<script data-modian-inline="魔典-掌中魔镜.js">\n</script>' + dist.slice(db + '</script>'.length);
+  }
 
   // Sync every inline module from source -> dist
   for (const fn of INLINE_MODULES) {
@@ -926,8 +936,28 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (dist.includes('<div id="ink-slips"') || dist.includes('<main id="stage">')) {
     throw new Error('[Gate 6j FAIL] Regression: body>:scope>div must reach #stage>#tome>#page-base>.scroll>.prose for st-chatu8!');
   }
+  // Gate 6k: 掌中魔镜 (Speculum Arcanum) gender-adaptive forum board & chat-var sync verification
+  {
+    const mirCode = readInlineTag(dist, '魔典-掌中魔镜.js');
+    for (const tok of ['mge_mirror_v1', 'ejsView', 'callMirrorLLM', 'compressChat', 'toggleFollowPost', 'getForumBoards', '魔界茶话 · 风尚刊', '《魔界芳华茶话》', '《月刊大哥哥》']) {
+      if (!mirCode.includes(tok)) throw new Error(`[Gate 6k FAIL] Missing Speculum Arcanum feature: ${tok}`);
+    }
+    const aB = mirCode.indexOf('function getForumBoards(');
+    const bB = mirCode.indexOf('/* ---------- 配置与持久化', aB);
+    if (aB < 0 || bB < 0) throw new Error('[Gate 6k FAIL] Could not slice getForumBoards from 魔典-掌中魔镜.js');
+    const ctxM = vm.createContext({ heroGenderInfo: () => ({ isFemaleOrMamono: false, isMamono: false, isFuta: false, fameLabel: '佳婿风评' }) });
+    vm.runInContext(mirCode.slice(aB, bB), ctxM);
+    const bMale = ctxM.getForumBoards({ isFemaleOrMamono: false, isMamono: false, isFuta: false });
+    const bFem  = ctxM.getForumBoards({ isFemaleOrMamono: true,  isMamono: false, isFuta: false });
+    const bMam  = ctxM.getForumBoards({ isFemaleOrMamono: true,  isMamono: true,  isFuta: false });
+    const bFuta = ctxM.getForumBoards({ isFemaleOrMamono: true,  isMamono: false, isFuta: true  });
+    if (!bMale[0].sub.includes('《月刊大哥哥》')) throw new Error('[Gate 6k FAIL] Male board sub mismatch: ' + bMale[0].sub);
+    if (!bFem[0].sub.includes('《魔界芳华茶话》') || bFem[0].sub.includes('大哥哥')) throw new Error('[Gate 6k FAIL] Female board leaked 大哥哥: ' + bFem[0].sub);
+    if (!bMam[0].sub.includes('《魔界芳华茶话》') || bMam[0].sub.includes('大哥哥')) throw new Error('[Gate 6k FAIL] Monster-girl board leaked 大哥哥: ' + bMam[0].sub);
+    if (!bFuta[0].sub.includes('双界芳名茶话刊')) throw new Error('[Gate 6k FAIL] Futa board sub mismatch: ' + bFuta[0].sub);
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Mobile map font & /send escape verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Speculum Arcanum Mirror, Mobile map font & /send escape verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);

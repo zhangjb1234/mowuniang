@@ -4712,6 +4712,7 @@ function showFloor(idx, dir){
   paintMeters(pageBase);   // 正文里的量条（较量面板的体力/法力）必须补宽度
   bindChoices();
   hydrateFloorDraws(pageBase, FLOORS[idx].idx);   // [修改 90] 内联绘卷生图桥接 & 外部插图同步
+  try{ if(window.__mdxMirror && typeof window.__mdxMirror.maybeProactiveOnFloor === 'function') window.__mdxMirror.maybeProactiveOnFloor(FLOORS.length); }catch(e){}
   pageBase.querySelector('[data-latest]')?.addEventListener('click', ()=>showFloor(FLOORS.length-1, 1));
   regenQuickBind();   // [修改 44] 页脚「重新生成」
   pageBase.querySelectorAll('[data-fnav]').forEach(b=>b.addEventListener('click', ()=>{
@@ -14250,6 +14251,7 @@ html[data-mdx-theme="night"] .mdx-map-zctrl button{
 <script src="魔典-增强.js"></script>
 <!-- [修改 27] 魔典-装帧二：天色 / 场景分隔 / 说话人着色 / 物品品质 / 种族属徽 / 日序缎带 / 省电模式。放在魔典-增强之后、body 末尾，只补 DOM 不改内核 -->
 <script src="魔典-装帧二.js"></script>
+<script src="魔典-掌中魔镜.js"></script><!-- [修改 92] 掌中魔镜（Speculum Arcanum）：传音私笺/群聊、镜影动态、性别自适应七洲茶话坛、绘卷画匣与副 API -->
 <script>
 /* [修改 33] 手机界面美化：33d 浮钮避让 / 33f 连续空栏合并 / 33i 底栏 5 枚 + 更多 */
 (function(){
