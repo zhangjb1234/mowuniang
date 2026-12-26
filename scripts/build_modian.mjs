@@ -939,9 +939,11 @@ for (const rule of REQUIRED_DIST_CSS) {
   // Gate 6k: 掌中魔镜 (Speculum Arcanum) gender-adaptive forum board & chat-var sync verification
   {
     const mirCode = readInlineTag(dist, '魔典-掌中魔镜.js');
-    for (const tok of ['mge_mirror_v1', 'ejsView', 'callMirrorLLM', 'compressChat', 'toggleFollowPost', 'getForumBoards', '魔界茶话 · 风尚刊', '《魔界芳华茶话》', '《月刊大哥哥》']) {
+    for (const tok of ['mge_mirror_v1', 'ejsView', 'callMirrorLLM', 'compressChat', 'toggleFollowPost', 'getForumBoards', 'renderPanel', 'bindPanel', '魔界茶话 · 风尚刊', '《魔界芳华茶话》', '《月刊大哥哥》']) {
       if (!mirCode.includes(tok)) throw new Error(`[Gate 6k FAIL] Missing Speculum Arcanum feature: ${tok}`);
     }
+    if (mirCode.includes('#mdx-mirror-fab')) throw new Error('[Gate 6k FAIL] Regression: floating #mdx-mirror-fab must NOT exist (must live in left bookmark rail)!');
+    if (!dist.includes("{key:'mirror', tab:'魔镜'")) throw new Error('[Gate 6k FAIL] Missing left-rail mirror module in MODULES!');
     const aB = mirCode.indexOf('function getForumBoards(');
     const bB = mirCode.indexOf('/* ---------- 配置与持久化', aB);
     if (aB < 0 || bB < 0) throw new Error('[Gate 6k FAIL] Could not slice getForumBoards from 魔典-掌中魔镜.js');

@@ -2297,6 +2297,7 @@ const ICON = {
   book: I('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20M9 7.5h7"/>'),
   forge: I('<path d="M12 3v4M6 7h12l-1.5 13h-9L6 7Z"/><path d="M9.5 11v5M12 11v5M14.5 11v5"/><path d="M8 7 6 4M16 7l2-3"/>'),
   atlas: I('<circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2 5.2-2.4Z"/><circle cx="12" cy="12" r="1"/>'),
+  mirror: I('<ellipse cx="12" cy="9.2" rx="5.6" ry="6.7"/><path d="M9.6 7.4c.5-.9 1.4-1.5 2.4-1.6M12 15.9V21M9.2 21h5.6"/><circle cx="14.3" cy="7.3" r=".7" fill="currentColor" stroke="none"/>'),
 };
 
 /* ---------- 墨签通知 ---------- */
@@ -5336,7 +5337,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1221k';   // [修改 71] 全地图女NPC(除现任魅魔魔王外含大歌姬蒂菲娜)统一未婚单身化 + CK3战争迷雾
+const UI_VER = '1227d';   // [修改 92b] 掌中魔镜收编左缘第 7 书签（左右各 7 签对称）+ 智绘姬/RBQ 生图直通 + 女主/羁绊暂不出场 + 女/魔物娘双模式
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -5350,6 +5351,7 @@ const MODULES = [
   {key:'files',  tab:'档案', name:'事件档案',   latin:'Acta',        icon:'book',   side:'L', render: renderFiles},
   {key:'scroll', tab:'卷册', name:'卷册删改',   latin:'Tabulae',     icon:'sword',  side:'L', render: ()=>ScrollOps.render(), bind: (root)=>ScrollOps.bind(root)},
   {key:'forge',  tab:'立契', name:'自定义 NPC', latin:'Forge',       icon:'forge',  side:'L', render: ()=>NpcForge.render(), bind: (root)=>NpcForge.bind(root)},
+  {key:'mirror', tab:'魔镜', name:'掌中魔镜',   latin:'Specvlvm',    icon:'mirror', side:'L', render: ()=>(window.__mdxMirror ? window.__mdxMirror.renderPanel() : '<div class="empty-note">掌中魔镜加载中…</div>'), bind: (root)=>{ if(window.__mdxMirror) window.__mdxMirror.bindPanel(root); }},
 ];
 const tabsEl = document.getElementById('thumb-tabs');
 const tabsLeftEl = document.createElement('nav');

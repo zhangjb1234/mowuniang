@@ -667,37 +667,19 @@
     return Object.values(state.data.chats || {}).reduce((s, c) => s + (Number(c && c.unread) || 0), 0);
   }
 
-  /* ---------- 样式注入（羊皮纸日间 + 紫曜夜读双主题） ---------- */
+  /* ---------- 样式注入（原生嵌入魔典 #insert 插页 · 羊皮纸日间 + 紫曜夜读双主题 · 零悬浮遮挡） ---------- */
   const CSS = `
-#mdx-mirror-fab{position:fixed;right:14px;bottom:64px;z-index:26;display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;
-  border:1px solid rgba(138,112,64,.62);background:linear-gradient(165deg,rgba(248,242,226,.94),rgba(232,220,194,.92));color:#5A3818;
-  font-family:var(--font-sans,system-ui,sans-serif);font-size:12px;font-weight:700;letter-spacing:.08em;cursor:pointer;
-  box-shadow:0 4px 14px rgba(54,34,12,.24),inset 0 1px 0 rgba(255,255,255,.7);transition:transform .16s,box-shadow .16s,opacity .2s}
-#mdx-mirror-fab:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(54,34,12,.32)}
-#mdx-mirror-fab .mm-dot{display:none;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#B04A3E;color:#fff;font-size:10px;line-height:16px;text-align:center}
-#mdx-mirror-fab .mm-dot.on{display:inline-block}
-.tome.cover-on ~ #mdx-mirror-fab,.tome.rit-on ~ #mdx-mirror-fab{display:none}
-html[data-mdx-theme="night"] #mdx-mirror-fab{background:linear-gradient(160deg,rgba(40,22,68,.94),rgba(18,9,32,.96));border-color:rgba(201,174,109,.62);color:#F3DCAC;box-shadow:0 6px 20px rgba(8,2,18,.65),0 0 12px rgba(154,98,255,.22)}
-@media (max-width:760px){#mdx-mirror-fab{right:10px;bottom:68px;padding:6px 10px;font-size:11.5px}}
-
-#mdx-mirror-root{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(16,10,6,.56);backdrop-filter:blur(4px);box-sizing:border-box}
-#mdx-mirror-root.open{display:flex}
-.mm-shell{position:relative;width:min(430px,96vw);height:min(760px,92vh);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;
-  border-radius:28px 28px 20px 20px;border:2px solid rgba(150,118,60,.72);
-  background:linear-gradient(176deg,#FAF5E8,#EFE6D2);color:#2C221A;
-  box-shadow:0 22px 60px rgba(18,10,4,.55),inset 0 0 0 3px rgba(255,250,238,.5);font-family:var(--font-sans,system-ui,sans-serif)}
-.mm-bezel{flex:none;padding:11px 16px 9px;background:linear-gradient(180deg,rgba(138,112,64,.2),rgba(138,112,64,.05));border-bottom:1px solid rgba(138,112,64,.3);display:flex;align-items:center;gap:8px}
-.mm-crest{display:flex;flex-direction:column;min-width:0}
-.mm-crest b{font-size:14px;letter-spacing:.14em;color:#7A2C22;font-family:var(--font-serif,serif)}
-.mm-crest span{font-size:10.5px;color:#7A6648;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mm-close{margin-left:auto;width:28px;height:28px;border-radius:50%;border:1px solid rgba(120,96,56,.42);background:rgba(255,253,246,.55);color:#5A4632;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.mm-close:hover{border-color:#96372E;color:#96372E}
-.mm-body{flex:1;min-height:0;overflow-y:auto;padding:12px 13px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
-.mm-nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid rgba(138,112,64,.32);background:rgba(244,236,216,.94);padding:5px 4px 7px}
-.mm-tab{border:0;background:none;color:#7A6648;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;cursor:pointer;border-radius:8px;position:relative}
-.mm-tab em{font-style:normal;font-size:16px;line-height:1}
-.mm-tab.on{color:#96372E;font-weight:700;background:rgba(150,55,46,.1)}
-.mm-tab .mm-tbadge{position:absolute;top:1px;right:12px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:#B04A3E;color:#fff;font-size:9.5px;line-height:14px;text-align:center}
+.thumb-tab[data-mod="mirror"]{position:relative}
+.thumb-tab[data-mod="mirror"] .mm-tab-dot{position:absolute;top:4px;right:4px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:#B04A3E;color:#fff;font-size:9.5px;line-height:14px;text-align:center;font-weight:700;display:none;pointer-events:none}
+.thumb-tab[data-mod="mirror"] .mm-tab-dot.on{display:inline-block}
+.mm-panel{display:flex;flex-direction:column;gap:10px;color:var(--ink,#2C221A);font-family:var(--font-sans,system-ui,sans-serif)}
+.mm-subbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 11px;border-radius:8px;border:1px solid rgba(138,112,64,.32);background:rgba(169,138,70,.09);font-size:11.5px;color:#7A6648}
+.mm-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:4px;border-radius:10px;border:1px solid rgba(138,112,64,.32);background:rgba(244,236,216,.72)}
+.mm-tab{border:1px solid transparent;background:none;color:#7A6648;font:inherit;font-size:12px;display:flex;align-items:center;justify-content:center;gap:4px;padding:7px 4px;cursor:pointer;border-radius:7px;position:relative;transition:background-color .15s,border-color .15s,color .15s}
+.mm-tab:hover{color:#96372E}
+.mm-tab.on{color:#96372E;font-weight:700;background:rgba(150,55,46,.12);border-color:rgba(150,55,46,.38)}
+.mm-tab .mm-tbadge{min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#B04A3E;color:#fff;font-size:10px;line-height:15px;text-align:center}
+.mm-body{display:flex;flex-direction:column;gap:10px;min-height:240px}
 
 .mm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .mm-btn{padding:5px 11px;border-radius:7px;border:1px solid rgba(138,112,64,.52);background:rgba(255,252,244,.75);color:#4A3520;font:inherit;font-size:12px;cursor:pointer;transition:background-color .15s,border-color .15s}
@@ -714,7 +696,7 @@ html[data-mdx-theme="night"] #mdx-mirror-fab{background:linear-gradient(160deg,r
   background:linear-gradient(155deg,#D8BE86,#A68443);color:#FFFBF0;border:1px solid rgba(120,88,36,.45)}
 .mm-av.grp{background:linear-gradient(155deg,#96372E,#6D231C)}
 .mm-cinfo{flex:1;min-width:0}
-.mm-cname{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+.mm-cname{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px;font-weight:700}
 .mm-ctag{font-size:10px;font-weight:400;padding:0 6px;border-radius:8px;border:1px solid rgba(138,112,64,.4);color:#7B684E}
 .mm-cprev{font-size:11.5px;color:#7A6852;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .mm-unread{flex:none;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#B04A3E;color:#fff;font-size:10.5px;line-height:18px;text-align:center}
@@ -725,7 +707,7 @@ html[data-mdx-theme="night"] #mdx-mirror-fab{background:linear-gradient(160deg,r
 .mm-chat-title span{display:block;font-size:10.5px;color:#7A6852;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mm-sum-box{padding:7px 9px;border-radius:7px;background:rgba(169,138,70,.12);border:1px dashed rgba(138,112,64,.42);font-size:11.5px;color:#5D4A30}
 .mm-sum-box summary{cursor:pointer;font-weight:600}
-.mm-msgs{flex:1;display:flex;flex-direction:column;gap:8px;min-height:160px}
+.mm-msgs{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:46vh;overflow-y:auto;padding:4px 2px}
 .mm-msg{display:flex;flex-direction:column;max-width:86%}
 .mm-msg.me{align-self:flex-end;align-items:flex-end}
 .mm-msg.npc{align-self:flex-start;align-items:flex-start}
@@ -743,7 +725,7 @@ html[data-mdx-theme="night"] #mdx-mirror-fab{background:linear-gradient(160deg,r
 .mm-mom-cmts b{color:#7A2C22;margin-right:4px}
 
 .mm-boards{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.mm-bchip{padding:6px 8px;border-radius:8px;border:1px solid rgba(138,112,64,.38);background:rgba(255,252,245,.65);color:inherit;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.mm-bchip{padding:7px 9px;border-radius:8px;border:1px solid rgba(138,112,64,.38);background:rgba(255,252,245,.65);color:inherit;font:inherit;font-size:12px;text-align:left;cursor:pointer}
 .mm-bchip.on{border-color:#96372E;background:rgba(150,55,46,.12);color:#8C2D24;font-weight:700}
 .mm-post-item{padding:10px 12px;border-radius:9px;border:1px solid rgba(138,112,64,.32);background:rgba(255,252,245,.75);cursor:pointer;transition:border-color .15s}
 .mm-post-item:hover{border-color:#96372E}
@@ -752,7 +734,7 @@ html[data-mdx-theme="night"] #mdx-mirror-fab{background:linear-gradient(160deg,r
 .mm-post-tag{padding:0 6px;border-radius:6px;background:rgba(150,55,46,.12);color:#8C2D24;font-size:10.5px}
 .mm-post-star{color:#B8860B;font-weight:700}
 
-.mm-gal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mm-gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .mm-gal-item{border-radius:8px;overflow:hidden;border:1px solid rgba(138,112,64,.38);background:rgba(255,252,245,.7);cursor:pointer}
 .mm-gal-item img{display:block;width:100%;height:145px;object-fit:cover}
 .mm-gal-cap{padding:5px 7px;font-size:11px;color:#6A563C;display:flex;justify-content:space-between;align-items:center;gap:4px}
@@ -762,14 +744,12 @@ html[data-mdx-theme="night"] #mdx-mirror-fab{background:linear-gradient(160deg,r
 .mm-chk{display:flex !important;flex-direction:row !important;align-items:center;gap:7px;cursor:pointer}
 .mm-busy{padding:10px 12px;border-radius:8px;background:rgba(47,74,94,.1);border:1px dashed rgba(47,74,94,.38);font-size:12px;color:#2F4A5E;text-align:center}
 
-html[data-mdx-theme="night"] .mm-shell{background:linear-gradient(176deg,#1A102B,#0F081B);border-color:rgba(201,174,109,.58);color:#ECE2F8;box-shadow:0 24px 66px rgba(4,1,12,.85),inset 0 0 0 1px rgba(180,120,255,.16)}
-html[data-mdx-theme="night"] .mm-bezel{background:linear-gradient(180deg,rgba(122,63,209,.22),rgba(122,63,209,.04));border-bottom-color:rgba(180,120,255,.22)}
-html[data-mdx-theme="night"] .mm-crest b{color:#F2D79B}
-html[data-mdx-theme="night"] .mm-crest span,html[data-mdx-theme="night"] .mm-hint,html[data-mdx-theme="night"] .mm-cprev,html[data-mdx-theme="night"] .mm-post-meta,html[data-mdx-theme="night"] .mm-msender{color:#B3A2CC}
-html[data-mdx-theme="night"] .mm-close{background:rgba(12,6,22,.72);border-color:rgba(201,174,109,.38);color:#E4D5F6}
-html[data-mdx-theme="night"] .mm-nav{background:rgba(18,10,32,.96);border-top-color:rgba(180,120,255,.22)}
+html[data-mdx-theme="night"] .mm-panel{color:#ECE2F8}
+html[data-mdx-theme="night"] .mm-subbar{background:rgba(122,63,209,.14);border-color:rgba(180,120,255,.24);color:#C4B2DC}
+html[data-mdx-theme="night"] .mm-hint,html[data-mdx-theme="night"] .mm-cprev,html[data-mdx-theme="night"] .mm-post-meta,html[data-mdx-theme="night"] .mm-msender{color:#B3A2CC}
+html[data-mdx-theme="night"] .mm-nav{background:rgba(18,10,32,.86);border-color:rgba(180,120,255,.24)}
 html[data-mdx-theme="night"] .mm-tab{color:#A593C0}
-html[data-mdx-theme="night"] .mm-tab.on{color:#F2D79B;background:rgba(201,174,109,.15)}
+html[data-mdx-theme="night"] .mm-tab.on{color:#F2D79B;background:rgba(201,174,109,.15);border-color:rgba(201,174,109,.45)}
 html[data-mdx-theme="night"] .mm-card,html[data-mdx-theme="night"] .mm-contact,html[data-mdx-theme="night"] .mm-post-item,html[data-mdx-theme="night"] .mm-bchip,html[data-mdx-theme="night"] .mm-gal-item{background:rgba(28,16,46,.76);border-color:rgba(180,120,255,.24)}
 html[data-mdx-theme="night"] .mm-bchip.on{border-color:#D8B46A;background:rgba(201,174,109,.18);color:#F6E0AF}
 html[data-mdx-theme="night"] .mm-btn{background:rgba(24,14,42,.82);border-color:rgba(180,120,255,.32);color:#E5D9F8}
@@ -782,6 +762,7 @@ html[data-mdx-theme="night"] .mm-mom-cmts b{color:#F2D79B}
 html[data-mdx-theme="night"] .mm-post-tag{background:rgba(180,120,255,.2);color:#E8D3FF}
 html[data-mdx-theme="night"] .mm-form label{color:#CDBCE4}
 html[data-mdx-theme="night"] .mm-busy{background:rgba(122,63,209,.18);border-color:rgba(180,120,255,.38);color:#DEC8FF}
+html[data-mdx-theme="night"] .mm-sum-box{background:rgba(201,174,109,.1);border-color:rgba(201,174,109,.36);color:#DFC896}
 `;
 
   function injectCss() {
@@ -792,48 +773,73 @@ html[data-mdx-theme="night"] .mm-busy{background:rgba(122,63,209,.18);border-col
     document.head.appendChild(st);
   }
 
-  /* ---------- DOM 挂载 ---------- */
-  let rootEl = null, fabEl = null;
-  function ensureDom() {
-    injectCss();
-    if (!fabEl) {
-      fabEl = document.createElement('button');
-      fabEl.id = 'mdx-mirror-fab';
-      fabEl.type = 'button';
-      fabEl.setAttribute('aria-label', '开启掌中魔镜');
-      fabEl.title = '掌中魔镜 · 传音私笺 / 镜影动态 / 七洲茶话坛 / 绘卷画匣';
-      fabEl.innerHTML = '<span>🪞</span><span>魔镜</span><span class="mm-dot" data-mm-dot></span>';
-      fabEl.addEventListener('click', () => openMirror());
-      const stageEl = document.getElementById('stage') || document.body;
-      stageEl.appendChild(fabEl);
-    }
-    if (!rootEl) {
-      rootEl = document.createElement('aside');
-      rootEl.id = 'mdx-mirror-root';
-      rootEl.setAttribute('aria-label', '掌中魔镜');
-      rootEl.addEventListener('click', e => { if (e.target === rootEl) closeMirror(); });
-      document.body.appendChild(rootEl);
-    }
-  }
+  /* ---------- 原生插页宿主挂载（左缘第 7 书签「魔镜」，零悬浮遮挡） ---------- */
+  let rootEl = null;
   function updateBadge() {
-    if (!fabEl) return;
+    const tabBtn = document.querySelector('.thumb-tab[data-mod="mirror"]');
+    if (!tabBtn) return;
+    let dot = tabBtn.querySelector('.mm-tab-dot');
+    if (!dot) {
+      dot = document.createElement('span');
+      dot.className = 'mm-tab-dot';
+      tabBtn.appendChild(dot);
+    }
     const n = totalUnread();
-    const dot = fabEl.querySelector('[data-mm-dot]');
-    if (dot) { dot.textContent = n > 9 ? '9+' : String(n); dot.classList.toggle('on', n > 0); }
+    dot.textContent = n > 9 ? '9+' : String(n);
+    dot.classList.toggle('on', n > 0);
   }
-
   function openMirror(tab) {
-    ensureDom();
-    ensureFreshChatData();
     if (tab) state.tab = tab;
-    state.open = true;
-    rootEl.classList.add('open');
-    render();
+    try { if (typeof openInsert === 'function') { openInsert('mirror'); return; } } catch (e) {}
+    const btn = document.querySelector('.thumb-tab[data-mod="mirror"]');
+    if (btn) btn.click();
   }
   function closeMirror() {
+    try { if (typeof closeInsert === 'function') closeInsert(); } catch (e) {}
     state.open = false;
-    if (rootEl) rootEl.classList.remove('open');
     updateBadge();
+  }
+  function buildPanelInnerHtml() {
+    const w = statGet('世界', {}) || {};
+    const g = heroGenderInfo();
+    const f = statGet('阵营声望', {}) || {};
+    const subInfo = [w.地点 || '七洲旅途', w.月相 ? ('月相·' + w.月相) : '', `${g.fameLabel} ${f.佳婿风评 ?? 0}`].filter(Boolean).join(' · ');
+    const unread = totalUnread();
+
+    let bodyHtml = '';
+    if (state.tab === 'chat') bodyHtml = renderChatTab();
+    else if (state.tab === 'moments') bodyHtml = renderMomentsTab();
+    else if (state.tab === 'forum') bodyHtml = renderForumTab();
+    else if (state.tab === 'gallery') bodyHtml = renderGalleryTab();
+    else bodyHtml = renderSettingsTab();
+
+    return `
+      <div class="mm-subbar"><span>✦ 萨巴斯 / 泊罗维魔导传音晶镜</span><span>${esc(subInfo)}</span></div>
+      <nav class="mm-nav" aria-label="魔镜功能栏">
+        <button type="button" class="mm-tab${state.tab === 'chat' ? ' on' : ''}" data-mm-tab="chat"><span>传音</span>${unread ? `<span class="mm-tbadge">${unread > 9 ? '9+' : unread}</span>` : ''}</button>
+        <button type="button" class="mm-tab${state.tab === 'moments' ? ' on' : ''}" data-mm-tab="moments"><span>镜影</span></button>
+        <button type="button" class="mm-tab${state.tab === 'forum' ? ' on' : ''}" data-mm-tab="forum"><span>茶话坛</span></button>
+        <button type="button" class="mm-tab${state.tab === 'gallery' ? ' on' : ''}" data-mm-tab="gallery"><span>画匣</span></button>
+        <button type="button" class="mm-tab${state.tab === 'settings' ? ' on' : ''}" data-mm-tab="settings"><span>晶核</span></button>
+      </nav>
+      <div class="mm-body" id="mm-scroll-body">${bodyHtml}</div>`;
+  }
+  function renderPanel() {
+    injectCss();
+    ensureFreshChatData();
+    state.open = true;
+    return `<div class="mm-panel" id="mm-panel-root">${buildPanelInnerHtml()}</div>`;
+  }
+  function bindPanel(hostRoot) {
+    rootEl = (hostRoot && hostRoot.querySelector('#mm-panel-root')) || document.getElementById('mm-panel-root');
+    if (!rootEl) return;
+    state.open = true;
+    bindEvents();
+    updateBadge();
+    if (state.tab === 'chat' && state.activeChatId) {
+      const box = rootEl.querySelector('#mm-msgs-box');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
   }
 
   /* ---------- 视图渲染 ---------- */
@@ -1048,42 +1054,13 @@ html[data-mdx-theme="night"] .mm-busy{background:rgba(122,63,209,.18);border-col
   }
 
   function render() {
-    if (!rootEl || !state.open) return;
-    const w = statGet('世界', {}) || {};
-    const g = heroGenderInfo();
-    const f = statGet('阵营声望', {}) || {};
-    const subInfo = [w.地点 || '七洲旅途', w.月相 ? ('月相·' + w.月相) : '', `${g.fameLabel} ${f.佳婿风评 ?? 0}`].filter(Boolean).join(' · ');
-    const unread = totalUnread();
-
-    let bodyHtml = '';
-    if (state.tab === 'chat') bodyHtml = renderChatTab();
-    else if (state.tab === 'moments') bodyHtml = renderMomentsTab();
-    else if (state.tab === 'forum') bodyHtml = renderForumTab();
-    else if (state.tab === 'gallery') bodyHtml = renderGalleryTab();
-    else bodyHtml = renderSettingsTab();
-
-    rootEl.innerHTML = `
-      <div class="mm-shell" role="dialog" aria-modal="true" aria-label="掌中魔镜">
-        <header class="mm-bezel">
-          <div class="mm-crest">
-            <b>掌中魔镜 · SPECULUM</b>
-            <span>${esc(subInfo)}</span>
-          </div>
-          <button type="button" class="mm-close" data-mm-act="close" aria-label="收起魔镜">✕</button>
-        </header>
-        <div class="mm-body" id="mm-scroll-body">${bodyHtml}</div>
-        <nav class="mm-nav" aria-label="魔镜功能栏">
-          <button type="button" class="mm-tab${state.tab === 'chat' ? ' on' : ''}" data-mm-tab="chat"><em>💬</em><span>传音</span>${unread ? `<span class="mm-tbadge">${unread > 9 ? '9+' : unread}</span>` : ''}</button>
-          <button type="button" class="mm-tab${state.tab === 'moments' ? ' on' : ''}" data-mm-tab="moments"><em>✨</em><span>镜影</span></button>
-          <button type="button" class="mm-tab${state.tab === 'forum' ? ' on' : ''}" data-mm-tab="forum"><em>📜</em><span>茶话坛</span></button>
-          <button type="button" class="mm-tab${state.tab === 'gallery' ? ' on' : ''}" data-mm-tab="gallery"><em>🖼️</em><span>画匣</span></button>
-          <button type="button" class="mm-tab${state.tab === 'settings' ? ' on' : ''}" data-mm-tab="settings"><em>⚙️</em><span>晶核</span></button>
-        </nav>
-      </div>`;
+    rootEl = document.getElementById('mm-panel-root');
+    if (!rootEl) return;
+    rootEl.innerHTML = buildPanelInnerHtml();
     bindEvents();
     updateBadge();
     if (state.tab === 'chat' && state.activeChatId) {
-      const box = rootEl.querySelector('#mm-scroll-body');
+      const box = rootEl.querySelector('#mm-msgs-box');
       if (box) box.scrollTop = box.scrollHeight;
     }
   }
@@ -1318,23 +1295,24 @@ html[data-mdx-theme="night"] .mm-busy{background:rgba(122,63,209,.18);border-col
     const picked = pool[Math.floor(Math.random() * pool.length)];
     sendChatReply(picked.id, '').then(() => {
       updateBadge();
-      toast(`🪞 掌中魔镜亮起微光：${picked.name} 发来了一条传音`, 'gild', 3400);
+      toast(`✦ 掌中魔镜亮起微光：${picked.name} 发来了一条传音`, 'gild', 3400);
     }).catch(() => {});
   }
 
   function boot() {
-    ensureDom();
+    injectCss();
     ensureFreshChatData();
     updateBadge();
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.open) closeMirror(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
   window.__mdxMirror = {
-    version: 1,
+    version: 2,
     open: openMirror,
     close: closeMirror,
+    renderPanel: renderPanel,
+    bindPanel: bindPanel,
     getForumBoards: getForumBoards,
     maybeProactiveOnFloor: maybeProactiveOnFloor,
     refreshUnread: () => { ensureFreshChatData(); updateBadge(); }
