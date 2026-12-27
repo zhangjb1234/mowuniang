@@ -1183,6 +1183,7 @@ button.dw-slot{cursor:pointer;font-family:inherit}
     <div class="letter-paper">
       <div class="let-head" id="let-drag-handle" title="按住拖动信笺位置 · 双击归位"><span class="let-sign">呈函 · 入命运<span class="let-drag-hint">⋮⋮ 可拖动</span></span><span class="let-head-acts"><button type="button" class="let-reset-pos" id="let-reset-pos" title="回到默认位置">归位</button><button class="let-close" id="let-close" aria-label="收拢信笺"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
       <label class="let-to" for="modian-letter-body">自 <b id="let-from">无名旅人</b></label>
+      <div data-mdx-act-slot="compact"></div>
       <textarea id="modian-letter-body" rows="4" enterkeyhint="newline" placeholder="落笔吧——选项已为你誊入此笺（回车换行，写完点「寄出」）"></textarea>
       <div class="let-foot">
         <span class="let-count" id="let-count"></span>
@@ -4270,6 +4271,7 @@ function renderFloor(f, floorIdx){
     `<button class="choice-slip" data-choice="${esc(o.text)}"><span class="cs-text">${esc(o.text)}</span><span class="cs-tag">${esc(o.label)}</span></button>`).join('')}${nyTip}</div>` : '';
   const inlineLetter = !r.cover ? `<section class="inline-letter" aria-label="文末呈函输入栏">
     <div class="il-head"><span class="il-sign">呈函 · 续写</span><span class="il-hint">${r.options.length?'点上方选项直接追加，可多选组合':'在此直接落笔，回车换行'}</span></div>
+    <div data-mdx-act-slot="compact">${window.__mdxAct ? window.__mdxAct.renderBarHtml(true) : ''}</div>
     <textarea class="il-body" rows="3" enterkeyhint="newline" placeholder="${r.options.length?'点选上方任意选项可连续叠入（再点同项可撤销），也可直接补充文字…':'在此直接输入你的行动或对话（回车换行，写完点「寄出」）'}"></textarea>
     <div class="il-foot"><span class="il-count"></span><button type="button" class="il-clear">清空</button><button type="button" class="il-pop" title="切换至可拖动悬浮呈函窗">浮窗</button><button type="button" class="let-send il-send"><span>寄出</span></button></div>
   </section>` : '';
@@ -4952,6 +4954,7 @@ function openLetter(){
   quillTabEl()?.classList.add('active');
   letFrom.textContent = Stat.get('主角.姓名', null) || '无名旅人';
   updLetterCount();
+  if(window.__mdxAct) window.__mdxAct.refreshAll();
 }
 function closeLetter(){ letterEl.classList.remove('open'); quillTabEl()?.classList.remove('active'); }
 function persistDraft(){ /* 用户定：信笺「用过即抛」——不落盘、不跨会话恢复 */ }
@@ -5034,6 +5037,7 @@ async function tavernSend(text){
   let ok = false;
   try{
     if(typeof triggerSlash === 'function'){
+      try{ if(window.__mdxAct) await window.__mdxAct.markDispatchedOnSend(); }catch(eAct){}
       await triggerSlash('/send ' + escapeSlashSendArg(trimmed));
       await triggerSlash('/trigger await=true');
       ok = true;
@@ -5347,7 +5351,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1227e';   // [修改 93] 图灵多段式行内 CoT（<!-- 校订/通过 --> + <draft_mode>/<段落隔离> + 通用 HTML 注释防透印 + 独立『内心话』免误判换场线）+ 掌中魔镜左缘第 7 书签
+const UI_VER = '1227f';   // [修改 94] 动态变量投影 + 0-Token 后台校验自转守护 + 魔典三模式行动发令台（扮演静默挂起 / 批量排程 / 直发）
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -5512,6 +5516,7 @@ function openInsert(k, opt){
   const ifs = document.getElementById('insert-fs');
   if(ifs) ifs.addEventListener('click', toggleFullscreen);
   bindInsert(m.key);
+  if(window.__mdxAct) window.__mdxAct.refreshAll();
   requestAnimationFrame(()=>paintMeters(insertEl));
   // 还原滚动：必须先强制一次布局读取，否则新 .insert-body 尚未完成布局，
   // scrollHeight 还是旧值，赋 scrollTop 会被浏览器钳回 0（实测 before:1607 → after:0）。
@@ -7648,11 +7653,16 @@ function renderArtes(){
 function renderVincula(){
   const bonds = Stat.get('羁绊', {}) || {};
   const bondKeys = Object.keys(bonds);
+  const actBar = `<div data-mdx-act-slot="panel">${window.__mdxAct ? window.__mdxAct.renderBarHtml(false) : ''}</div>`;
   return `
+  ${actBar}
   <div class="sec-title">羁绊录</div>
   ${bondKeys.length ? bondKeys.map(k=>{
     const b = bonds[k]||{};
     const row = (l,v)=> v?`<span class="bond-line"><b>${l}</b>${esc(v)}</span>`:'';
+    const starred = Boolean(b.关注);
+    const meetLbl = `与${k}搭话邀约`;
+    const msgLbl  = `致讯/赠礼予${k}`;
     return `
     <div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(b.种族||'未知')}</span><span class="init-badge">${esc(b.关系||'初识')}</span></h4>
       ${meter('好感度', Number(b.好感度)||0, 100, ['#96372E','#B04A3E'])}
@@ -7662,6 +7672,11 @@ function renderVincula(){
       ${row('性格', b.性格)}${row('当前状态', b.当前状态)}${row('心理活动', b.心理活动)}${row('当前目标', b.当前目标)}
       ${row('最近动向', b.最近动向)}${row('预计去向', b.预计去向)}${row('上次见面', b.上次见面)}${row('日程', b.日程摘要)}
       ${(b.关联人物&&b.关联人物.length)?row('关联人物', b.关联人物.join(' · ')):''}</div>
+      <div class="mdx-pacts">
+        <button type="button" class="mdx-pact star${starred?' on':''}" data-bond-star="${esc(k)}" title="星标关注后，即使角色不在当前地点也会在上下文保留完整档案">${starred?'★ 已星标关注':'☆ 星标关注'}</button>
+        <button type="button" class="mdx-pact" data-act-enq data-act-kind="bond" data-act-label="${esc(meetLbl)}" data-act-prompt="${esc(`主动与【${k}】搭话或邀约同行（若不在同地则改为探听近况或准备前往拜访）。`)}">邀约 / 搭话</button>
+        <button type="button" class="mdx-pact" data-act-enq data-act-kind="bond" data-act-label="${esc(msgLbl)}" data-act-prompt="${esc(`给【${k}】留信传讯或准备一份心意礼物。`)}">传讯 / 赠礼</button>
+      </div>
     </div>`; }).join('') : emptyNote('尚无羁绊记录。')}`;
 }
 
@@ -7674,7 +7689,16 @@ function renderSarcina(){
   const bag = Stat.get('行囊.背包', {}) || {};
   const bagKeys = Object.keys(bag);
   const hold = Stat.get('据点', null);
+  const actBar = `<div data-mdx-act-slot="panel">${window.__mdxAct ? window.__mdxAct.renderBarHtml(false) : ''}</div>`;
+  const curWear = Stat.get('主角.衣着', '旅装');
   return `
+  ${actBar}
+  <div class="sec-title">快速整备 · 换装与休整</div>
+  <div class="mdx-wear-box">
+    <input type="text" maxlength="48" placeholder="想换上的衣着/装扮（当前：${esc(curWear)}）">
+    <button type="button" class="mdx-pact" data-act-custom-wear>挂起换装</button>
+    <button type="button" class="mdx-pact" data-act-enq data-act-kind="rest" data-act-label="原地休整整备" data-act-prompt="寻一处安稳落脚点歇息整备，恢复体力与法力。">原地休整</button>
+  </div>
   <div class="sec-title">资产 · 四币</div>
   <div class="dex-legend">
     <span class="dl-step">金币 ${a.金币??0}</span><span class="dl-arrow">·</span>
@@ -7686,17 +7710,22 @@ function renderSarcina(){
   <div class="sec-title">分类十一</div>
   ${chips(c)}
   <div class="sec-title">背包</div>
-  ${bagKeys.length ? bagKeys.map(k=>{ const it=bag[k]||{}; return `
+  ${bagKeys.length ? bagKeys.map(k=>{ const it=bag[k]||{}; const cat=String(it.分类||''); const isGear=/^(武器|防具|饰品|衣物)$/.test(cat); const isCons=/^(药剂|食物|魔法道具)$/.test(cat); return `
     <div class="plaque"><h4>${esc(k)}${it.数量>1?` <span class="k-latin">×${it.数量}</span>`:''}<span class="k-latin">${esc([it.分类,it.品质].filter(Boolean).join(' · ')||'物品')}</span></h4>
-    ${it.效果?`<div class="p-desc">${esc(it.效果)}</div>`:''}</div>`; }).join('') : emptyNote('尚无物品记录。')}
+    ${it.效果?`<div class="p-desc">${esc(it.效果)}</div>`:''}
+    <div class="mdx-pacts">
+      ${isGear ? `<button type="button" class="mdx-pact" data-act-enq data-act-kind="wear" data-act-label="${esc(`穿戴「${k}」`)}" data-act-prompt="${esc(`从行囊取出并穿戴/装备【${k}】（${cat}${it.品质?' · '+it.品质:''}）。`)}">${cat==='衣物'?'换上此衣':'装备此物'}</button>` : ''}
+      <button type="button" class="mdx-pact" data-act-enq data-act-kind="item" data-act-label="${esc(`${isCons?'使用':'取出'}「${k}」`)}" data-act-prompt="${esc(`${isCons?'使用':'从行囊取出并运用'}【${k}】${it.效果?`（效果参考：${it.效果}）`:''}。`)}">${isCons?'使用':'取出使用'}</button>
+      <button type="button" class="mdx-pact" data-act-enq data-act-kind="item" data-act-label="${esc(`赠出「${k}」`)}" data-act-prompt="${esc(`从行囊取出【${k}】，准备作为礼物赠予眼前之人。`)}">作为赠礼</button>
+    </div></div>`; }).join('') : emptyNote('尚无物品记录。')}
   <div class="sec-title">据点</div>
   ${hold && hold.状态 && hold.状态!=='无' ? `
     <div class="plaque"><h4>${esc(hold.名称||'未命名据点')}<span class="k-latin">${esc([hold.类型,hold.规模].filter(Boolean).join(' · ')||'据点')}</span><span class="init-badge">${esc(hold.状态)}</span></h4>
     <div class="p-desc">${esc(hold.所在地||'—')}${hold.产权?` · ${esc(hold.产权)}`:''}${hold.居住者&&hold.居住者.length?`<br>居住者 · ${esc(hold.居住者.join(' · '))}`:''}${hold.设施&&hold.设施.length?`<br>设施 · ${esc(hold.设施.join(' · '))}`:''}</div></div>` : emptyNote('无据点。')}
   <div class="sec-title">旅行</div>
   <div class="plaque"><h4>当前行程<span class="k-latin">Iter</span></h4>
-    <div class="p-desc">状态 · ${esc(tv.当前行程&&tv.当前行程.状态||'空闲')}</div></div>
-  ${emptyNote('旅路未启——尚无已知路线。')}`;
+    <div class="p-desc">状态 · ${esc(tv.当前行程&&tv.当前行程.状态||'空闲')}${tv.当前行程&&tv.当前行程.终点&&tv.当前行程.终点!=='无'?` → ${esc(tv.当前行程.终点)}`:''}</div></div>
+  ${(tv.已知路线&&tv.已知路线.length) ? `<div class="p-desc" style="padding:0 4px">已知路线 · ${esc(tv.已知路线.join(' · '))}</div>` : emptyNote('旅路未启——尚无已知路线。')}`;
 }
 
 /* —— 陆 · 委托与任务 —— */
@@ -7734,10 +7763,12 @@ function renderMandata(){
     ['全图鉴达成','破百那晚记得给自己倒一杯——图鉴比你先认识全世界了', litNow>=237],
   ];
   return `
+  <div data-mdx-act-slot="panel">${window.__mdxAct ? window.__mdxAct.renderBarHtml(false) : ''}</div>
   <div class="sec-title">进行中 · 委托</div>
   ${questKeys.length ? questKeys.map(k=>{ const t=quests[k]||{}; return `
     <div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc([t.类型,t.进度].filter(Boolean).join(' · ')||'委托')}</span><span class="init-badge">${esc(t.结果||'未结算')}</span></h4>
-    <div class="p-desc">${[['目标',t.目标],['报酬',t.报酬],['期限',t.期限],['来源',t.来源],['关联区域',t.关联区域],['关联人物',t.关联NPC],['接取',t.接取时间],['后果',t.后果]].filter(([,v])=>v&&!/未结算|无$/.test(String(v))).map(([l,v])=>`${l} · ${esc(v)}`).join('<br>')}</div></div>`; }).join('') : emptyNote('当前没有进行中的任务。')}
+    <div class="p-desc">${[['目标',t.目标],['报酬',t.报酬],['期限',t.期限],['来源',t.来源],['关联区域',t.关联区域],['关联人物',t.关联NPC],['接取',t.接取时间],['后果',t.后果]].filter(([,v])=>v&&!/未结算|无$/.test(String(v))).map(([l,v])=>`${l} · ${esc(v)}`).join('<br>')}</div>
+    <div class="mdx-pacts"><button type="button" class="mdx-pact" data-act-enq data-act-kind="quest" data-act-label="${esc(`推进「${k}」`)}" data-act-prompt="${esc(`将本轮重心聚焦于推进委托【${k}】${t.目标?`（目标：${t.目标}）`:''}。`)}">聚焦推进</button></div></div>`; }).join('') : emptyNote('当前没有进行中的任务。')}
   <div class="sec-title">事件链</div>
   ${chainKeys.length ? chainKeys.map(k=>{ const e=chains[k]||{}; return `
     <div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(e.阶段||'预兆')}</span></h4>
@@ -10401,6 +10432,7 @@ function mappaBuildDrawerHtml(ctx, isPostFall, exp){
       <button type="button" class="mdx-mact pri" data-mgo="${esc(targetPlace)}" data-mhere="${isHere?'1':''}" ${blockedTravel ? 'disabled title="深渊与天界属凡人禁区，无法循常规旅路直接启程"' : ''}>
         ${blockedTravel ? '禁区不可直航' : (isHere ? `原地探索${S.selCity?'·'+esc(S.selCity.split(/[（(]/)[0]):''}` : `启程前往${S.selCity?'·'+esc(S.selCity.split(/[（(]/)[0]):''}`)}
       </button>
+      ${!blockedTravel ? `<button type="button" class="mdx-mact" data-act-enq data-act-kind="travel" data-act-label="${esc((isHere?'探索：':'前往：')+targetPlace)}" data-act-prompt="${esc(isHere?`在【${targetPlace}】原地探访当地风物与近况。`:`规划并启程前往【${targetPlace}】。`)}" title="按当前行动发令模式静默挂入本轮行程，不覆盖输入框">📌 挂入行程</button>` : ''}
     </div>
     ${ck3HierarchyBox}
     ${crossLayerBox}
@@ -14264,6 +14296,7 @@ html[data-mdx-theme="night"] .mdx-map-zctrl button{
 <!-- [修改 27] 魔典-装帧二：天色 / 场景分隔 / 说话人着色 / 物品品质 / 种族属徽 / 日序缎带 / 省电模式。放在魔典-增强之后、body 末尾，只补 DOM 不改内核 -->
 <script src="魔典-装帧二.js"></script>
 <script src="魔典-掌中魔镜.js"></script><!-- [修改 92] 掌中魔镜（Speculum Arcanum）：传音私笺/群聊、镜影动态、性别自适应七洲茶话坛、绘卷画匣与副 API -->
+<script src="魔典-行动笺.js"></script><!-- [修改 94] 魔典-行动笺：三模式行动发令台（扮演静默挂起 / 批量排程 / 直发）与羁绊星标关注 -->
 <script>
 /* [修改 33] 手机界面美化：33d 浮钮避让 / 33f 连续空栏合并 / 33i 底栏 5 枚 + 更多 */
 (function(){

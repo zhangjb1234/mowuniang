@@ -29,7 +29,8 @@ const INLINE_MODULES = [
   '魔典-自定义住民.js',
   'ritual-v2.js',
   '魔典-装帧二.js',
-  '魔典-掌中魔镜.js'
+  '魔典-掌中魔镜.js',
+  '魔典-行动笺.js'
 ];
 
 const REQUIRED_DIST_CSS = [
@@ -215,6 +216,13 @@ if (!VERIFY_ONLY) {
     if (db < 0) throw new Error('Could not locate 魔典-装帧二.js anchor in dist for 魔典-掌中魔镜.js');
     dist = dist.slice(0, db + '</script>'.length) + '\n<script data-modian-inline="魔典-掌中魔镜.js">\n</script>' + dist.slice(db + '</script>'.length);
   }
+  if (!dist.includes('<script data-modian-inline="魔典-行动笺.js">')) {
+    const mirTag = '<script data-modian-inline="魔典-掌中魔镜.js">';
+    const ma = dist.indexOf(mirTag);
+    const mb = ma >= 0 ? dist.indexOf('</script>', ma) : -1;
+    if (mb < 0) throw new Error('Could not locate 魔典-掌中魔镜.js anchor in dist for 魔典-行动笺.js');
+    dist = dist.slice(0, mb + '</script>'.length) + '\n<script data-modian-inline="魔典-行动笺.js">\n</script>' + dist.slice(mb + '</script>'.length);
+  }
 
   // Sync every inline module from source -> dist
   for (const fn of INLINE_MODULES) {
@@ -247,11 +255,17 @@ if (!VERIFY_ONLY) {
     }
   }
 
-  // Sync draggable floating #letter header HTML (let-drag-handle + let-reset-pos)
+  // Sync draggable floating #letter header HTML (let-drag-handle + let-reset-pos) + compact action bar slot
   const srcLetHead = html.match(/<div class="let-head"[\s\S]*?<\/div>/);
   const distLetHead = dist.match(/<div class="let-head"[\s\S]*?<\/div>/);
   if (srcLetHead && distLetHead && srcLetHead[0] !== distLetHead[0]) {
     dist = dist.replace(distLetHead[0], srcLetHead[0]);
+  }
+  if (!dist.includes('<div data-mdx-act-slot="compact"></div>')) {
+    dist = dist.replace(
+      '<label class="let-to" for="modian-letter-body">自 <b id="let-from">无名旅人</b></label>',
+      '<label class="let-to" for="modian-letter-body">自 <b id="let-from">无名旅人</b></label>\n      <div data-mdx-act-slot="compact"></div>'
+    );
   }
   // Sync body > #stage > #tome > #page-base div hierarchy for st-chatu8 (智绘姬) iframe traversal
   dist = dist
@@ -1019,8 +1033,55 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (!bMam[0].sub.includes('《魔界芳华茶话》') || bMam[0].sub.includes('大哥哥')) throw new Error('[Gate 6k FAIL] Monster-girl board leaked 大哥哥: ' + bMam[0].sub);
     if (!bFuta[0].sub.includes('双界芳名茶话刊')) throw new Error('[Gate 6k FAIL] Futa board sub mismatch: ' + bFuta[0].sub);
   }
+  // Gate 6l: 魔典-行动笺 (3-mode RP/Batch/Instant Action Queue) + MVU Guardian Sanitizer regression check
+  {
+    const actCode = readInlineTag(dist, '魔典-行动笺.js');
+    for (const tok of ['window.__mdxAct', 'mge_rp_queue_v1', 'toggleBondFocus', 'markDispatchedOnSend', 'flushBatchToLetter', '扮演 · 静默', '批量 · 排程', 'data-act-enq']) {
+      if (!actCode.includes(tok)) throw new Error(`[Gate 6l FAIL] Missing 魔典-行动笺.js token: ${tok}`);
+    }
+    for (const tok of ['data-mdx-act-slot="compact"', 'data-bond-star=', 'data-act-custom-wear', '📌 挂入行程']) {
+      if (!dist.includes(tok)) throw new Error(`[Gate 6l FAIL] Missing action-queue UI hook in dist: ${tok}`);
+    }
+    // Verify MVU Background Guardian pure sanitizer logic
+    const guardPath = path.join(REPO_ROOT, 'scripts', 'mge_mvu_guardian.js');
+    if (!fs.existsSync(guardPath)) throw new Error('[Gate 6l FAIL] scripts/mge_mvu_guardian.js missing!');
+    const guardSrc = normLf(fs.readFileSync(guardPath, 'utf8'));
+    const gMod = { exports: {} };
+    vm.runInNewContext(guardSrc, { module: gMod, exports: gMod.exports, console });
+    const { sanitizeMgeStatData, tierNameOf, expectedLunarOf } = gMod.exports;
+    if (tierNameOf(1) !== '第一阶·平民阶' || tierNameOf(21) !== '第二阶·正规阶' || tierNameOf(95) !== '第五阶·英雄阶' || tierNameOf(205) !== '第十一阶·神王阶') {
+      throw new Error('[Gate 6l FAIL] Canonical 11-tier mapping mismatch');
+    }
+    if (expectedLunarOf('圣历3048年4月14日')?.canonical !== '满月·第1日' || expectedLunarOf('魔王历1205年9月30日')?.canonical !== '晦夜') {
+      throw new Error('[Gate 6l FAIL] 30-day lunar phase calendar mismatch');
+    }
+    const dirtySd = {
+      世界: { 时间: '圣历3048年4月15日', 月相: '上弦' },
+      主角: { 等级: 25, 阶层: '第一阶·平民阶', 体力上限: 700, 当前体力: 999, 法力上限: 420, 当前法力: -10, 魔化度: 120, 幸运: 99, 资质: { 灵感: 30, 魅力: 0, 体质: 10, 信仰: -5 } },
+      资产: { 金币: -50, 银币: 12 },
+      阵营声望: { 魔界友好度: 200, 教团信任度: -150, 佳婿风评: 105 },
+      心界住民: { 名字: '莉姆露娅', 好感度: 130, 碎晶数: 15 },
+      羁绊: {
+        '无': { 好感度: 10 },
+        '薇薇安': { 等级: 85, 阶层: '第三阶·精锐阶', 好感度: 120, 开发度: -5, 魔化度: 50 }
+      },
+      行囊: { 背包: { '回复药水': { 数量: 0 }, '短剑': { 数量: 1 }, '待定': { 数量: 1 } } },
+      旅行: { 已探知区域: ['雷斯卡特耶', '雷斯卡特耶', '无', '奥苏亚里亚'] }
+    };
+    const r1 = sanitizeMgeStatData(dirtySd);
+    if (!r1.dirty) throw new Error('[Gate 6l FAIL] Dirty stat_data was not sanitized!');
+    if (dirtySd.世界.月相 !== '满月·第2日') throw new Error('[Gate 6l FAIL] Lunar sync failed: ' + dirtySd.世界.月相);
+    if (dirtySd.主角.阶层 !== '第二阶·正规阶' || dirtySd.主角.当前体力 !== 700 || dirtySd.主角.当前法力 !== 0) throw new Error('[Gate 6l FAIL] Hero clamp/tier failed');
+    if (dirtySd.资产.金币 !== 0 || dirtySd.阵营声望.魔界友好度 !== 100 || dirtySd.心界住民.碎晶数 !== 11) throw new Error('[Gate 6l FAIL] Asset/rep/mind clamp failed');
+    if ('无' in dirtySd.羁绊 || dirtySd.羁绊['薇薇安'].阶层 !== '第五阶·英雄阶' || dirtySd.羁绊['薇薇安'].好感度 !== 100) throw new Error('[Gate 6l FAIL] Bond sanitize failed');
+    if ('回复药水' in dirtySd.行囊.背包 || '待定' in dirtySd.行囊.背包 || !('短剑' in dirtySd.行囊.背包)) throw new Error('[Gate 6l FAIL] Bag hygiene failed');
+    if (dirtySd.旅行.已探知区域.length !== 2) throw new Error('[Gate 6l FAIL] Array dedup failed');
+    // Second pass must be 100% idempotent (dirty === false, zero redundant writes!)
+    const r2 = sanitizeMgeStatData(dirtySd);
+    if (r2.dirty) throw new Error('[Gate 6l FAIL] Guardian sanitizer is NOT idempotent! Residual fixes: ' + r2.fixes.join(', '));
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Speculum Arcanum Mirror, Mobile map font & /send escape verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue & MVU Guardian, Mobile map font & /send escape verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
