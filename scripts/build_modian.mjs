@@ -30,7 +30,9 @@ const INLINE_MODULES = [
   'ritual-v2.js',
   '魔典-装帧二.js',
   '魔典-掌中魔镜.js',
-  '魔典-行动笺.js'
+  '魔典-行动笺.js',
+  '魔典-存档迁移.js',
+  '魔典-七洲暗流.js'
 ];
 
 const REQUIRED_DIST_CSS = [
@@ -222,6 +224,15 @@ if (!VERIFY_ONLY) {
     const mb = ma >= 0 ? dist.indexOf('</script>', ma) : -1;
     if (mb < 0) throw new Error('Could not locate 魔典-掌中魔镜.js anchor in dist for 魔典-行动笺.js');
     dist = dist.slice(0, mb + '</script>'.length) + '\n<script data-modian-inline="魔典-行动笺.js">\n</script>' + dist.slice(mb + '</script>'.length);
+  }
+  for (const [prevFn, nextFn] of [['魔典-行动笺.js', '魔典-存档迁移.js'], ['魔典-存档迁移.js', '魔典-七洲暗流.js']]) {
+    if (!dist.includes(`<script data-modian-inline="${nextFn}">`)) {
+      const pTag = `<script data-modian-inline="${prevFn}">`;
+      const pa = dist.indexOf(pTag);
+      const pb = pa >= 0 ? dist.indexOf('</script>', pa) : -1;
+      if (pb < 0) throw new Error(`Could not locate ${prevFn} anchor in dist for ${nextFn}`);
+      dist = dist.slice(0, pb + '</script>'.length) + `\n<script data-modian-inline="${nextFn}">\n</script>` + dist.slice(pb + '</script>'.length);
+    }
   }
 
   // Sync every inline module from source -> dist
@@ -1105,9 +1116,53 @@ for (const rule of REQUIRED_DIST_CSS) {
     // Second pass must be 100% idempotent (dirty === false, zero redundant writes!)
     const r2 = sanitizeMgeStatData(dirtySd);
     if (r2.dirty) throw new Error('[Gate 6l FAIL] Guardian sanitizer is NOT idempotent! Residual fixes: ' + r2.fixes.join(', '));
+    // Verify exempt transcendent entities are NOT forcibly clamped/overwritten
+    const exemptSd = { 羁绊: { '诅咒之剑魔王': { 种族: '诅咒之剑', 等级: 220, 阶层: '古代魔王·沉睡' }, '堕落之神': { 种族: '神明', 等级: 220, 阶层: '真神位格' } } };
+    const rEx = sanitizeMgeStatData(exemptSd);
+    if (rEx.dirty || exemptSd.羁绊['诅咒之剑魔王'].阶层 !== '古代魔王·沉睡') {
+      throw new Error('[Gate 6l FAIL] Exempt entity tier was wrongly overwritten!');
+    }
+  }
+  // Gate 6m: 跨版本存档迁移 (魔典-存档迁移.js) & 七洲暗流后台演化 (魔典-七洲暗流.js) verification
+  {
+    const saveCode = readInlineTag(dist, '魔典-存档迁移.js');
+    const pulseCode = readInlineTag(dist, '魔典-七洲暗流.js');
+    for (const tok of ['window.__mdxSave', 'MGE_MODIAN_SAVE', 'parseIncomingSave', 'buildNgPlusEcho', 'mge_ngplus_echo_v1']) {
+      if (!saveCode.includes(tok)) throw new Error(`[Gate 6m FAIL] Missing 魔典-存档迁移.js token: ${tok}`);
+    }
+    for (const tok of ['window.__mdxPulse', 'mge_world_pulse_v1', 'buildPulseWorldbookEntries', '暗流·', 'evolvePulseNow']) {
+      if (!pulseCode.includes(tok)) throw new Error(`[Gate 6m FAIL] Missing 魔典-七洲暗流.js token: ${tok}`);
+    }
+    // VM test Save Migrator parse + NG+ echo
+    const svWin = {};
+    vm.runInNewContext(saveCode, { window: svWin, document: { readyState: 'loading', addEventListener() {} }, console, JSON, Date, Object, Array, Set, Number, String, Boolean });
+    const legacyParsed = svWin.__mdxSave.parseIncomingSave(JSON.stringify({ 主角: { 姓名: '旧档旅人', 等级: 66 }, 羁绊: { '薇薇安': { 好感度: 88, 关系: '恋人' } }, 图鉴: { 已遭遇种族: ['吸血鬼'], 结缘对象: ['薇薇安'] } }));
+    if (legacyParsed.sourceType !== 'raw_stat_data' || legacyParsed.summary.heroName !== '旧档旅人' || legacyParsed.summary.level !== 66) {
+      throw new Error('[Gate 6m FAIL] Legacy bare stat_data parse failed');
+    }
+    const echo = svWin.__mdxSave.buildNgPlusEcho(legacyParsed, { keepDex: true, keepAssets: false, customNote: '红茶之约' });
+    if (echo.cycle !== 2 || !echo.prevBonded.includes('薇薇安') || echo.note !== '红茶之约') {
+      throw new Error('[Gate 6m FAIL] NG+ echo builder mismatch: ' + JSON.stringify(echo));
+    }
+    // VM test Pulse selective chat worldbook entry builder
+    const plWin = {};
+    vm.runInNewContext(pulseCode, { window: plWin, document: { readyState: 'loading', addEventListener() {} }, console, JSON, Date, Object, Array, Set, Map, Number, String, Boolean, Promise });
+    const pEnts = plWin.__mdxPulse.buildPulseWorldbookEntries({
+      atmosphere: '满月将至，边关商路暗流涌动。',
+      undercurrents: [{ name: '红矿私运风波', regions: ['雷斯卡特耶'], factions: ['黑山羊商会'], maturity: 65, status: '发酵', brief: '东街矿道传出魔晶走私风声。' }],
+      regions: { '奥苏亚里亚': { mood: '肃穆', event: '骨马巡夜增频', rumor: '修女庄夜间灯火通明' } },
+      offscreenBonds: { '威尔玛丽娜·诺斯库里姆': { loc: '萨尔瓦里希恩', mood: '思念', activity: '擦拭圣剑时望向北方驿道' } }
+    });
+    if (pEnts.length !== 3 || !pEnts.every(e => e.strategy.type === 'selective' && e.name.startsWith('暗流·'))) {
+      throw new Error('[Gate 6m FAIL] Pulse selective worldbook entries invalid: ' + JSON.stringify(pEnts));
+    }
+    const bondEnt = pEnts.find(e => e.name.includes('威尔玛丽娜'));
+    if (!bondEnt || !bondEnt.strategy.keys.includes('威尔玛丽娜')) {
+      throw new Error('[Gate 6m FAIL] Pulse offscreen bond short-alias key missing');
+    }
   }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue & MVU Guardian, Mobile map font & /send escape verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue, Save Migrator, World Pulse & MVU Guardian verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);

@@ -13,6 +13,11 @@
 
   const SCRIPT_NAME = '魔典后台守护';
   const RP_QUEUE_VAR = 'mge_rp_queue_v1';
+  const PULSE_VAR = 'mge_world_pulse_v1';
+  const NGPLUS_VAR = 'mge_ngplus_echo_v1';
+
+  /** 超规格存在豁免表：神明、古魔王与未记名神域存在不强套常规等级/阶层自动覆写 */
+  const EXEMPT_ENTITY_RE = /(?:主神|堕落之神|海神波塞冬|生死女神赫尔|邪神|古神|外神|古代魔王|诅咒之剑魔王|未记名|初代魔王|现任魔王|魅魔魔王|天界神)/;
 
   const TIER_NAMES = [
     '第一阶·平民阶',
@@ -185,7 +190,8 @@
         if (b.好感度 !== undefined) setIfDiff(b, '好感度', Math.round(clampNum(b.好感度, -100, 100, 0)), fixes, `羁绊.${k}.好感度`);
         if (b.开发度 !== undefined) setIfDiff(b, '开发度', Math.round(clampNum(b.开发度, 0, 100, 0)), fixes, `羁绊.${k}.开发度`);
         if (b.魔化度 !== undefined) setIfDiff(b, '魔化度', Math.round(clampNum(b.魔化度, 0, 100, 50)), fixes, `羁绊.${k}.魔化度`);
-        if (b.等级 !== undefined) {
+        const isExempt = EXEMPT_ENTITY_RE.test(k) || EXEMPT_ENTITY_RE.test(String(b.种族 || '')) || EXEMPT_ENTITY_RE.test(String(b.阶层 || ''));
+        if (!isExempt && b.等级 !== undefined) {
           const blv = Math.round(clampNum(b.等级, 1, 220, 1));
           setIfDiff(b, '等级', blv, fixes, `羁绊.${k}.等级`);
           const bt = tierNameOf(blv);
@@ -257,12 +263,12 @@
 
   // Node / 回归门禁导出
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { sanitizeMgeStatData, tierNameOf, expectedLunarOf, TIER_NAMES };
+    module.exports = { sanitizeMgeStatData, tierNameOf, expectedLunarOf, TIER_NAMES, EXEMPT_ENTITY_RE };
   }
   if (typeof window === 'undefined') return;
 
   // ── 酒馆宿主后台引擎挂载（单例防重入） ──
-  if (window.__mgeGuardianEngine && window.__mgeGuardianEngine.version === '500') return;
+  if (window.__mgeGuardianEngine && window.__mgeGuardianEngine.version === '503') return;
 
   let isInternalUpdating = false;
   let lastChatId = '';
@@ -362,8 +368,40 @@
     }
   }
 
+  function registerDynamicMacros() {
+    try {
+      const reg = (typeof registerMacroLike === 'function')
+        ? registerMacroLike
+        : (typeof TavernHelper !== 'undefined' && typeof TavernHelper.registerMacroLike === 'function' ? TavernHelper.registerMacroLike.bind(TavernHelper) : null);
+      if (!reg) return;
+      const readChat = (key) => {
+        try {
+          if (typeof getVariables !== 'function') return null;
+          const cv = getVariables({ type: 'chat' }) || {};
+          const v = cv[key];
+          return typeof v === 'string' ? JSON.parse(v) : v;
+        } catch (e) { return null; }
+      };
+      reg(/^\{\{七洲氛围\}\}$/, () => {
+        const p = readChat(PULSE_VAR);
+        return (isPlainObj(p) && p.atmosphere) ? String(p.atmosphere) : '';
+      });
+      reg(/^\{\{七洲暗流\}\}$/, () => {
+        const p = readChat(PULSE_VAR);
+        if (!isPlainObj(p) || !Array.isArray(p.undercurrents) || !p.undercurrents.length) return '';
+        return p.undercurrents.filter(u => u && u.name).map(u => `${u.name}(${u.status} ${u.maturity}%)`).join('；');
+      });
+      reg(/^\{\{前世轮回\}\}$/, () => {
+        const ng = readChat(NGPLUS_VAR);
+        if (!isPlainObj(ng) || !ng.active) return '';
+        return `第${ng.cycle || 2}周目｜前世「${ng.prevHero || '旅人'}」(Lv.${ng.prevLevel || 1})${Array.isArray(ng.prevBonded) && ng.prevBonded.length ? '｜前世结缘：' + ng.prevBonded.slice(0, 6).join('、') : ''}`;
+      });
+    } catch (e) {}
+  }
+
   const boot = () => {
     lastChatId = currentChatId();
+    registerDynamicMacros();
     if (typeof eventOn === 'function') {
       if (typeof Mvu !== 'undefined' && Mvu.events && Mvu.events.VARIABLE_UPDATE_ENDED) {
         eventOn(Mvu.events.VARIABLE_UPDATE_ENDED, (vars) => { runGuardianTick(vars); });
@@ -386,13 +424,13 @@
       }
     }
     window.__mgeGuardianEngine = {
-      version: '500',
+      version: '503',
       sanitizeMgeStatData,
       tierNameOf,
       expectedLunarOf,
       runNow: () => runGuardianTick(null),
     };
-    console.log(`[${SCRIPT_NAME}] v500 已就绪（0 Token 后台校验 + 扮演队列自动核销）`);
+    console.log(`[${SCRIPT_NAME}] v503 已就绪（0 Token 后台校验 + 超规格豁免 + 动态宏 + 扮演队列自动核销）`);
   };
 
   if (typeof $ === 'function') $(boot);

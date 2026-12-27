@@ -4726,6 +4726,7 @@ function showFloor(idx, dir){
   bindChoices();
   hydrateFloorDraws(pageBase, FLOORS[idx].idx);   // [修改 90] 内联绘卷生图桥接 & 外部插图同步
   try{ if(window.__mdxMirror && typeof window.__mdxMirror.maybeProactiveOnFloor === 'function') window.__mdxMirror.maybeProactiveOnFloor(FLOORS.length); }catch(e){}
+  try{ if(window.__mdxPulse && typeof window.__mdxPulse.maybeAutoPulseOnFloor === 'function') window.__mdxPulse.maybeAutoPulseOnFloor(FLOORS.length); }catch(e){}
   pageBase.querySelector('[data-latest]')?.addEventListener('click', ()=>showFloor(FLOORS.length-1, 1));
   regenQuickBind();   // [修改 44] 页脚「重新生成」
   pageBase.querySelectorAll('[data-fnav]').forEach(b=>b.addEventListener('click', ()=>{
@@ -5245,7 +5246,8 @@ const ScrollOps = (()=>{
         </div>
         <p class="sc-hint">静默生成后覆写原楼层内容，前端零重载（不退出全屏）。</p>
       </div>
-    </div>`;
+    </div>
+    ${window.__mdxSave ? window.__mdxSave.renderSection() : ''}`;
   }
 
   function bind(root){
@@ -5259,6 +5261,7 @@ const ScrollOps = (()=>{
     }));
     const d = root.querySelector('#sc-del'); if(d) d.addEventListener('click', doDelete);
     const r = root.querySelector('#sc-regen'); if(r) r.addEventListener('click', doRegen);
+    if(window.__mdxSave) window.__mdxSave.bindSection(root);
   }
 
   return { render, bind, _state:()=>({from,to,target,busy}),
@@ -5351,7 +5354,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1227g';   // [修改 95] 掌中魔镜双轨同步（聊天世界书独立绿灯优先 + EJS 变量自动兜底）+ 动态变量投影 + 后台校验守护 + 三模式行动笺
+const UI_VER = '1227h';   // [修改 96~97] 跨版本魔典存档迁移与二周目传承 + 副API七洲暗流后台演化绿灯 + 掌中魔镜聊天世界书绿灯 + 行动发令台与后台守护
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -5362,7 +5365,7 @@ const MODULES = [
   {key:'vincula',tab:'羁绊', name:'魔物娘档案', latin:'Vincula',     icon:'vincula',side:'R', render: renderVincula},
   {key:'sarcina',tab:'行囊', name:'行囊与资产', latin:'Sarcina',     icon:'sarcina',side:'L', render: renderSarcina},
   {key:'mandata',tab:'委托', name:'委托与任务', latin:'Mandata',     icon:'mandata',side:'L', render: renderMandata},
-  {key:'files',  tab:'档案', name:'事件档案',   latin:'Acta',        icon:'book',   side:'L', render: renderFiles},
+  {key:'files',  tab:'档案', name:'事件档案',   latin:'Acta',        icon:'book',   side:'L', render: renderFiles, bind: (root)=>{ if(window.__mdxPulse) window.__mdxPulse.bindSection(root); }},
   {key:'scroll', tab:'卷册', name:'卷册删改',   latin:'Tabulae',     icon:'sword',  side:'L', render: ()=>ScrollOps.render(), bind: (root)=>ScrollOps.bind(root)},
   {key:'forge',  tab:'立契', name:'自定义 NPC', latin:'Forge',       icon:'forge',  side:'L', render: ()=>NpcForge.render(), bind: (root)=>NpcForge.bind(root)},
   {key:'mirror', tab:'魔镜', name:'掌中魔镜',   latin:'Specvlvm',    icon:'mirror', side:'L', render: ()=>(window.__mdxMirror ? window.__mdxMirror.renderPanel() : '<div class="empty-note">掌中魔镜加载中…</div>'), bind: (root)=>{ if(window.__mdxMirror) window.__mdxMirror.bindPanel(root); }},
@@ -7476,6 +7479,7 @@ function renderFiles(){
   const cdKeys = Object.keys(cooldowns);
   const row = (l,v)=> v?`<span class="bond-line"><b>${l}</b>${esc(v)}</span>`:'';
   return `
+  ${window.__mdxPulse ? window.__mdxPulse.renderSection() : ''}
   <div class="sec-title">进行中 · 事件链</div>
   ${chainKeys.length ? chainKeys.map(k=>{ const e=chains[k]||{}; return `
     <div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(e.阶段||'预兆')}</span></h4>
@@ -14297,6 +14301,8 @@ html[data-mdx-theme="night"] .mdx-map-zctrl button{
 <script src="魔典-装帧二.js"></script>
 <script src="魔典-掌中魔镜.js"></script><!-- [修改 92] 掌中魔镜（Speculum Arcanum）：传音私笺/群聊、镜影动态、性别自适应七洲茶话坛、绘卷画匣与副 API -->
 <script src="魔典-行动笺.js"></script><!-- [修改 94] 魔典-行动笺：三模式行动发令台（扮演静默挂起 / 批量排程 / 直发）与羁绊星标关注 -->
+<script src="魔典-存档迁移.js"></script><!-- [修改 96] 跨版本魔典存档迁移与二周目宿命轮回传承 -->
+<script src="魔典-七洲暗流.js"></script><!-- [修改 97] 副 API 七洲暗流后台演化仪与聊天世界书按需绿灯 -->
 <script>
 /* [修改 33] 手机界面美化：33d 浮钮避让 / 33f 连续空栏合并 / 33i 底栏 5 枚 + 更多 */
 (function(){
