@@ -136,8 +136,18 @@ function ambience(page){
   }
 }
 
-/* ═════════ 二 · 场景分隔：***／———／◇◇◇ 独占一段 → 卷草纹；页中独立的『…』场景行之前补一道 ═════════ */
+/* ═════════ 二 · 场景分隔：***／———／◇◇◇ 独占一段 → 卷草纹；页中独立的『…』场景行之前补一道（排除图灵等预设独立成段的『内心话』） ═════════ */
 const SCENE_RE = /^[\s*＊\-—–─━=~～·•◇◆◈❖✦✧†※#]+$/;
+const SCENE_LINE_SEP = /\s[·•|｜\/／]\s|[|｜]/;
+const SCENE_TIME_RE = /(?:起\s*[:：]|第\s*[0-9一二三四五六七八九十百]+\s*[日天章幕回]|(?:魔王历|圣历)?\d{1,4}\s*年|\d{1,2}\s*[月日号点时]|\d{1,2}\s*[:：]\s*\d{2}|[一二三四五六七八九十两半\d]+\s*(?:分钟|刻钟|小时|时辰|天|日|周|月|年)\s*(?:后|之后|前|之前)|(?:片刻|稍后|不久|次日|翌日|隔日|当晚|是夜|黎明|破晓|清晨|早晨|上午|正午|晌午|午后|下午|傍晚|黄昏|暮色|入夜|夜晚|深夜|午夜|子夜|满月|新月))/;
+function isSceneLine(t){
+  if(!/^『[^』]{1,80}』$/.test(t)) return false;
+  const inner = t.slice(1, -1).trim();
+  if(!inner || /[。？！?!…~～]$/.test(inner)) return false;
+  if(SCENE_LINE_SEP.test(inner)) return true;
+  if(/[，。？！?!…~～我你他她它咱俺]/.test(inner)) return false;
+  return SCENE_TIME_RE.test(inner) || (inner.length <= 32 && /[^\s\-—]-[^\s\-—]/.test(inner));
+}
 function scenes(sc){
   let first = true;
   sc.querySelectorAll('.prose > p').forEach(p => {
@@ -148,7 +158,7 @@ function scenes(sc){
       p.className = 'mx-scene'; p.setAttribute('role', 'separator'); p.setAttribute('aria-label', '场景转换'); p.textContent = '';
       return;
     }
-    if(isNew && !first && /^『[^』]{1,80}』$/.test(t)) p.classList.add('mx-scene-line');
+    if(isNew && !first && isSceneLine(t)) p.classList.add('mx-scene-line');
     if(t) first = false;
   });
 }

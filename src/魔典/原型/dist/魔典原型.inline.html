@@ -6569,7 +6569,7 @@ function cleanseFloor(raw){
     t = t.replace(/<(?:ta|tw)_(?:plan|dice_settled)\b[^>]*>[\s\S]*$/i, '');
   }
   // ⓪⁸ [我即浪潮 1221-détruire] 创作规划 <wave_plan> 先截（必须早于 ⓿ 抢救：六组规划里可能提及正文/功能卡片标签）
-  const isTuring = /<\/?(?:build|critique|choices|parallel_world|grudge_board|whatneed|fiction_notice|sonnet|dayevent|userhave|judge_think)\b|<\/?(?:女性生理|改)(?=[\s>/]|$)|<time\b[^>]*>\s*(?:time|时间)\s*[:：]|<(?:turing_weather|math)\b/i.test(t)
+  const isTuring = /<\/?(?:build|critique|choices|parallel_world|grudge_board|whatneed|fiction_notice|sonnet|dayevent|userhave|judge_think|draft_mode)\b|<\/?(?:女性生理|改|段落隔离)(?=[\s>/]|$)|<time\b[^>]*>\s*(?:time|时间)\s*[:：]|<(?:turing_weather|math)\b|<!--\s*(?:校订|通过|模拟段落|草稿优化)(?=[\s:：\-]|-->|$)/i.test(t)
     && !/<\/?wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel)\b|<!--\s*wave-clock:/i.test(t);
   const isWave = !isTuring && /<\/?(?:wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel|original|translation)|turing_weather)\b|<!--\s*wave-clock:|<!--\s*begin_of_Subtext_think\s*-->/i.test(t);
   if(isWave){
@@ -6593,7 +6593,7 @@ function cleanseFloor(raw){
   if(isTuring){
     t = t.replace(/^\s*好的，让我严格按照格式思考。\s*(?:\n|$)/, '')
          .replace(/<!--\s*begin_of_Subtext_think\s*-->\n?/gi, '')
-         .replace(/<!--\s*(?:模拟段落|草稿优化)[\s\S]*?-->\n?/g, '');
+         .replace(/<!--\s*(?:模拟段落|草稿优化)(?:(?!-->)[\s\S])*?-->\n?/g, '');
     t = t.replace(/<(?:build|judge_think)\b[^>]*>[\s\S]*?<\/(?:build|judge_think)\s*>\n?/gi, '');
     {
       const bm = t.match(/<\s*(?:content|正文|time|turing_weather|start)(?=[\s>/]|$)/i);
@@ -6606,6 +6606,13 @@ function cleanseFloor(raw){
     }
     t = t.replace(/<(?:build|judge_think)\b[^>]*>[\s\S]*?(?=<(?:content|正文|time|turing_weather)(?=[\s>/]|$)|$)/i, '');
   }
+  // ⓪⁹′ [修改 93 · UI v1227e] 多段式行内 CoT 注释（图灵 <draft_mode>：<!-- 校订：... --> / <!-- 通过 --> / <!-- 模拟段落... --> 等）先于 ⓿ 剥离：
+  //    · 无论是否启用 <build>/<choices> 或混入其他预设均生效，防止注释里提及 `<魔物生成>` 等标签名误触 ⓿ 功能卡抢救
+  //    · 使用 (?:(?!-->)[\s\S])*? 防止同行双注释回溯吞掉中间正文；单行忘闭合的 CoT 注释只删该行，不误吞下文
+  t = t.replace(/^[ \t]*<!--\s*(?:校订|通过|模拟段落|草稿优化|审校|修正|改写|避坑|自检|复核|定稿)(?:(?!-->)[\s\S])*?-->[ \t]*(?:\n|$)/gm, '')
+       .replace(/<!--\s*(?:校订|通过|模拟段落|草稿优化|审校|修正|改写|避坑|自检|复核|定稿)(?:(?!-->)[\s\S])*?-->/g, '')
+       .replace(/^[ \t]*<!--\s*(?:校订|通过|模拟段落|草稿优化|审校|修正|改写|避坑|自检|复核|定稿)[^\n]*(?:\n|$)/gm, '')
+       .replace(/<\/?(?:draft_mode|段落隔离)(?=[\s>/]|$)[^>]*>\n?/gi, '');
   // ⓪‴ 小猫之神（Meowssiah 1.9.x ~ 2.1.9-3）思维链 <think_nya>/<report_nya> + 通用原生 <think>/<thinking> 先截：
   //    必须在 ⓪⁗ <comment> 提取与 ⓿ 功能标签抢救之前清理，否则思考里反引号提及的 `<comment>`/`<options>`/`<魔物生成>`/`</正文>` 会被错收进猫神留言或卡片！
   //    同时清理 Meowssiah 2.1.9-3 toolCallFormatter 附带的 <!--</think>--> 尾标，防止污染章题 r.header。
@@ -7152,6 +7159,9 @@ t = t.replace(/<Interleaving>([\s\S]*?)(?:<\/Interleaving\s*>|$)/gi, (whole, inn
        .replace(/(?:^|\n)[ \t]*<(?:summary|background|disclaimer|safety_check)\b[^>]*>[\s\S]*$/i,'')
        .replace(/<SUOT\b[^>]*>[\s\S]*?<\/SUOT>/gi,'')
        .replace(/<!--\s*Technical Footer Start[\s\S]*?Technical Footer End\s*-->/gi,'')
+       .replace(/^[ \t]*<!--(?:(?!-->)[\s\S])*?-->[ \t]*(?:\n|$)/gm, '')
+       .replace(/<!--(?:(?!-->)[\s\S])*?-->/g, '')
+       .replace(/<!--(?:(?!\n\n)[\s\S]){0,320}$/, '')
        .replace(/<danmu\b[^>]*>[\s\S]*?<\/danmu\s*>/gi,'')
        .replace(/<details\b[^>]*>[\s\S]*?<\/details\s*>/gi,'');
   // 无 <正文> 时小猫之神 <game> 即正文容器（保留 <game> 前独立场景标头）；有 <正文> 时只剥 <game> 壳
@@ -9455,7 +9465,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1227d';   // [修改 92b] 掌中魔镜收编左缘第 7 书签（左右各 7 签对称）+ 智绘姬/RBQ 生图直通 + 女主/羁绊暂不出场 + 女/魔物娘双模式
+const UI_VER = '1227e';   // [修改 93] 图灵多段式行内 CoT（<!-- 校订/通过 --> + <draft_mode>/<段落隔离> + 通用 HTML 注释防透印 + 独立『内心话』免误判换场线）+ 掌中魔镜左缘第 7 书签
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -27971,8 +27981,18 @@ function ambience(page){
   }
 }
 
-/* ═════════ 二 · 场景分隔：***／———／◇◇◇ 独占一段 → 卷草纹；页中独立的『…』场景行之前补一道 ═════════ */
+/* ═════════ 二 · 场景分隔：***／———／◇◇◇ 独占一段 → 卷草纹；页中独立的『…』场景行之前补一道（排除图灵等预设独立成段的『内心话』） ═════════ */
 const SCENE_RE = /^[\s*＊\-—–─━=~～·•◇◆◈❖✦✧†※#]+$/;
+const SCENE_LINE_SEP = /\s[·•|｜\/／]\s|[|｜]/;
+const SCENE_TIME_RE = /(?:起\s*[:：]|第\s*[0-9一二三四五六七八九十百]+\s*[日天章幕回]|(?:魔王历|圣历)?\d{1,4}\s*年|\d{1,2}\s*[月日号点时]|\d{1,2}\s*[:：]\s*\d{2}|[一二三四五六七八九十两半\d]+\s*(?:分钟|刻钟|小时|时辰|天|日|周|月|年)\s*(?:后|之后|前|之前)|(?:片刻|稍后|不久|次日|翌日|隔日|当晚|是夜|黎明|破晓|清晨|早晨|上午|正午|晌午|午后|下午|傍晚|黄昏|暮色|入夜|夜晚|深夜|午夜|子夜|满月|新月))/;
+function isSceneLine(t){
+  if(!/^『[^』]{1,80}』$/.test(t)) return false;
+  const inner = t.slice(1, -1).trim();
+  if(!inner || /[。？！?!…~～]$/.test(inner)) return false;
+  if(SCENE_LINE_SEP.test(inner)) return true;
+  if(/[，。？！?!…~～我你他她它咱俺]/.test(inner)) return false;
+  return SCENE_TIME_RE.test(inner) || (inner.length <= 32 && /[^\s\-—]-[^\s\-—]/.test(inner));
+}
 function scenes(sc){
   let first = true;
   sc.querySelectorAll('.prose > p').forEach(p => {
@@ -27983,7 +28003,7 @@ function scenes(sc){
       p.className = 'mx-scene'; p.setAttribute('role', 'separator'); p.setAttribute('aria-label', '场景转换'); p.textContent = '';
       return;
     }
-    if(isNew && !first && /^『[^』]{1,80}』$/.test(t)) p.classList.add('mx-scene-line');
+    if(isNew && !first && isSceneLine(t)) p.classList.add('mx-scene-line');
     if(t) first = false;
   });
 }

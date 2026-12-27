@@ -898,6 +898,67 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (/prefill|史莱姆|内部演算|状态记录|纠偏记录/.test(JSON.stringify(ptrEdge.flow)) || ptrEdge.cards.length !== 0 || (ptrEdge.turingFolds||[]).length !== 2) {
     throw new Error('[Gate 6i FAIL] Turing prefill/Chinese-tag edge check failed: ' + JSON.stringify(ptrEdge));
   }
+  // Gate 6i-2: Turing multi-segment inline CoT (<draft_mode> / <!-- 校订：... --> / <!-- 通过 --> / <段落隔离> / streaming tail / standalone 『内心话』 guard)
+  {
+    const sampleMultiCot = [
+      '『魔王历1205年4月15日 · 雷斯卡特耶』',
+      '<!-- 校订：[开头]避“提前塞入<魔物生成>”改写直接落笔动作 -->',
+      '<draft_mode>',
+      '<段落隔离>',
+      '<正文>',
+      '<!-- 校订：[称呼]避“大人”改写直呼其名 -->',
+      '弥萝把冰麦酒推到他手边，肘尖压在案沿上。',
+      '',
+      '<!-- 通过 -->',
+      '“喝一口歇歇吧。”',
+      '',
+      '<!-- 校订：[多行复核]',
+      '避免连续两段写眼神 -->',
+      '『这家伙表面笑得人畜无害，背地里该不会早就盯上我怀里的戒指了吧……』',
+      '',
+      '<!-- 行内甲 -->她顺手替他把领扣理平<!-- 行内乙 -->',
+      '',
+      '<!-- 校订：[漏闭合演练]模型忘记写闭合箭头',
+      '',
+      '灶台上的铁锅咕嘟作响，香气漫过半条街。',
+      '</正文>',
+      '</段落隔离>',
+      '</draft_mode>',
+      '<!-- 校订：流式未闭合半截'
+    ].join('\n');
+    const pmc = sb._parseFloor(sampleMultiCot);
+    const pmcJson = JSON.stringify(pmc.flow);
+    if (pmc.header !== '『魔王历1205年4月15日 · 雷斯卡特耶』') {
+      throw new Error('[Gate 6i-2 FAIL] Multi-CoT comment polluted header: ' + pmc.header);
+    }
+    if (/校订|通过|draft_mode|段落隔离|行内甲|行内乙|漏闭合|流式未闭合|<!--|-->/.test(pmcJson)) {
+      throw new Error('[Gate 6i-2 FAIL] Multi-CoT comment/tag leaked into prose: ' + pmcJson);
+    }
+    if (pmc.cards.length !== 0) {
+      throw new Error('[Gate 6i-2 FAIL] Comment mentioning <魔物生成> falsely triggered card rescue!');
+    }
+    for (const mustKeep of ['弥萝把冰麦酒推到他手边', '“喝一口歇歇吧。”', '『这家伙表面笑得人畜无害', '她顺手替他把领扣理平', '灶台上的铁锅咕嘟作响']) {
+      if (!pmc.flow.some(x => x.type === 'prose' && x.text.includes(mustKeep))) {
+        throw new Error('[Gate 6i-2 FAIL] Multi-CoT prose accidentally dropped: ' + mustKeep + ' | got: ' + pmcJson);
+      }
+    }
+    // Streaming short `<!--` at EOF without Chinese keyword yet
+    const pmcStream = sb._parseFloor('<正文>\n第一段正文。\n\n<!-- 校');
+    if (JSON.stringify(pmcStream.flow).includes('<!--')) {
+      throw new Error('[Gate 6i-2 FAIL] Streaming partial `<!-- 校` leaked: ' + JSON.stringify(pmcStream.flow));
+    }
+    // Verify 魔典-装帧二.js isSceneLine distinguishes scene headers vs standalone 『内心话』
+    const decoCode = readInlineTag(dist, '魔典-装帧二.js');
+    const aS = decoCode.indexOf('const SCENE_LINE_SEP =');
+    const bS = decoCode.indexOf('function scenes(', aS);
+    if (aS < 0 || bS < 0) throw new Error('[Gate 6i-2 FAIL] isSceneLine missing in 魔典-装帧二.js');
+    const sCtx = vm.createContext({});
+    vm.runInContext(decoCode.slice(aS, bS) + '\nthis._isScene = isSceneLine;', sCtx);
+    const shouldBeScene = ['『魔王历1205年4月15日 · 雷斯卡特耶 · 晴』', '『圣历3048年春-雷斯卡特耶王都』', '『次日清晨』', '『三小时后』', '『雷斯卡特耶 · 东街 · 工匠行会』'];
+    const shouldBeThought = ['『这家伙表面笑得人畜无害，背地里该不会早就盯上我怀里的戒指了吧……』', '『糟了！』', '『等等——这不对劲』', '『先稳住她再说』', '『好香的麦芽甜酒』'];
+    for (const s of shouldBeScene) if (!sCtx._isScene(s)) throw new Error('[Gate 6i-2 FAIL] Real scene line rejected: ' + s);
+    for (const s of shouldBeThought) if (sCtx._isScene(s)) throw new Error('[Gate 6i-2 FAIL] Standalone inner thought misclassified as scene line: ' + s);
+  }
   // Gate 6j: Inline image-gen bridge (RBQ-Draw `image###...###</image>`, `[img]`, `<image>`, Markdown `![](url)`, streaming tail guard & tailDraws)
   const sampleDraw = [
     '<正文>',
