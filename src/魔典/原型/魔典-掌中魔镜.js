@@ -1,10 +1,12 @@
-/* [修改 92 · UI v1227c] 掌中魔镜（Speculum Arcanum）—— 萨巴斯/泊罗维魔导传音晶镜
- * 架构借鉴与世界观化重构：
+/* [修改 92 · UI v1227g] 掌中魔镜（Speculum Arcanum）—— 萨巴斯/泊罗维魔导传音晶镜
+ * 架构与存储双轨设计：
  *  1. 副 API 独立驱动（支持自填 OpenAI 兼容副 API，亦支持零配置降级走酒馆助手 generateRaw 静默生成），绝不抢主剧情 AI 字数；
- *  2. 聊天记录 / 压缩摘要 / 关注帖子全部存入当前聊天的酒馆变量 mge_mirror_v1（不进 stat_data，零 MVU 冲突、严格按聊天隔离），
- *     由卡内蓝灯条件条目 [ejs]掌中魔镜同步器 按需吐给主线 AI（未用时 0 Token）；
+ *  2. 双轨存储：结构化底账存于当前聊天变量 mge_mirror_v1（不进 stat_data、按聊天隔离），主线记忆优先通过酒馆助手 API
+ *     getOrCreateChatWorldbook('current') 自动写入「当前聊天绑定世界书」为独立绿灯条目（魔镜·传音-* / 魔镜·群聊-* / 魔镜·茶话-* / 魔镜·镜影-*），
+ *     真正做到提及才耗 Token 且可在酒馆世界书面板直接查看/开关/编辑；压缩、取关、清空双向同步删改；
+ *     写入成功后标记 chatWbSynced=true 使卡内 [ejs]掌中魔镜同步器自动静默（0 Token 不重复注入），若宿主无聊天世界书 API 则无缝回退 EJS 兜底；
  *  3. 四大高价值无重复模块：传音私笺与群聊（联动暂不出场远方故人与心界住民） / 镜影动态墙 / 性别自适应「镜界文库·七洲茶话坛」（关注帖变支线）/ 绘卷画匣；
- *  4. 挂载为 <aside id="mdx-mirror-root">，绝不干扰 智绘姬(st-chatu8) 的 body > div#stage 扫描链路。
+ *  4. 收编于魔典左缘第 7 书签「魔镜」，在原生 #insert 插页内展开，绝不干扰 智绘姬(st-chatu8) 的 body > div#stage 扫描链路。
  * 对外：window.__mdxMirror */
 (function () {
   'use strict';
@@ -102,6 +104,7 @@
       temperature: 0.85,
       autoProactive: false,
       syncToMain: true,
+      useChatWorldbook: true,
       penName: ''
     };
   }
@@ -157,24 +160,272 @@
   }
   function lsDataKey() { return 'mge_mirror_data_' + getChatId(); }
   function loadData() {
+    const hydrateWb = (parsed) => {
+      lastWbStatus = {
+        synced: Boolean(parsed && parsed.chatWbSynced),
+        wbName: String((parsed && parsed.chatWbName) || ''),
+        count: Number((parsed && parsed.chatWbCount) || 0),
+        supported: hasChatWorldbookApi()
+      };
+    };
     try {
       const gv = hostFn('getVariables');
       if (gv) {
         const cv = gv({ type: 'chat' }) || {};
         if (cv[DATA_VAR_KEY]) {
           const parsed = typeof cv[DATA_VAR_KEY] === 'string' ? JSON.parse(cv[DATA_VAR_KEY]) : cv[DATA_VAR_KEY];
-          if (parsed && typeof parsed === 'object') return normData(parsed);
+          if (parsed && typeof parsed === 'object') { hydrateWb(parsed); return normData(parsed); }
         }
       }
     } catch (e) {}
     try {
       const raw = localStorage.getItem(lsDataKey());
-      if (raw) return normData(JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') { hydrateWb(parsed); return normData(parsed); }
+      }
     } catch (e) {}
+    hydrateWb(null);
     return blankData();
   }
-  function buildSyncPayload(data, cfg) {
+  const WB_PREFIX = '魔镜·';
+  let wbSyncTail = Promise.resolve();
+  let lastWbStatus = { synced: false, wbName: '', count: 0, supported: false };
+
+  function shortAliasOf(name) {
+    const s = String(name || '').trim();
+    if (!s) return '';
+    const head = s.split(/[·・（(\s]/)[0].trim();
+    return (head && head.length >= 2 && head !== s) ? head : '';
+  }
+  function uniqKeys(arr) {
+    const out = [], seen = new Set();
+    for (let i = 0; i < arr.length; i++) {
+      const s = String(arr[i] || '').trim();
+      if (!s || s.length < 2 || seen.has(s)) continue;
+      seen.add(s);
+      out.push(s);
+    }
+    return out;
+  }
+  function buildMirrorWorldbookEntries(data, cfg, heroNameOverride) {
+    if (!data || typeof data !== 'object' || cfg?.syncToMain === false) return [];
+    const heroName = String(heroNameOverride || statGet('主角.姓名', '主角') || '主角').trim();
+    const entries = [];
+    const usedNames = new Set();
+    const pickEntryName = (base) => {
+      let nm = base;
+      let idx = 2;
+      while (usedNames.has(nm)) { nm = `${base}#${idx++}`; }
+      usedNames.add(nm);
+      return nm;
+    };
+
+    // 1. 私笺与群聊记录（每个活跃且开启同步的会话独立一条绿灯）
+    Object.values(data.chats || {}).forEach(c => {
+      if (!c || c.sync === false || !c.name) return;
+      const msgs = Array.isArray(c.messages) ? c.messages : [];
+      const sum = String(c.summary || '').trim();
+      if (!sum && !msgs.length) return;
+      const recent = msgs.slice(-12).map(m => `  - ${m.role === 'user' ? heroName : (m.sender || c.name)}：${String(m.text || '').trim()}`);
+      if (c.isGroup) {
+        const mems = Array.isArray(c.members) ? c.members : [];
+        const keys = uniqKeys([c.name, shortAliasOf(c.name), ...mems, ...mems.map(shortAliasOf)]);
+        const lines = [
+          `【掌中魔镜 · 茶室群聊记忆（群名：${c.name}｜成员：${mems.join('、') || '群友'}）】`,
+          `（注：此为${heroName}通过魔导传音晶镜进行的异步群聊记录，仅群成员知晓；主线自然承接，严禁无视地理距离强行瞬移。）`
+        ];
+        if (sum) lines.push(`过往压缩摘要：${sum}`);
+        if (recent.length) lines.push('近期传音记录：\n' + recent.join('\n'));
+        entries.push({
+          name: pickEntryName(`${WB_PREFIX}群聊-${String(c.name).slice(0, 22)}`),
+          enabled: true,
+          strategy: { type: 'selective', keys: keys.length ? keys : [c.name], keys_secondary: { logic: 'and_any', keys: [] } },
+          position: { type: 'after_character_definition', order: 102 },
+          recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
+          content: lines.join('\n'),
+          probability: 100
+        });
+      } else {
+        const keys = uniqKeys([c.name, shortAliasOf(c.name)]);
+        const lines = [
+          `【掌中魔镜 · 远方传音私笺（对象：${c.name}${c.loc ? '｜驻地：' + c.loc : ''}）】`,
+          `（注：此为${heroName}与${c.name}之间的私密传音记忆，仅双方知晓；其他角色不应知情，主线承接时严禁无视地理距离强行瞬移。）`
+        ];
+        if (sum) lines.push(`过往压缩摘要：${sum}`);
+        if (recent.length) lines.push('近期传音记录：\n' + recent.join('\n'));
+        entries.push({
+          name: pickEntryName(`${WB_PREFIX}传音-${String(c.name).slice(0, 22)}`),
+          enabled: true,
+          strategy: { type: 'selective', keys: keys.length ? keys : [c.name], keys_secondary: { logic: 'and_any', keys: [] } },
+          position: { type: 'after_character_definition', order: 100 },
+          recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
+          content: lines.join('\n'),
+          probability: 100
+        });
+      }
+    });
+
+    // 2. 关注的茶话坛支线帖（每条关注帖独立一条绿灯）
+    (data.followed || []).slice(0, 12).forEach(p => {
+      if (!p || !p.title) return;
+      const tHead = String(p.title).replace(/[《》【】\[\]「」『』]/g, '').trim().slice(0, 6);
+      const keys = uniqKeys([tHead, p.title.slice(0, 12), p.author, shortAliasOf(p.author), p.boardName, '茶话坛', '悬赏', '传闻']);
+      const lines = [
+        `【掌中魔镜 · 七洲茶话坛关注线索（${p.boardName || '茶话坛'}）】`,
+        `标题：${p.title}`,
+        `发帖人：${p.author || '匿名旅人'}`,
+        p.summary ? `摘要：${p.summary}` : '',
+        p.body ? `正文：${String(p.body).slice(0, 360)}` : '',
+        '（注：玩家已对此帖点选★关注，作为可选支线线索，在旅途行经相关地域或主动调查时可自然展开。）'
+      ].filter(Boolean);
+      entries.push({
+        name: pickEntryName(`${WB_PREFIX}茶话-${String(p.title).slice(0, 18)}`),
+        enabled: true,
+        strategy: { type: 'selective', keys: keys.length ? keys : ['茶话坛'], keys_secondary: { logic: 'and_any', keys: [] } },
+        position: { type: 'after_character_definition', order: 104 },
+        recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
+        content: lines.join('\n'),
+        probability: 100
+      });
+    });
+
+    // 3. 钉选记入主线的镜影动态（每条按发布者独立绿灯）
+    (data.moments || []).filter(m => m && m.pinned && m.text).slice(0, 8).forEach(m => {
+      const keys = uniqKeys([m.author, shortAliasOf(m.author), m.loc]);
+      const cmts = (m.comments || []).slice(-4).map(x => `  - ${x.author}：${x.text}`);
+      const lines = [
+        `【掌中魔镜 · 镜影动态留影（${m.author}${m.loc ? ' · ' + m.loc : ''}）】`,
+        `正文：${m.text}`,
+        cmts.length ? ('互动评论：\n' + cmts.join('\n')) : '',
+        '（注：此为玩家在镜影动态墙主动记入主线的近况互动，仅在合适对话或重逢时自然提及。）'
+      ].filter(Boolean);
+      entries.push({
+        name: pickEntryName(`${WB_PREFIX}镜影-${String(m.author || '动态').slice(0, 12)}-${String(m.id || '').slice(-4)}`),
+        enabled: true,
+        strategy: { type: 'selective', keys: keys.length ? keys : [String(m.author || '镜影')], keys_secondary: { logic: 'and_any', keys: [] } },
+        position: { type: 'after_character_definition', order: 106 },
+        recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
+        content: lines.join('\n'),
+        probability: 100
+      });
+    });
+
+    return entries;
+  }
+
+  function hasChatWorldbookApi() {
+    return Boolean(
+      hostFn('getOrCreateChatWorldbook') &&
+      hostFn('getWorldbook') &&
+      hostFn('createWorldbookEntries') &&
+      hostFn('updateWorldbookWith') &&
+      hostFn('deleteWorldbookEntries')
+    );
+  }
+
+  async function syncChatWorldbookImpl(data, cfg) {
+    const supported = hasChatWorldbookApi();
+    if (!supported) {
+      lastWbStatus = { synced: false, wbName: '', count: 0, supported: false };
+      return lastWbStatus;
+    }
+    const useWb = cfg?.useChatWorldbook !== false;
+    const desired = useWb ? buildMirrorWorldbookEntries(data, cfg) : [];
+    const getCurWbName = hostFn('getChatWorldbookName');
+    const getOrCreate = hostFn('getOrCreateChatWorldbook');
+    const getWb = hostFn('getWorldbook');
+    const createEnts = hostFn('createWorldbookEntries');
+    const updateWb = hostFn('updateWorldbookWith');
+    const deleteEnts = hostFn('deleteWorldbookEntries');
+
+    try {
+      let wbName = '';
+      if (!desired.length) {
+        // 零记录或关闭世界书同步时：绝不为未用魔镜的聊天新建空世界书；仅在已存在绑定世界书时清理过期的 魔镜·* 条目
+        if (getCurWbName) {
+          try { wbName = String(await getCurWbName('current') || ''); } catch (e0) { wbName = ''; }
+        }
+        if (wbName) {
+          const existing = (await getWb(wbName)) || [];
+          const hasManaged = existing.some(e => e && typeof e.name === 'string' && e.name.startsWith(WB_PREFIX));
+          if (hasManaged) {
+            await deleteEnts(wbName, e => Boolean(e && typeof e.name === 'string' && e.name.startsWith(WB_PREFIX)), { render: 'immediate' });
+          }
+        }
+        lastWbStatus = { synced: useWb, wbName, count: 0, supported: true };
+        return lastWbStatus;
+      }
+
+      wbName = String(await getOrCreate('current') || '');
+      if (!wbName) {
+        lastWbStatus = { synced: false, wbName: '', count: 0, supported: true };
+        return lastWbStatus;
+      }
+
+      const existing = (await getWb(wbName)) || [];
+      const desiredMap = new Map(desired.map(e => [e.name, e]));
+      const existingManagedMap = new Map();
+      const obsoleteNames = new Set();
+
+      existing.forEach(e => {
+        if (!e || typeof e.name !== 'string' || !e.name.startsWith(WB_PREFIX)) return;
+        if (desiredMap.has(e.name)) existingManagedMap.set(e.name, e);
+        else obsoleteNames.add(e.name);
+      });
+
+      if (obsoleteNames.size > 0) {
+        await deleteEnts(wbName, e => Boolean(e && obsoleteNames.has(e.name)), { render: 'immediate' });
+      }
+
+      const toUpdate = new Map();
+      const toCreate = [];
+      desired.forEach(d => {
+        const prev = existingManagedMap.get(d.name);
+        if (!prev) {
+          toCreate.push(d);
+        } else {
+          const prevKeys = JSON.stringify((prev.strategy && prev.strategy.keys) || []);
+          const nextKeys = JSON.stringify((d.strategy && d.strategy.keys) || []);
+          if (prev.content !== d.content || prevKeys !== nextKeys) {
+            toUpdate.set(d.name, d);
+          }
+        }
+      });
+
+      if (toUpdate.size > 0) {
+        await updateWb(wbName, list => list.map(e => {
+          const upd = e && toUpdate.get(e.name);
+          if (!upd) return e;
+          return Object.assign({}, e, {
+            content: upd.content,
+            strategy: Object.assign({}, e.strategy || {}, upd.strategy)
+          });
+        }), { render: 'immediate' });
+      }
+
+      if (toCreate.length > 0) {
+        await createEnts(wbName, toCreate, { render: 'immediate' });
+      }
+
+      lastWbStatus = { synced: true, wbName, count: desired.length, supported: true };
+      return lastWbStatus;
+    } catch (e) {
+      console.warn('[掌中魔镜] 聊天世界书同步降级为 EJS 变量兜底:', e);
+      lastWbStatus = { synced: false, wbName: '', count: 0, supported };
+      return lastWbStatus;
+    }
+  }
+
+  function syncChatWorldbook(data, cfg) {
+    wbSyncTail = wbSyncTail.then(() => syncChatWorldbookImpl(data, cfg), () => syncChatWorldbookImpl(data, cfg));
+    return wbSyncTail;
+  }
+
+  function buildSyncPayload(data, cfg, wbStatus) {
     const syncOn = cfg.syncToMain !== false;
+    const wb = wbStatus || lastWbStatus;
+    const chatWbSynced = Boolean(syncOn && cfg.useChatWorldbook !== false && wb && wb.synced);
     const chatSummaries = [];
     if (syncOn) {
       Object.values(data.chats || {}).forEach(c => {
@@ -202,14 +453,17 @@
       comments: (m.comments || []).slice(-2).map(x => `${x.author}：${String(x.text || '').slice(0, 60)}`)
     })) : [];
     return {
-      v: 1,
+      v: 2,
       syncEnabled: syncOn,
+      chatWbSynced: chatWbSynced,
+      chatWbName: wb && wb.wbName ? wb.wbName : '',
+      chatWbCount: wb && Number.isFinite(wb.count) ? wb.count : 0,
       chats: data.chats,
       moments: data.moments,
       boards: data.boards,
       followed: data.followed,
       lastProactiveFloor: data.lastProactiveFloor,
-      // 专供 [ejs]掌中魔镜同步器 极速读取的精简视图
+      // 仅当宿主不支持聊天世界书或手动关闭世界书同步时，由 [ejs]掌中魔镜同步器 兜底读取
       ejsView: {
         chats: chatSummaries.slice(0, 6),
         followed,
@@ -218,7 +472,8 @@
     };
   }
   async function persistData(data, cfg) {
-    const payload = buildSyncPayload(data, cfg);
+    const wbStatus = await syncChatWorldbook(data, cfg);
+    const payload = buildSyncPayload(data, cfg, wbStatus);
     try { localStorage.setItem(lsDataKey(), JSON.stringify(payload)); } catch (e) {}
     try {
       const uv = hostFn('updateVariablesWith');
@@ -1043,10 +1298,24 @@ html[data-mdx-theme="night"] .mm-sum-box{background:rgba(201,174,109,.1);border-
         <label>茶话坛发帖署名（留空默认用主角姓名）
           <input class="mm-in" id="mm-cfg-pen" value="${esc(cfg.penName)}" placeholder="例：路过剑士 / 雾夜旅人">
         </label>
-        <label class="mm-chk"><input type="checkbox" id="mm-cfg-sync"${cfg.syncToMain !== false ? ' checked' : ''}><span>将魔镜传音摘要与关注帖同步给主线 AI（推荐开）</span></label>
+        <label class="mm-chk"><input type="checkbox" id="mm-cfg-sync"${cfg.syncToMain !== false ? ' checked' : ''}><span>将魔镜传音摘要、关注帖与钉选动态同步给主线 AI（推荐开）</span></label>
+        <label class="mm-chk"><input type="checkbox" id="mm-cfg-wb"${cfg.useChatWorldbook !== false ? ' checked' : ''}><span>优先写入「当前聊天世界书」独立绿灯条目（提及才耗 Token，可在酒馆世界书面板直接编辑；不支持时自动回退 EJS）</span></label>
+        <div class="mm-hint" style="padding:6px 9px;border-radius:6px;background:rgba(138,112,64,.09)">${(() => {
+          const sup = hasChatWorldbookApi();
+          if (cfg.syncToMain === false) return '主线同步已关闭（不会写入聊天世界书，也不会通过 EJS 注入）。';
+          if (cfg.useChatWorldbook !== false && sup) {
+            return lastWbStatus.wbName
+              ? `📚 当前同步通道：聊天世界书绿灯（${esc(lastWbStatus.wbName)} · 已管理 ${lastWbStatus.count} 条 魔镜·* 绿灯，EJS 兜底已静默）`
+              : '📚 当前同步通道：聊天世界书绿灯已就绪（产生传音/关注帖/钉选动态后自动创建并按需同步，空态不建空书）';
+          }
+          return sup
+            ? '📜 当前同步通道：EJS 聊天变量同步（你已关闭聊天世界书写入）'
+            : '📜 当前同步通道：EJS 聊天变量自动兜底（当前宿主未检测到聊天世界书 API）';
+        })()}</div>
         <label class="mm-chk"><input type="checkbox" id="mm-cfg-pro"${cfg.autoProactive ? ' checked' : ''}><span>推进主线剧情时允许角色低频主动来信（每 3 轮）</span></label>
         <div class="mm-bar" style="margin-top:4px">
           <button type="button" class="mm-btn pri" data-mm-act="save-cfg">保存配置</button>
+          <button type="button" class="mm-btn" data-mm-act="sync-wb-now" ${state.busy ? 'disabled' : ''}>📚 立即同步世界书</button>
           <button type="button" class="mm-btn" data-mm-act="test-cfg" ${state.busy ? 'disabled' : ''}>🧪 测试连通</button>
         </div>
         ${state.busy ? `<div class="mm-busy">${esc(state.busy)}</div>` : ''}
@@ -1241,6 +1510,18 @@ html[data-mdx-theme="night"] .mm-sum-box{background:rgba(201,174,109,.1);border-
         finally { state.busy = ''; render(); }
         return;
       }
+      if (act === 'sync-wb-now') {
+        await persistData(state.data, state.cfg);
+        if (lastWbStatus.synced && lastWbStatus.wbName) {
+          toast(`已同步 ${lastWbStatus.count} 条绿灯至聊天世界书「${lastWbStatus.wbName}」`, 'gild', 2800);
+        } else if (lastWbStatus.supported && lastWbStatus.count === 0) {
+          toast('当前暂无需要同步的传音/关注帖/钉选动态（已保持洁净）', 'gild', 2600);
+        } else {
+          toast('当前环境未检测到聊天世界书 API，已走 EJS 变量兜底同步', 'warn', 3000);
+        }
+        render();
+        return;
+      }
       if (act === 'save-cfg' || act === 'test-cfg' || act === 'fetch-models') {
         const nextCfg = {
           apiMode: rootEl.querySelector('#mm-cfg-mode')?.value || 'auto',
@@ -1250,6 +1531,7 @@ html[data-mdx-theme="night"] .mm-sum-box{background:rgba(201,174,109,.1);border-
           temperature: Number(rootEl.querySelector('#mm-cfg-temp')?.value || 0.85),
           penName: (rootEl.querySelector('#mm-cfg-pen')?.value || '').trim(),
           syncToMain: !!rootEl.querySelector('#mm-cfg-sync')?.checked,
+          useChatWorldbook: !!rootEl.querySelector('#mm-cfg-wb')?.checked,
           autoProactive: !!rootEl.querySelector('#mm-cfg-pro')?.checked
         };
         state.cfg = nextCfg;
@@ -1308,12 +1590,15 @@ html[data-mdx-theme="night"] .mm-sum-box{background:rgba(201,174,109,.1);border-
   else boot();
 
   window.__mdxMirror = {
-    version: 2,
+    version: 3,
     open: openMirror,
     close: closeMirror,
     renderPanel: renderPanel,
     bindPanel: bindPanel,
     getForumBoards: getForumBoards,
+    buildMirrorWorldbookEntries: buildMirrorWorldbookEntries,
+    syncChatWorldbook: () => persistData(state.data, state.cfg),
+    getWorldbookStatus: () => Object.assign({}, lastWbStatus),
     maybeProactiveOnFloor: maybeProactiveOnFloor,
     refreshUnread: () => { ensureFreshChatData(); updateBadge(); }
   };

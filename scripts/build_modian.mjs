@@ -1011,10 +1011,10 @@ for (const rule of REQUIRED_DIST_CSS) {
   if (dist.includes('<div id="ink-slips"') || dist.includes('<main id="stage">')) {
     throw new Error('[Gate 6j FAIL] Regression: body>:scope>div must reach #stage>#tome>#page-base>.scroll>.prose for st-chatu8!');
   }
-  // Gate 6k: 掌中魔镜 (Speculum Arcanum) gender-adaptive forum board & chat-var sync verification
+  // Gate 6k: 掌中魔镜 (Speculum Arcanum) gender-adaptive forum board, Chat Worldbook selective-green sync & chat-var fallback verification
   {
     const mirCode = readInlineTag(dist, '魔典-掌中魔镜.js');
-    for (const tok of ['mge_mirror_v1', 'ejsView', 'callMirrorLLM', 'compressChat', 'toggleFollowPost', 'getForumBoards', 'renderPanel', 'bindPanel', '魔界茶话 · 风尚刊', '《魔界芳华茶话》', '《月刊大哥哥》']) {
+    for (const tok of ['mge_mirror_v1', 'ejsView', 'callMirrorLLM', 'compressChat', 'toggleFollowPost', 'getForumBoards', 'renderPanel', 'bindPanel', '魔界茶话 · 风尚刊', '《魔界芳华茶话》', '《月刊大哥哥》', 'getOrCreateChatWorldbook', 'createWorldbookEntries', 'updateWorldbookWith', 'deleteWorldbookEntries', 'buildMirrorWorldbookEntries', 'chatWbSynced']) {
       if (!mirCode.includes(tok)) throw new Error(`[Gate 6k FAIL] Missing Speculum Arcanum feature: ${tok}`);
     }
     if (mirCode.includes('#mdx-mirror-fab')) throw new Error('[Gate 6k FAIL] Regression: floating #mdx-mirror-fab must NOT exist (must live in left bookmark rail)!');
@@ -1032,6 +1032,32 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (!bFem[0].sub.includes('《魔界芳华茶话》') || bFem[0].sub.includes('大哥哥')) throw new Error('[Gate 6k FAIL] Female board leaked 大哥哥: ' + bFem[0].sub);
     if (!bMam[0].sub.includes('《魔界芳华茶话》') || bMam[0].sub.includes('大哥哥')) throw new Error('[Gate 6k FAIL] Monster-girl board leaked 大哥哥: ' + bMam[0].sub);
     if (!bFuta[0].sub.includes('双界芳名茶话刊')) throw new Error('[Gate 6k FAIL] Futa board sub mismatch: ' + bFuta[0].sub);
+    // Test Chat Worldbook green-light entry builder directly in Node VM
+    const aW = mirCode.indexOf('const WB_PREFIX =');
+    const bW = mirCode.indexOf('function hasChatWorldbookApi(', aW);
+    if (aW < 0 || bW < 0) throw new Error('[Gate 6k FAIL] Could not slice buildMirrorWorldbookEntries from 魔典-掌中魔镜.js');
+    const ctxW = vm.createContext({ statGet: () => '安然' });
+    vm.runInContext(mirCode.slice(aW, bW), ctxW);
+    const sampleData = {
+      chats: {
+        'c:薇薇安·安塞斯塔': { id: 'c:薇薇安·安塞斯塔', name: '薇薇安·安塞斯塔', isGroup: false, loc: '奥苏亚里亚', sync: true, summary: '约定满月夜重逢', messages: [{ role: 'npc', sender: '薇薇安·安塞斯塔', text: '别忘了带红茶。' }] },
+        'c:关闭同步': { id: 'c:关闭同步', name: '关闭同步', isGroup: false, sync: false, summary: '不应写入', messages: [{ role: 'npc', sender: '关闭同步', text: 'hi' }] },
+        'g:tea': { id: 'g:tea', name: '雷斯卡特耶茶室', isGroup: true, members: ['薇薇安', '弥萝'], sync: true, summary: '', messages: [{ role: 'npc', sender: '弥萝', text: '今晚喝酒！' }] }
+      },
+      followed: [{ id: 'p1', boardName: '公会委托', title: '《东街红矿失窃案》', author: '工头弥萝', summary: '悬赏50银币', body: '昨夜红矿箱少了一车' }],
+      moments: [{ id: 'm_abc1234', author: '弥萝', loc: '雷斯卡特耶', text: '新到一桶麦芽甜酒！', pinned: true, comments: [{ author: '安然', text: '留一碗' }] }]
+    };
+    const wbEnts = ctxW.buildMirrorWorldbookEntries(sampleData, { syncToMain: true }, '安然');
+    if (wbEnts.length !== 4) throw new Error(`[Gate 6k FAIL] Expected 4 selective chat-worldbook entries, got ${wbEnts.length}`);
+    const priv = wbEnts.find(e => e.name === '魔镜·传音-薇薇安·安塞斯塔');
+    if (!priv || priv.strategy.type !== 'selective' || !priv.strategy.keys.includes('薇薇安·安塞斯塔') || !priv.strategy.keys.includes('薇薇安') || priv.strategy.keys.includes('传音')) {
+      throw new Error('[Gate 6k FAIL] Private chat selective keys invalid: ' + JSON.stringify(priv));
+    }
+    const grp = wbEnts.find(e => e.name === '魔镜·群聊-雷斯卡特耶茶室');
+    if (!grp || !grp.strategy.keys.includes('弥萝')) throw new Error('[Gate 6k FAIL] Group chat selective keys invalid');
+    if (ctxW.buildMirrorWorldbookEntries(sampleData, { syncToMain: false }, '安然').length !== 0) {
+      throw new Error('[Gate 6k FAIL] syncToMain=false must yield 0 worldbook entries');
+    }
   }
   // Gate 6l: 魔典-行动笺 (3-mode RP/Batch/Instant Action Queue) + MVU Guardian Sanitizer regression check
   {
