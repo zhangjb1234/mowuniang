@@ -161,6 +161,26 @@ html[data-mdx-theme="night"] .mdx-draw-btn.sec{border-color:var(--nt-hair-strong
 html[data-mdx-theme="night"] .mdx-draw-status{color:var(--nt-violet)}
 html[data-mdx-theme="night"] .mdx-draw-status.err{color:var(--nt-rose)}
 html[data-mdx-theme="night"] .mdx-draw-prompt>pre{background:rgba(7,4,12,.58);color:var(--ink-soft)}`
+  },
+  {
+    anchor: '.note-slip.mie{',
+    marker: '.note-slip.fox{',
+    css: `.note-slip.fox{background:linear-gradient(172deg,rgba(250,242,232,.94),rgba(242,228,210,.84));border-left:3px solid #C86428}
+.note-slip.fox::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 15px 15px 0;border-color:transparent rgba(230,204,174,.9) transparent transparent;opacity:.85}
+.note-slip .ns-avatar.paw.fox{background:linear-gradient(168deg,#E28A48,#B34E1B);font-size:16px;line-height:1}
+.note-slip.fox .ns-seal{background:#C86428;color:#FFF7EE;border-color:rgba(148,66,22,.6);transform:rotate(-6deg)}`
+  },
+  {
+    anchor: '.note-slip.mie{',
+    marker: '.ls-bi{',
+    css: `.ls-bi{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;text-indent:0;line-height:1.38;margin:2px 4px;padding:3px 9px;border-radius:5px;border:1px solid rgba(138,112,64,.32);background:rgba(169,138,70,.08)}
+.ls-bi-o{display:block;font-size:.96em;color:var(--ink)}
+.ls-bi-t{display:block;font-size:.78em;color:var(--ink-faint);font-style:italic;letter-spacing:.02em;margin-top:1px}
+html[data-mdx-theme="night"] .note-slip.fox{border-left:3px solid #E28A48}
+html[data-mdx-theme="night"] .note-slip.fox::after{display:none}
+html[data-mdx-theme="night"] .ls-bi{background:var(--nt-violet-dim);border-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .ls-bi-o{color:var(--ink)}
+html[data-mdx-theme="night"] .ls-bi-t{color:var(--gilt)}`
   }
 ];
 
@@ -1161,8 +1181,127 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6m FAIL] Pulse offscreen bond short-alias key missing');
     }
   }
+  // Gate 6n: 狐神预设（灵枢 LingShu-V20）全兼容验证
+  {
+    const sampleFoxFull = [
+      '【部分零 · 角色感知边界】预填截断前半段思考，顺口提到 <魔物生成>名称：假卡</魔物生成>',
+      '</think_fox~>',
+      '进入正文。',
+      '<fox_hugou>大纲：提及 <获得物品>假物品</获得物品></fox_hugou>',
+      '<fox_front>狐映内部元数据</fox_front>',
+      '<fox-front>狐映连字符变体</fox-front>',
+      '<fox_input mode="auto">狐令输入块</fox_input>',
+      '<draft>草稿阶段：不应出现在书页上。</draft>',
+      '<timefox>时间：圣历3048年秋 | 地点：雷斯卡特耶 · 边陲酒馆 | 天气：细雨</timefox>',
+      '<content>',
+      '推开橡木门时，风铃轻轻晃了两下。<bi>"Good evening, traveler."｜"晚上好，旅人。"</bi>',
+      '<details><summary><font color="#e056fd">内心-薇薇安</font></summary>',
+      '–<font color="#e056fd">这家伙怎么还在盯那枚蛇戒……</font>',
+      '</details>',
+      '<timefox>半刻钟后 · 二楼廊道</timefox>',
+      '她把热红茶放在案上，*真是拿他没办法*，指尖顺势点在茶盏沿口。',
+      '</content>',
+      '<ls_draw>1girl, vampire, tavern, warm lantern</ls_draw>',
+      '<background>',
+      '<font color="#888888">楼下的工匠弥萝正盘点着刚运来的麦芽桶，嘴里哼着小调。</font>',
+      '</background>',
+      '<parallel_world>若当初没有在修女庄停脚，此刻或许早已抵达王都。</parallel_world>',
+      '<fox>嗯哼～今晚的风声挺有意思的呢，不妨顺着她的试探走下去～</fox>',
+      '<fox_selc group="探索行动">',
+      '- [谨慎] (´・ω・`) <font color="#159e96">贴着廊柱悄声观察楼下动静</font>',
+      '【对话交涉】',
+      '(•̀ᴗ•́)و 笑着端起红茶顺势打听黑市消息',
+      '【狐神留言】尾巴晃了晃，第二条更有意思哦～',
+      '</fox_selc>',
+      '<fox_tip>记得留意地窖里的微光。</fox_tip>',
+      '<魔物生成>',
+      '名称：薇薇安·安塞斯塔',
+      '种族：吸血鬼（NO.075）',
+      '</魔物生成>',
+      '<UpdateVariable><Analysis>ok</Analysis><JSONPatch>[]</JSONPatch></UpdateVariable>'
+    ].join('\n');
+    const pf = sb._parseFloor(sampleFoxFull);
+    const pfJson = JSON.stringify(pf.flow);
+    if (pf.header !== '『圣历3048年秋 · 雷斯卡特耶 · 边陲酒馆 · 细雨』') {
+      throw new Error('[Gate 6n FAIL] LingShu <timefox> header mismatch: ' + pf.header);
+    }
+    if (/感知边界|进入正文|大纲：|狐映|狐令|草稿阶段|ls_draw|1girl|<font|<\/font|<fox|parallel_world|UpdateVariable/.test(pfJson)) {
+      throw new Error('[Gate 6n FAIL] LingShu hidden/CoT/HTML tag leaked into flow: ' + pfJson);
+    }
+    if (!pf.flow.some(x => x.type === 'prose' && x.text.includes('<bi>"Good evening, traveler."｜"晚上好，旅人。"</bi>'))) {
+      throw new Error('[Gate 6n FAIL] LingShu <bi> bilingual segment missing in prose: ' + pfJson);
+    }
+    if (!pf.flow.some(x => x.type === 'prose' && x.text === '『半刻钟后 · 二楼廊道』')) {
+      throw new Error('[Gate 6n FAIL] Secondary <timefox> scene divider missing: ' + pfJson);
+    }
+    const innerFold = pf.flow.find(x => x.type === 'fold');
+    if (!innerFold || innerFold.title !== '薇薇安' || innerFold.text !== '这家伙怎么还在盯那枚蛇戒……' || /<font|–/.test(innerFold.text)) {
+      throw new Error('[Gate 6n FAIL] LingShu old-style <details><summary><font>内心-xxx parse failed: ' + JSON.stringify(innerFold));
+    }
+    if (!pf.mBg || pf.mBg.length !== 1 || !pf.mBg[0].includes('工匠弥萝') || /<font/i.test(pf.mBg[0])) {
+      throw new Error('[Gate 6n FAIL] LingShu <background><font> parse failed: ' + JSON.stringify(pf.mBg));
+    }
+    if (!pf.foxFolds || pf.foxFolds.length !== 1 || pf.foxFolds[0].title !== '平行世界' || pf.turingFolds) {
+      throw new Error('[Gate 6n FAIL] LingShu <parallel_world> fold or isTuring isolation failed: ' + JSON.stringify({ foxFolds: pf.foxFolds, turingFolds: pf.turingFolds }));
+    }
+    if (!pf.foxNotes || pf.foxNotes.length !== 1 || !pf.foxNotes[0].text.includes('今晚的风声')) {
+      throw new Error('[Gate 6n FAIL] LingShu <fox> commentary note missing: ' + JSON.stringify(pf.foxNotes));
+    }
+    if (pf.options.length !== 2 || pf.options[0].label !== '谨慎' || pf.options[0].text !== '贴着廊柱悄声观察楼下动静' || pf.options[1].label !== '对话交涉' || pf.options[1].text !== '笑着端起红茶顺势打听黑市消息') {
+      throw new Error('[Gate 6n FAIL] LingShu <fox_selc> options parse mismatch: ' + JSON.stringify(pf.options));
+    }
+    if (!pf.foxTip || !pf.foxTip.includes('尾巴晃了晃') || !pf.foxTip.includes('留意地窖里的微光')) {
+      throw new Error('[Gate 6n FAIL] LingShu inline/tag <fox_tip> mismatch: ' + pf.foxTip);
+    }
+    if (pf.cards.length !== 1 || pf.cards[0].tag !== '魔物生成' || pf.cards[0].fields[0][1] !== '薇薇安·安塞斯塔') {
+      throw new Error('[Gate 6n FAIL] LingShu pre-CoT mention poisoned real card rescue: ' + JSON.stringify(pf.cards));
+    }
+    if (pf.updates !== 1) throw new Error('[Gate 6n FAIL] LingShu UpdateVariable count mismatch: ' + pf.updates);
+
+    // Scenario 2: Streaming unclosed LingShu tags + <正文> inside <content>
+    const pfStream = sb._parseFloor([
+      '<think_fox~>完整思考</think_fox~>',
+      '<content>',
+      '<timefox>次日清晨 · 城门驿道</timefox>',
+      '<正文>',
+      '第一段正文内容。<bi>半截流式双语',
+      '</正文>',
+      '</content>',
+      '<fox_selc group="探索">',
+      '- 未闭合选项'
+    ].join('\n'));
+    if (pfStream.header !== '『次日清晨 · 城门驿道』' || /半截流式双语|未闭合选项|<bi|<fox_selc/.test(JSON.stringify(pfStream.flow))) {
+      throw new Error('[Gate 6n FAIL] LingShu streaming tail guard failed: ' + JSON.stringify(pfStream));
+    }
+
+    // Scenario 3: Native reasoning hid <think_fox~> completely (no isFox tags, only <content> + <background><font> + <details><summary><font>内心-...)
+    const pfNative = sb._parseFloor([
+      '<content>',
+      '壁炉里的炭火噼啪作响。',
+      '<details><summary><font color="#ff6b81">内心-弥萝</font></summary><font color="#ff6b81">今天麦芽酒卖得真快。</font></details>',
+      '</content>',
+      '<background><font color="#999">窗外落起了薄雪。</font></background>'
+    ].join('\n'));
+    const nf = pfNative.flow.find(x => x.type === 'fold');
+    if (!pfNative.flow.some(x => x.type === 'prose' && x.text.includes('壁炉里的炭火')) || !nf || nf.title !== '弥萝' || /<font/i.test(nf.text) || !pfNative.mBg || /<font/i.test(pfNative.mBg[0])) {
+      throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
+    }
+
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1228a'"]) {
+      if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
+    }
+    // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
+    const pBiStart = dist.indexOf('function proseHtml(');
+    const pBiEnd = dist.indexOf('function noteSlip(', pBiStart);
+    const biCtx = vm.createContext({ esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) });
+    vm.runInContext(dist.slice(pBiStart, pBiEnd) + '\nthis._proseHtml = proseHtml;', biCtx);
+    const biHtml = biCtx._proseHtml('推开门时<bi>"Good evening."｜"晚上好。"</bi>她说。');
+    if (!biHtml.includes('<span class="ls-bi"><span class="ls-bi-o">&quot;Good evening.&quot;</span><span class="ls-bi-t">&quot;晚上好。&quot;</span></span>') || biHtml.includes('&lt;bi&gt;')) {
+      throw new Error('[Gate 6n FAIL] proseHtml <bi> bilingual rendering mismatch: ' + biHtml);
+    }
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue, Save Migrator, World Pulse & MVU Guardian verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, LingShu-V20, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue, Save Migrator, World Pulse & MVU Guardian verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);

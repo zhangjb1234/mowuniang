@@ -168,6 +168,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .note-slip.mie::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 15px 15px 0;border-color:transparent rgba(214,204,228,.9) transparent transparent;opacity:.85}
 .note-slip .ns-avatar.paw.mie{background:linear-gradient(168deg,#B59AD6,#7E62A6);font-size:16px;line-height:1}
 .note-slip.mie .ns-seal{background:#8A6FB0;color:#F7F2FC;border-color:rgba(90,64,130,.6);transform:rotate(6deg)}
+.note-slip.fox{background:linear-gradient(172deg,rgba(250,242,232,.94),rgba(242,228,210,.84));border-left:3px solid #C86428}
+.note-slip.fox::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 15px 15px 0;border-color:transparent rgba(230,204,174,.9) transparent transparent;opacity:.85}
+.note-slip .ns-avatar.paw.fox{background:linear-gradient(168deg,#E28A48,#B34E1B);font-size:16px;line-height:1}
+.note-slip.fox .ns-seal{background:#C86428;color:#FFF7EE;border-color:rgba(148,66,22,.6);transform:rotate(-6deg)}
+.ls-bi{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;text-indent:0;line-height:1.38;margin:2px 4px;padding:3px 9px;border-radius:5px;border:1px solid rgba(138,112,64,.32);background:rgba(169,138,70,.08)}
+.ls-bi-o{display:block;font-size:.96em;color:var(--ink)}
+.ls-bi-t{display:block;font-size:.78em;color:var(--ink-faint);font-style:italic;letter-spacing:.02em;margin-top:1px}
 .para-clip .nc-body p{margin:0 0 .7em}
 .para-clip .nc-body p:last-child{margin-bottom:0}
 .mie-big{font-size:1.22em;font-weight:700;letter-spacing:.04em}
@@ -2451,10 +2458,11 @@ function cleanseFloor(raw){
     if(strayTa) t = t.slice((strayTa.index || 0) + strayTa[0].length);
     t = t.replace(/<(?:ta|tw)_(?:plan|dice_settled)\b[^>]*>[\s\S]*$/i, '');
   }
-  // ⓪⁸ [我即浪潮 1221-détruire] 创作规划 <wave_plan> 先截（必须早于 ⓿ 抢救：六组规划里可能提及正文/功能卡片标签）
-  const isTuring = /<\/?(?:build|critique|choices|parallel_world|grudge_board|whatneed|fiction_notice|sonnet|dayevent|userhave|judge_think|draft_mode)\b|<\/?(?:女性生理|改|段落隔离)(?=[\s>/]|$)|<time\b[^>]*>\s*(?:time|时间)\s*[:：]|<(?:turing_weather|math)\b|<!--\s*(?:校订|通过|模拟段落|草稿优化)(?=[\s:：\-]|-->|$)/i.test(t)
+  // ⓪⁸ [我即浪潮 1221-détruire] / ⓪⁹ [图灵] / ⓪¹⁰ [狐神 · 灵枢 V20] 互不抢占
+  const isFox = /<\/?(?:think_fox~?|fox_selc|fox_tip|fox_hugou|fox_front|fox-front|fox_input|fox_clock|fox_mem|fox_pw|fox_summary|fox_judge|fox_search|fox_hushen|timefox|ls_draw|fox|bi|lingshu)\b/i.test(t);
+  const isTuring = !isFox && /<\/?(?:build|critique|choices|parallel_world|grudge_board|whatneed|fiction_notice|sonnet|dayevent|userhave|judge_think|draft_mode)\b|<\/?(?:女性生理|改|段落隔离)(?=[\s>/]|$)|<time\b[^>]*>\s*(?:time|时间)\s*[:：]|<(?:turing_weather|math)\b|<!--\s*(?:校订|通过|模拟段落|草稿优化)(?=[\s:：\-]|-->|$)/i.test(t)
     && !/<\/?wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel)\b|<!--\s*wave-clock:/i.test(t);
-  const isWave = !isTuring && /<\/?(?:wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel|original|translation)|turing_weather)\b|<!--\s*wave-clock:|<!--\s*begin_of_Subtext_think\s*-->/i.test(t);
+  const isWave = !isFox && !isTuring && /<\/?(?:wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel|original|translation)|turing_weather)\b|<!--\s*wave-clock:|<!--\s*begin_of_Subtext_think\s*-->/i.test(t);
   if(isWave){
     t = t.replace(/(?:\\r\\n|\\n|\\r)+(?=\s*<\/?(?:wave_|turing_weather|content|正文))/g, '\n')
          .replace(/(<\/?(?:wave_[a-z_]+|turing_weather|content|正文)\b[^>]*>)(?:\\r\\n|\\n|\\r)+/gi, '$1\n');
@@ -2488,6 +2496,34 @@ function cleanseFloor(raw){
       }
     }
     t = t.replace(/<(?:build|judge_think)\b[^>]*>[\s\S]*?(?=<(?:content|正文|time|turing_weather)(?=[\s>/]|$)|$)/i, '');
+  }
+  // ⓪¹⁰ [修改 99 · UI v1228a] 狐神预设（灵枢 LingShu-V20）思维链 / 草稿 / 大纲 / 狐映 / 狐令 先截（早于 ⓿ 抢救，防止思考里提及 `<魔物生成>` 误收卡片）
+  if(isFox){
+    t = t.replace(/<think_fox~?\b[^>]*>[\s\S]*?<\/think_fox~?\s*>(?:\s*<!--\s*<\/think>\s*-->)?\n?/gi, '');
+    {
+      const bm = t.match(/<\s*(?:content|正文|timefox|fox_clock|start)\b/i);
+      const limit = bm ? bm.index : t.length;
+      const closes = [...t.slice(0, limit).matchAll(/<\/think_fox~?\s*>(?:\s*<!--\s*<\/think>\s*-->)?\n?/gi)];
+      if(closes.length){
+        const last = closes[closes.length - 1];
+        t = t.slice((last.index || 0) + last[0].length);
+      }
+    }
+    t = t.replace(/<think_fox~?\b[^>]*>[\s\S]*?(?=<(?:content|正文|timefox|fox_clock)\b|$)/i, '')
+         .replace(/^\s*进入正文[。.]?[ \t]*(?:\n|$)/, '');
+    const FOX_HIDE = 'fox_hugou|fox_front|fox-front|fox_input|fox_judge|fox_search|fox_hushen|draft';
+    t = t.replace(new RegExp(`<(${FOX_HIDE})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>\\n?`, 'gi'), '');
+    {
+      const bm = t.match(/<\s*(?:content|正文|timefox|fox_clock|start)\b/i);
+      const limit = bm ? bm.index : t.length;
+      const closes = [...t.slice(0, limit).matchAll(new RegExp(`<\\/(?:${FOX_HIDE})\\s*>\\n?`, 'gi'))];
+      if(closes.length){
+        const last = closes[closes.length - 1];
+        t = t.slice((last.index || 0) + last[0].length);
+      }
+    }
+    t = t.replace(new RegExp(`<(?:${FOX_HIDE})\\b[^>]*>[\\s\\S]*?(?=<(?:content|正文|timefox|fox_clock)\\b|$)`, 'i'), '')
+         .replace(/<lingshu\b[^>]*\/?>\n?/gi, '');
   }
   // ⓪⁹′ [修改 93 · UI v1227e] 多段式行内 CoT 注释（图灵 <draft_mode>：<!-- 校订：... --> / <!-- 通过 --> / <!-- 模拟段落... --> 等）先于 ⓿ 剥离：
   //    · 无论是否启用 <build>/<choices> 或混入其他预设均生效，防止注释里提及 `<魔物生成>` 等标签名误触 ⓿ 功能卡抢救
@@ -2836,6 +2872,118 @@ function cleanseFloor(raw){
     }
     if(trOpts.length) t = t.replace(/\s+$/, '') + '\n<options>\n' + trOpts.join('\n') + '\n</options>\n';
   }
+  // ⓪¹⁰ 续 [修改 99 · UI v1228a] 狐神预设（灵枢 LingShu-V20）：<timefox> / <fox_selc> / <fox_tip> / <fox> / <ls_draw> / <parallel_world|pw|fox_pw|fox_mem> / <content>
+  if(isFox){
+    const stripFont = s => String(s || '').replace(/<\/?font\b[^>]*>/gi, '');
+    const cleanHtml = s => String(s || '').replace(/<[^>]+>/g, '').trim();
+    // 绘图标签 <ls_draw> 对齐官方 RX 22/23 隐藏显示（含流式未闭合）
+    t = t.replace(/<ls_draw\b[^>]*>[\s\S]*?<\/ls_draw\s*>\n?/gi, '')
+         .replace(/<ls_draw\b[^>]*>[\s\S]*$/i, '');
+    // 时间地点 <timefox> / <fox_clock> → 首个作章题，后续作正文场景行
+    let firstFoxTime = '';
+    t = t.replace(/<(?:timefox|fox_clock)\b[^>]*>([\s\S]*?)<\/(?:timefox|fox_clock)\s*>\n?/gi, (w, b)=>{
+      const parts = cleanHtml(b).split(/\n+|[|｜]/).map(l=>l.trim()).filter(Boolean)
+        .map(l=>l.replace(/^(?:time|时间|日期|地点|场景|天气|location|scene)\s*[:：]\s*/i, '').trim())
+        .filter(Boolean);
+      const joined = parts.join(' · ');
+      const line = joined ? (/^『[\s\S]*』$/.test(joined) ? joined : ('『' + joined + '』')) : '';
+      if(!firstFoxTime && line){ firstFoxTime = line; return ''; }
+      return line ? ('\n' + line + '\n') : '';
+    }).replace(/<(?:timefox|fox_clock)\b[^>]*>[\s\S]*$/i, '');
+    // 狐策行动选项 <fox_selc>（完整对齐 RX 20：多组 group / 内部【组名】/ 内嵌【狐神留言】/ [标签] + 颜文字 + <font color>）
+    const foxOpts = [];
+    const foxTipLines = [];
+    const parseFoxAction = (line, curGroup)=>{
+      const raw = line.trim().replace(/^[-*•]\s+/, '').replace(/^[0-9０-９]{1,2}\s*[.．、)）]\s*/, '');
+      const lm = raw.match(/^(?:\[([^\]]*)\]|【([^】]*)】)\s*/);
+      let lbl = lm ? (lm[1] ?? lm[2] ?? '').trim() : '';
+      const val = lm ? raw.slice(lm[0].length) : raw;
+      let text = '';
+      const fm = val.match(/<font\b[^>]*>([\s\S]*?)<\/font\s*>/i);
+      if(fm){
+        text = cleanHtml(fm[1]);
+      }else{
+        const bf = val.match(/^([^\s\u4e00-\u9fff\u3040-\u30ff]{0,4}\((?=[^)]*[^\w\s)])[^()\u4e00-\u9fff\u3040-\u30ff]{1,24}\)[^\s\u4e00-\u9fff\u3040-\u30ff]{0,8})\s+([\s\S]+)$/);
+        text = cleanHtml(bf ? bf[2] : val);
+      }
+      if(!text) return null;
+      lbl = (lbl || curGroup || '').replace(/^【|】$/g, '').replace(/[:：]/g, '').trim();
+      if(lbl.length > 6) lbl = lbl.slice(0, 6);
+      if(!lbl) lbl = '狐策' + ('一二三四五六七八九十'[foxOpts.length] || (foxOpts.length + 1));
+      return '> ' + lbl + '：' + text;
+    };
+    t = t.replace(/<fox_selc\b([^>]*)>([\s\S]*?)<\/fox_selc\s*>\n?/gi, (w, attrs, inner)=>{
+      const gm = String(attrs || '').match(/\bgroup\s*=\s*["']([^"']*)["']/i);
+      let curGroup = gm ? gm[1].trim() : '';
+      let inTip = false;
+      String(inner || '').split('\n').forEach(line=>{
+        const trimmed = line.trim();
+        if(!trimmed) return;
+        const tipM = trimmed.match(/^(?:[-*•]\s*)?【(?:狐神留言|狐神抚的留言|狐神抚留言|狐语)】[：:\s]*([\s\S]*)$/);
+        if(tipM){
+          inTip = true;
+          const body = cleanHtml(tipM[1]);
+          if(body) foxTipLines.push(body);
+          return;
+        }
+        if(inTip){
+          const body = cleanHtml(trimmed);
+          if(body) foxTipLines.push(body);
+          return;
+        }
+        const hd = trimmed.match(/^(?:【([^】]+)】|#{1,4}\s*(.+)|\[([^\]]+)\])$/);
+        if(hd && !/^[-*•]/.test(trimmed)){
+          const nextName = (hd[1] || hd[2] || hd[3] || '').trim();
+          if(nextName){ curGroup = nextName; return; }
+        }
+        const opt = parseFoxAction(trimmed, curGroup);
+        if(opt) foxOpts.push(opt);
+      });
+      return '';
+    }).replace(/<fox_selc\b[^>]*>[\s\S]*$/i, '');
+    // 行动选项附言 <fox_tip>
+    t = t.replace(/<fox_tip\b[^>]*>([\s\S]*?)<\/fox_tip\s*>\n?/gi, (w, b)=>{
+      const s = cleanHtml(b);
+      if(s && !foxTipLines.includes(s)) foxTipLines.push(s);
+      return '';
+    }).replace(/<fox_tip\b[^>]*>[\s\S]*$/i, '');
+    if(foxTipLines.length) out.foxTip = foxTipLines.join('\n').trim();
+    // 狐神抚留言 <fox> → 狐神留言笺
+    const foxNotes = [];
+    t = t.replace(/(?<!`)<fox(?:\s[^>\n]*)?>(?!`)([\s\S]*?)<\/fox\s*>(?!`)\n?/gi, (w, b)=>{
+      b = stripFont(b).replace(/^\s*<details\b[^>]*>\s*<summary\b[^>]*>[\s\S]*?<\/summary\s*>([\s\S]*?)<\/details\s*>\s*$/i, '$1').trim();
+      if(b) foxNotes.push({ tag:'狐神抚留言', text:b });
+      return '';
+    }).replace(/(?:^|\n)[ \t]*<fox(?:\s[^>\n]*)?>[\s\S]*$/i, '');
+    if(foxNotes.length) out.foxNotes = foxNotes;
+    // 平行世界 / 狐忆摘要折叠面板
+    const foxFolds = [];
+    const takeFoxFold = (re, title)=>{
+      t = t.replace(re, (w, b)=>{
+        b = stripFont(b).trim();
+        if(b) foxFolds.push({ title, text:b });
+        return '';
+      });
+    };
+    takeFoxFold(/<(?:parallel_world|fox_pw|pw)\b[^>]*>([\s\S]*?)<\/(?:parallel_world|fox_pw|pw)\s*>\n?/gi, '平行世界');
+    takeFoxFold(/<(?:fox_mem|fox_summary)\b[^>]*>([\s\S]*?)<\/(?:fox_mem|fox_summary)\s*>\n?/gi, '狐忆摘要');
+    t = t.replace(/<(?:parallel_world|fox_pw|pw|fox_mem|fox_summary)\b[^>]*>[\s\S]*$/i, '');
+    if(foxFolds.length) out.foxFolds = foxFolds;
+    // 剥离狐神正文里残余的 <font color=...> 外壳（保留文字，防原文泄露标签）
+    t = stripFont(t);
+    // 无 <正文> 时 <content> 即正文容器；有 <正文> 时保留 <正文> 并在其前置入首个 <timefox> 章题
+    if(!/<\s*正文\s*>/.test(t) && /<content\b/i.test(t)){
+      t = t.replace(/<content\b[^>]*>/i, (firstFoxTime ? firstFoxTime + '\n' : '') + '<正文>');
+      const close = [...t.matchAll(/<\/content\s*>/gi)].pop();
+      t = close ? t.slice(0, close.index) + '</正文>' + t.slice((close.index||0) + close[0].length) : t + '\n</正文>';
+      firstFoxTime = '';
+    }
+    if(firstFoxTime){
+      const bm = t.match(/<\s*正文\s*>/);
+      t = bm ? (t.slice(0, bm.index) + firstFoxTime + '\n' + t.slice(bm.index)) : (firstFoxTime + '\n' + t);
+    }
+    if(foxOpts.length) t = t.replace(/\s+$/, '') + '\n<options>\n' + foxOpts.join('\n') + '\n</options>\n';
+  }
   // ⓪⁶ 续 [修改 38]：其余栏目放在 ⓿ 之后拆（功能标签已提走，下面的截尾碰不到它们）
   if(lx){
     // 酒签 → 章题「第一杯 · 酒名」+ 签面（日期 · 时刻 · 地点 · 天气 / 这一杯 / 标签），「未明」不显示。
@@ -2897,18 +3045,21 @@ function cleanseFloor(raw){
   //    · 原位用占位行 <魔典折叠>N</魔典折叠>（前后空行，独占一段），parseFloor 再换成折叠节点；流式中未闭合先不显示
   {
     const folds = [], bgs = [];
+    const stripFont = s => String(s||'').replace(/<\/?font\b[^>]*>/gi, '');
     const fold = (who, body)=>{
-      body = String(body||'').trim().replace(/^\*([^*][\s\S]*[^*])\*$/, '$1').trim();
+      who = stripFont(who).replace(/<[^>]+>/g, '').trim();
+      body = stripFont(body).trim().replace(/^[–—-]\s*/, '').replace(/^\*([^*][\s\S]*[^*])\*$/, '$1').trim();
       if(!body) return '';
-      folds.push({ title: (who||'').trim(), text: body });
+      folds.push({ title: who, text: body });
       return '\n\n<魔典折叠>' + (folds.length - 1) + '</魔典折叠>\n\n';
     };
-    t = t.replace(/<details\b[^>]*>\s*<summary\b[^>]*>\s*(?:\*\*)?\s*内心话?\s*(?:[-－—–·・:：|｜]\s*([^<\n*]{1,30}?))?\s*(?:\*\*)?\s*<\/summary\s*>([\s\S]*?)<\/details\s*>/gi, (w, who, body)=>fold(who, body))
-         .replace(/<details\b[^>]*>\s*<summary\b[^>]*>\s*(?:\*\*)?\s*内心[^<\n]{0,32}<\/summary\s*>(?![\s\S]*?<\/details\s*>)[\s\S]*$/i, '')
+    t = t.replace(/<details\b[^>]*>\s*<summary\b[^>]*>\s*(?:<(?:font|span|b|strong)\b[^>]*>\s*)*(?:\*\*)?\s*内心话?\s*(?:[-－—–·・:：|｜]\s*([^<\n*]{1,30}?))?\s*(?:\*\*)?\s*(?:<\/(?:font|span|b|strong)\s*>\s*)*<\/summary\s*>([\s\S]*?)<\/details\s*>/gi, (w, who, body)=>fold(who, body))
+         .replace(/<details\b[^>]*>\s*<summary\b[^>]*>\s*(?:<(?:font|span|b|strong)\b[^>]*>\s*)*(?:\*\*)?\s*内心[^<\n]{0,32}(?:<\/(?:font|span|b|strong)\s*>\s*)*<\/summary\s*>(?![\s\S]*?<\/details\s*>)[\s\S]*$/i, '')
          .replace(/<(thought|os)>([\s\S]*?)<\/\1\s*>/gi, (w, tag, body)=>fold('', body))
          .replace(/<(?:thought|os)>(?![\s\S]*?<\/(?:thought|os)\s*>)[\s\S]*$/i, '')
-         .replace(/<background>([\s\S]*?)<\/background\s*>\n?/gi, (w, body)=>{ body = body.trim(); if(body) bgs.push(body); return ''; })
-         .replace(/<background>(?![\s\S]*?<\/background\s*>)[\s\S]*$/i, '');
+         .replace(/<background\b[^>]*>([\s\S]*?)<\/background\s*>\n?/gi, (w, body)=>{ body = stripFont(body).trim(); if(body) bgs.push(body); return ''; })
+         .replace(/<background\b[^>]*>(?![\s\S]*?<\/background\s*>)[\s\S]*$/i, '')
+         .replace(/<bi\b[^>]*>(?![\s\S]*?<\/bi\s*>)[\s\S]*$/i, '');
     if(folds.length) out.mFolds = folds;
     if(bgs.length) out.mBg = bgs;
   }
@@ -3456,6 +3607,9 @@ function parseFloor(raw){
   if(cl.waveNotes) r.waveNotes = cl.waveNotes;   // 我即浪潮 作者席锐评笺
   if(cl.turingFolds) r.turingFolds = cl.turingFolds;   // 图灵 附页折叠面板（天气/平行世界/恩仇榜/摘要等，默认收起）
   if(cl.turingNotes) r.turingNotes = cl.turingNotes;   // 图灵锐评笺
+  if(cl.foxFolds) r.foxFolds = cl.foxFolds;   // 狐神（灵枢 V20）附页折叠面板（平行世界/狐忆摘要，默认收起）
+  if(cl.foxNotes) r.foxNotes = cl.foxNotes;   // 狐神抚留言笺
+  if(cl.foxTip) r.foxTip = cl.foxTip;   // 狐策选项附言（<fox_tip> / 内嵌【狐神留言】）
   // 正文后的功能标签（按源码出现顺序）
   r.cards = [];
   const tagMeta = {'魔物生成':['monstrum','魔物娘档案','MONSTRVM'],'获得物品':['res','获得物品','RES'],'获取任务':['mandatum','委托录','MANDATVM'],'技能生成':['artes','技能习得','ARS'],'较量面板':['certamen','较量记录','CERTAMEN']};
@@ -3575,15 +3729,18 @@ function proseHtml(text){
     .replace(/“([^“”]{1,140})”/g, '<span class="dlg">“$1”</span>')                // 弯引号对白同款红色
     .replace(/&lt;t_big&gt;([\s\S]*?)&lt;\/t_big&gt;/gi, '<span class="mie-big">$1</span>')
     .replace(/&lt;t_small&gt;([\s\S]*?)&lt;\/t_small&gt;/gi, '<span class="mie-small">$1</span>')
-    .replace(/&lt;t_s&gt;([\s\S]*?)&lt;\/t_s&gt;/gi, '<span class="mie-s">$1</span>');
+    .replace(/&lt;t_s&gt;([\s\S]*?)&lt;\/t_s&gt;/gi, '<span class="mie-s">$1</span>')
+    .replace(/&lt;bi&gt;\s*([\s\S]*?)\s*[|｜]\s*([\s\S]*?)\s*&lt;\/bi&gt;/gi, '<span class="ls-bi"><span class="ls-bi-o">$1</span><span class="ls-bi-t">$2</span></span>')
+    .replace(/&lt;bi&gt;([\s\S]*?)&lt;\/bi&gt;/gi, '$1');
   return `<p>${t}</p>`;
 }
 /* ── 预设留言笺渲染 ──
    猫神留言（Reborn 小猫之神）：朱印猫爪笺，头像位用朱印猫爪刻印（预设只产文字，无图）
    咩咩记录笺（MieMie）：淡紫羊印笺（剧情记忆 / 世界日志 / NPC小剧场）
+   狐神留言笺（LingShu V20）：暖赭狐印笺（狐神抚留言）
    小此留言（Izumi 泉此方）：青金石笺 + 按楼层种子取的小此头像 */
 function noteSlip(o){
-  const isCat = o.kind === 'cat', isMie = o.kind === 'mie', isWave = o.kind === 'wave', isTuring = o.kind === 'turing';
+  const isCat = o.kind === 'cat', isMie = o.kind === 'mie', isWave = o.kind === 'wave', isTuring = o.kind === 'turing', isFox = o.kind === 'fox';
   const head =
     `<div class="ns-head">`+
       (isMie
@@ -3592,16 +3749,18 @@ function noteSlip(o){
         ? `<span class="ns-avatar paw mie" aria-hidden="true">🌊</span>`
         : isTuring
         ? `<span class="ns-avatar paw mie" aria-hidden="true">⚙️</span>`
+        : isFox
+        ? `<span class="ns-avatar paw fox" aria-hidden="true">🦊</span>`
         : isCat
         ? `<span class="ns-avatar paw">${ICON_paw}</span>`
         : `<img class="ns-avatar" src="${esc(o.img||'')}" alt="小此" referrerpolicy="no-referrer" loading="eager">`)+
       `<span class="ns-title"><span class="ns-cn">${esc(o.title)}</span><span class="ns-latin">${esc(o.latin)}</span></span>`+
-      `<span class="ns-seal">${isMie?'咩':isWave?'潮':isTuring?'灵':isCat?'喵':'此'}</span>`+
+      `<span class="ns-seal">${isMie?'咩':isWave?'潮':isTuring?'灵':isFox?'狐':isCat?'喵':'此'}</span>`+
     `</div>`;
   const segs = (o.segs && o.segs.length)
     ? o.segs.map(s=>`<div class="ns-seg">${s.tag?`<span class="ns-seg-tag">${esc(s.tag)}</span>`:''}<span class="ns-body">${esc(s.text)}</span></div>`).join('')
     : `<div class="ns-body">${esc(o.text)}</div>`;
-  return `<aside class="note-slip ${(isMie||isWave||isTuring)?'mie':isCat?'cat':'konata'}">${head}${segs}</aside>`;
+  return `<aside class="note-slip ${isFox?'fox':(isMie||isWave||isTuring)?'mie':isCat?'cat':'konata'}">${head}${segs}</aside>`;
 }
 /* 猫神留言笺：Reborn 的 <details><summary>…留言…</summary> */
 function catNoteHtml(catNote){
@@ -3622,6 +3781,11 @@ function waveNoteHtml(notes){
 function turingNoteHtml(notes){
   if(!notes || !notes.length) return '';
   return noteSlip({kind:'turing', title:'图灵的锐评', latin:'TVRING · NOTA', segs: notes});
+}
+/* 狐神留言笺：灵枢 LingShu-V20 <fox> 狐神抚留言 */
+function foxNoteHtml(notes){
+  if(!notes || !notes.length) return '';
+  return noteSlip({kind:'fox', title:'狐神抚的留言', latin:'VULPES · NOTA', segs: notes});
 }
 /* 小此留言笺：tucao=吐槽/创作思路/小此对话，konatan_chat=情感陪伴 */
 function konataNoteHtml(note, img, tagText){
@@ -4265,10 +4429,11 @@ function renderFloor(f, floorIdx){
   const r = parseFloor(f.raw);
   const cards = r.cards.map((c,i)=>cardHtml(c, i===r.cards.length-1)).join('');
   const statusCard = statusCardHtml(f, idx, r);   // [修改 3] 书页状态簿
-  // [修改 37] Ny 预设 tips：选项下方一行只读小注；r.nyTips 只在 Ny 楼层存在，其余预设输出不变
+  // [修改 37 / 99] Ny 预设 tips 与 狐神（灵枢 V20）狐策附言：选项下方只读小注
   const nyTip = r.nyTips ? `<div class="choice-tips"><span class="ctp-k">TIPS</span><span class="ctp-v">${esc(r.nyTips)}</span></div>` : '';
-  const choices = (r.options.length || nyTip) ? `<div class="choices">${r.options.map((o,i)=>
-    `<button class="choice-slip" data-choice="${esc(o.text)}"><span class="cs-text">${esc(o.text)}</span><span class="cs-tag">${esc(o.label)}</span></button>`).join('')}${nyTip}</div>` : '';
+  const foxTip = r.foxTip ? `<div class="choice-tips"><span class="ctp-k">狐语</span><span class="ctp-v">${esc(r.foxTip)}</span></div>` : '';
+  const choices = (r.options.length || nyTip || foxTip) ? `<div class="choices">${r.options.map((o,i)=>
+    `<button class="choice-slip" data-choice="${esc(o.text)}"><span class="cs-text">${esc(o.text)}</span><span class="cs-tag">${esc(o.label)}</span></button>`).join('')}${nyTip}${foxTip}</div>` : '';
   const inlineLetter = !r.cover ? `<section class="inline-letter" aria-label="文末呈函输入栏">
     <div class="il-head"><span class="il-sign">呈函 · 续写</span><span class="il-hint">${r.options.length?'点上方选项直接追加，可多选组合':'在此直接落笔，回车换行'}</span></div>
     <div data-mdx-act-slot="compact">${window.__mdxAct ? window.__mdxAct.renderBarHtml(true) : ''}</div>
@@ -4284,6 +4449,7 @@ function renderFloor(f, floorIdx){
   const mieSlip = mieNoteHtml(r.mieNotes);
   const waveSlip = waveNoteHtml(r.waveNotes);
   const turingSlip = turingNoteHtml(r.turingNotes);
+  const foxSlip = foxNoteHtml(r.foxNotes);
   const tailSlip = konataNoteHtml(r.konataTail, konataImg,
       r.konataTail && r.konataTail.type === 'konatan_chat' ? '情感陪伴' : '创作思路');
   // 页码口径（用户拍板）：序数 = AI 楼层正序（开场白=第 1 页），总数 = 全部 AI 楼层
@@ -4296,8 +4462,8 @@ function renderFloor(f, floorIdx){
       ${r.header?`<div class="chapter-tag"><h2>${esc(r.header)}</h2><span class="ct-rule"></span><span class="ct-latin">CAPVT ${f.idx}</span></div>`:''}${r.lxLabel && (r.lxLabel.meta || r.lxLabel.taste || r.lxLabel.tags.length) ? `<div class="lx-label">${r.lxLabel.meta?`<div class="lx-meta">${esc(r.lxLabel.meta)}</div>`:''}${r.lxLabel.taste?`<div class="lx-taste">${esc(r.lxLabel.taste)}</div>`:''}${r.lxLabel.tags.length?`<div class="lx-tags">${r.lxLabel.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>` : ''/* [修改 38] 拉刻西斯酒签签面：只在拉刻西斯楼层出现，其余楼层输出不变 */}
       <div class="prose">${flowHtml(r.flow||[], r.midTucao, konataImg, f.idx)}${r.tailDraws ? r.tailDraws.map(d=>drawCardHtml(d, f.idx)).join('') : ''}</div>
       <div class="mdx-extra-media" data-mdx-extra-media></div>
-      ${catSlip}${mieSlip}${waveSlip}${turingSlip}${tailSlip}
-      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${r.waveFolds ? r.waveFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${r.turingFolds ? r.turingFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}${inlineLetter}
+      ${catSlip}${mieSlip}${waveSlip}${turingSlip}${foxSlip}${tailSlip}
+      ${r.mBg ? r.mBg.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">背景剧情</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''/* [修改 39] 小猫之神 2.x 背景剧情：页末折叠，默认收起 */}${r.taInner ? r.taInner.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">NPC 内心</span></summary><div class="mf-body">${esc(x)}</div></details>`).join('') : ''}${r.waveFolds ? r.waveFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${r.turingFolds ? r.turingFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${r.foxFolds ? r.foxFolds.map(x=>`<details class="m-fold bg"><summary><span class="mf-k">${esc(x.title)}</span></summary><div class="mf-body">${esc(x.text)}</div></details>`).join('') : ''}${cards}${statusCard}${choices}${inlineLetter}
     </div>
     <footer class="folio-foot">
       <button class="ff-nav ff-prev" data-fnav="prev" ${prevOk?'':'disabled'} aria-label="上一页">‹ 上一页</button>
@@ -5354,7 +5520,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1227i';   // [修改 98] 西幻/东方语体隔离净化（清除西方区域古风串词与前端白话化）+ 存档迁移 + 七洲暗流 + 魔镜世界书绿灯
+const UI_VER = '1228a';   // [修改 99] 狐神预设（灵枢 LingShu-V20）全兼容（think_fox~/fox_selc/fox_tip/fox/timefox/ls_draw/bi/内心OS旧版font/background font）+ 西幻东方语体隔离
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
@@ -12907,6 +13073,11 @@ html[data-mdx-theme="night"] .note-slip.cat{border-left:3px solid var(--nt-rose)
 html[data-mdx-theme="night"] .note-slip.cat::after{display:none}
 html[data-mdx-theme="night"] .note-slip.mie{border-left:3px solid #B59AD6}
 html[data-mdx-theme="night"] .note-slip.mie::after{display:none}
+html[data-mdx-theme="night"] .note-slip.fox{border-left:3px solid #E28A48}
+html[data-mdx-theme="night"] .note-slip.fox::after{display:none}
+html[data-mdx-theme="night"] .ls-bi{background:var(--nt-violet-dim);border-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .ls-bi-o{color:var(--ink)}
+html[data-mdx-theme="night"] .ls-bi-t{color:var(--gilt)}
 
 /* ── 输入控件 ── */
 html[data-mdx-theme="night"] :is(.dw-searchbar input,.nf-f input,.nf-f textarea,.nf-f select,.nrt-bar input,.nf-dim input,.nf-dim textarea,.dex-lock input,.rit-form input,.rit-form textarea,.rel-row select,.sc-in input,.let-body,textarea,input[type="text"]){
