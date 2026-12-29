@@ -1287,7 +1287,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1228b'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1228c'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1300,8 +1300,32 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] proseHtml <bi> bilingual rendering mismatch: ' + biHtml);
     }
   }
+  // Gate 6o: All 1,215 Map NPCs natural-prose anti-slop & zero-clone guard
+  {
+    const dLines = dist.split('\n');
+    const rLine = dLines.find(l => l.trim().startsWith('const REGIONS = ['));
+    const sLine = dLines.find(l => l.trim().startsWith('const SUB_FIEFS = ['));
+    if (!rLine || !sLine) throw new Error('[Gate 6o FAIL] Missing REGIONS / SUB_FIEFS in dist');
+    const regs = JSON.parse(rLine.slice(rLine.indexOf('['), rLine.lastIndexOf(']') + 1));
+    const subs = JSON.parse(sLine.slice(sLine.indexOf('['), sLine.lastIndexOf(']') + 1));
+    const noteFreq = new Map();
+    let totalMapNpcs = 0;
+    const SLOP_NPC_RE = /单身[^\s，。；：、（）]{0,10}(?:魔物|魅魔|妖|娘|龙|狼|猫|蛇|史莱姆|骑士|女|守卫|护卫|猎手|歌女|侍女|祭司|修女|人偶|巨人|精灵|哈比|塞壬|人鱼|矮人|巨魔|食尸鬼|幽灵|巫妖|骷髅|扑克兵|荷斯陶洛斯|树妖|蝎子|鬼)|反差地|底层逻辑|情绪价值|嘴角勾起|唇角(?:微扬|勾起|含笑)|眼底(?:闪过|藏着|浓得)|眸光|近乎偏执|嘴上[^，。！？；]{1,18}[，,][^，。！？；]{0,6}(?:实则|暗地里|暗地|其实)|看似[^，。！？；]{1,18}[，,][^，。！？；]{0,6}(?:实则|其实)|表面[^，。！？；]{1,18}[，,][^，。！？；]{0,6}(?:实则|暗地)/;
+    for (const node of [...regs, ...subs]) {
+      for (const n of (node.npcs || [])) {
+        totalMapNpcs++;
+        const note = String(n.note || '').trim();
+        const m = note.match(SLOP_NPC_RE);
+        if (m) throw new Error(`[Gate 6o FAIL] Map NPC AI-slop detected in [${node.id}] ${n.name}: "${m[0]}"`);
+        noteFreq.set(note, (noteFreq.get(note) || 0) + 1);
+      }
+    }
+    const cloned = [...noteFreq.entries()].filter(([, c]) => c > 1);
+    if (totalMapNpcs !== 1215) throw new Error(`[Gate 6o FAIL] Expected 1215 map NPCs, got ${totalMapNpcs}`);
+    if (cloned.length > 0) throw new Error(`[Gate 6o FAIL] Cloned map NPC templates detected (${cloned.length}): ${cloned[0][0].slice(0, 50)}`);
+  }
 }
-console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, LingShu-V20, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue, Save Migrator, World Pulse & MVU Guardian verified');
+console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, LingShu-V20, Map-NPC Natural Prose, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue, Save Migrator, World Pulse & MVU Guardian verified');
 
 // Gate 7: Telemetry Summary
 const totalKb = (Buffer.byteLength(dist, 'utf8') / 1024).toFixed(1);
