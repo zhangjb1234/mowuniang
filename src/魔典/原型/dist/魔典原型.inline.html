@@ -9639,10 +9639,10 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1228c';   // [修改 101] 全舆图 1221 位地方 NPC 方案A去AI味重铸（砍 20 字定语串、拆三段模具、清零 53 组跨区克隆体）
+const UI_VER = '1228d';   // [修改 102] 全性别通用「NPC主动推倒 & 纯爱恶堕调教」双端实时开关（开局仪典 + 魔典总览局内随时切换 + 0损耗条件蓝灯覆写）
 
 const MODULES = [
-  {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome},
+  {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome, bind: bindHome},
   {key:'dex',    tab:'图鉴', name:'魔物娘图鉴', latin:'Iconographia', icon:'dex',    side:'R', render: renderDex},
   {key:'mappa',  tab:'舆图', name:'三界山海舆图', latin:'Mappa Mundi', icon:'atlas',  side:'R', render: renderMappa, bind: bindMappa},
   {key:'fama',   tab:'声望', name:'佳婿声望',   latin:'Fama',        icon:'fama',   side:'R', render: renderFama},
@@ -11682,6 +11682,249 @@ if(typeof window !== 'undefined'){
   };
 }
 
+/* [修改 102 · UI v1228d] 全性别通用「NPC 主动推倒 & 纯爱恶堕调教」双端实时开关（聊天变量 mge_drive_cfg_v1 + 宿主/本地镜像） */
+const CHAT_DRIVE_KEY = 'mge_drive_cfg_v1';
+const LS_DRIVE_PREFIX = 'mge_drive_cfg_v1_';
+const DRIVE_PACE_LABELS = { slow:'慢热反差', normal:'标准节奏', fast:'速通融化' };
+const DRIVE_MALE_XP_DEFS = [
+  { k:'brainwash',   ico:'🧠', n:'洗脑催眠',       d:'魅魔甜香 / 梦魔幻境 / 快感放空，软化禁欲与心理防线' },
+  { k:'commonsense', ico:'📜', n:'常识修改',       d:'魔界风俗潜移默化，将昼夜欢好、贴身侍奉与被伴侣宠养视作日常' },
+  { k:'drain',       ico:'🔻', n:'等级吸取·逆转',   d:'吸取等级至Lv.1浑身发软逆转强弱，衍生上贡臣服与娇宠婴儿化照料（事后归还或暂扣调情）' },
+  { k:'crest',       ico:'💠', n:'淫纹·堕落种',     d:'种下魔之刻印 / 淫纹 / 堕落的种子，圣职与勇者破戒，身体先于嘴硬诚实发烫' },
+  { k:'captive',     ico:'⛓️', n:'温柔豢养·巢穴',   d:'蛇尾 / 蛛丝 / 粘液 / 古堡留宿软禁，包吃包住沉溺温柔乡不想离开' },
+  { k:'incubus',     ico:'🍷', n:'秘药·夜魔化加速', d:'虏之果实 / 萨巴斯媚药 / 高浓魔力密集灌注，加速推进男性夜魔化五阶与生理渴求' }
+];
+const DRIVE_FEM_XP_DEFS = [
+  { k:'brainwash',   ico:'🧠', n:'洗脑催眠', d:'甜蜜快感催眠 / 梦魔香薰 / 等级吸取放空，令抗拒融化为安心依恋' },
+  { k:'commonsense', ico:'📜', n:'常识修改', d:'魔界价值观潜移默化，将露肤衣着、亲密侍奉与贴贴视为理所当然' },
+  { k:'womb',        ico:'🫧', n:'胎内回归', d:'史莱姆体囊 / 厄喀德娜蛇腹温床 / 魔花蜜苞 / 触手暖巢温柔重塑' },
+  { k:'egg',         ico:'🥚', n:'卵化破壳', d:'龙族 / 拉米亚 / 蛛丝暖茧 / 蜂后魔卵包裹蕴养，破壳新生' },
+  { k:'futa',        ico:'⚡', n:'扶她化',   d:'淫魔法 / 萨巴斯奇药 / 虏之果实诱发，兼具女性体感与产精供能' },
+  { k:'sister',      ico:'🎀', n:'妹化',     d:'原著魅魔「姐姐大人×软萌妹妹」文化＋幼化/等级吸取粘人撒娇化' }
+];
+function modianDriveChatId(){
+  try{
+    const st = hostPick('SillyTavern');
+    const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+    if(ctx && ctx.chatId) return String(ctx.chatId);
+  }catch(e){}
+  return 'default';
+}
+function freshDriveCfg(){
+  return {
+    v: 1,
+    mode: 'calm',      // 'calm' | 'proactive' | 'corrupt'
+    pace: 'slow',      // 'slow' | 'normal' | 'fast'
+    maleXp: { brainwash:false, commonsense:false, drain:false, crest:false, captive:false, incubus:false },
+    femXp:  { brainwash:false, commonsense:false, womb:false,  egg:false,   futa:false,    sister:false  }
+  };
+}
+function normalizeDriveCfg(raw){
+  const base = freshDriveCfg();
+  if(!raw || typeof raw !== 'object') return base;
+  if(['calm','proactive','corrupt'].includes(raw.mode)) base.mode = raw.mode;
+  if(['slow','normal','fast'].includes(raw.pace)) base.pace = raw.pace;
+  if(raw.maleXp && typeof raw.maleXp === 'object'){
+    DRIVE_MALE_XP_DEFS.forEach(x => { base.maleXp[x.k] = !!raw.maleXp[x.k]; });
+  }
+  if(raw.femXp && typeof raw.femXp === 'object'){
+    DRIVE_FEM_XP_DEFS.forEach(x => { base.femXp[x.k] = !!raw.femXp[x.k]; });
+  }
+  return base;
+}
+function modianGetDriveCfg(pOptional){
+  let raw = null;
+  try{
+    const gv = hostPick('getVariables');
+    if(typeof gv === 'function'){
+      const cv = gv({ type:'chat' }) || {};
+      if(cv && cv[CHAT_DRIVE_KEY]){
+        raw = typeof cv[CHAT_DRIVE_KEY] === 'string' ? JSON.parse(cv[CHAT_DRIVE_KEY]) : cv[CHAT_DRIVE_KEY];
+      }
+    }
+  }catch(e){}
+  if(!raw){
+    const lsk = LS_DRIVE_PREFIX + modianDriveChatId();
+    try{
+      const h = dexHost();
+      if(h && h[lsk]) raw = h[lsk];
+      else if(h && h.localStorage && h.localStorage.getItem(lsk)) raw = JSON.parse(h.localStorage.getItem(lsk));
+    }catch(e){}
+    if(!raw){
+      try{
+        const s = localStorage.getItem(lsk);
+        if(s) raw = JSON.parse(s);
+      }catch(e){}
+    }
+  }
+  if(raw) return normalizeDriveCfg(raw);
+  // 兼容旧档：从主角.Buff栏（特化模式/攻势模式）或 __modian_fem_cfg 自动回填初始态
+  const base = freshDriveCfg();
+  try{
+    const p = pOptional || Stat.get('主角', g(D,'schemaDefaults.主角', {})) || {};
+    const gInfo = modianHeroGenderInfo(p);
+    const buffStr = JSON.stringify(p.Buff栏 || {});
+    if(/恶堕|调教/.test(buffStr)) base.mode = 'corrupt';
+    else if(/主动狩猎|主动推倒/.test(buffStr)) base.mode = 'proactive';
+    if(/速通/.test(buffStr)) base.pace = 'fast';
+    else if(/标准节奏/.test(buffStr)) base.pace = 'normal';
+    if(gInfo.isFemaleOrMamono){
+      DRIVE_FEM_XP_DEFS.forEach(x => { if(buffStr.includes(x.n)) base.femXp[x.k] = true; });
+      const fRaw = window.__modian_fem_cfg || JSON.parse(localStorage.getItem('__modian_fem_cfg') || 'null');
+      if(fRaw && typeof fRaw === 'object' && !buffStr.includes('特化模式')){
+        if(fRaw.mode === 'corrupt') base.mode = 'corrupt';
+        else if(fRaw.proactive) base.mode = 'proactive';
+        if(['slow','normal','fast'].includes(fRaw.pace)) base.pace = fRaw.pace;
+        if(fRaw.xp) DRIVE_FEM_XP_DEFS.forEach(x => { base.femXp[x.k] = !!fRaw.xp[x.k]; });
+      }
+    } else {
+      DRIVE_MALE_XP_DEFS.forEach(x => { if(buffStr.includes(x.n.split('·')[0])) base.maleXp[x.k] = true; });
+    }
+  }catch(e){}
+  return base;
+}
+async function modianSetDriveCfg(patch){
+  const cur = modianGetDriveCfg();
+  const next = normalizeDriveCfg({
+    mode: (patch && patch.mode) || cur.mode,
+    pace: (patch && patch.pace) || cur.pace,
+    maleXp: Object.assign({}, cur.maleXp, (patch && patch.maleXp) || {}),
+    femXp:  Object.assign({}, cur.femXp,  (patch && patch.femXp)  || {})
+  });
+  next.updatedAt = Date.now();
+  const lsk = LS_DRIVE_PREFIX + modianDriveChatId();
+  try{ localStorage.setItem(lsk, JSON.stringify(next)); }catch(e){}
+  try{
+    const h = dexHost();
+    if(h){
+      h[lsk] = next;
+      if(h.localStorage) h.localStorage.setItem(lsk, JSON.stringify(next));
+    }
+  }catch(e){}
+  // 同步旧女性特化缓存，确保 [884] 本地兜底亦实时一致
+  try{
+    if(typeof window.__modianSaveFemCfg === 'function'){
+      const p = Stat.get('主角', g(D,'schemaDefaults.主角', {})) || {};
+      if(modianHeroGenderInfo(p).isFemaleOrMamono){
+        window.__modianSaveFemCfg({ mode: next.mode === 'corrupt' ? 'corrupt' : 'oath', proactive: next.mode !== 'calm', pace: next.pace, xp: Object.assign({}, next.femXp) });
+      }
+    }
+  }catch(e){}
+  try{
+    const uv = hostPick('updateVariablesWith');
+    if(typeof uv === 'function'){
+      await uv(v => { v = v || {}; v[CHAT_DRIVE_KEY] = next; return v; }, { type:'chat' });
+      return next;
+    }
+    const ins = hostPick('insertOrAssignVariables');
+    if(typeof ins === 'function'){
+      await ins({ [CHAT_DRIVE_KEY]: next }, { type:'chat' });
+    }
+  }catch(e){}
+  return next;
+}
+if(typeof window !== 'undefined'){
+  window.__modianGetDriveCfg = modianGetDriveCfg;
+  window.__modianSetDriveCfg = modianSetDriveCfg;
+}
+function renderHomeDriveCard(gInfo, p){
+  const cfg = modianGetDriveCfg(p);
+  const isFem = !!(gInfo && gInfo.isFemaleOrMamono);
+  const defs = isFem ? DRIVE_FEM_XP_DEFS : DRIVE_MALE_XP_DEFS;
+  const bag = isFem ? cfg.femXp : cfg.maleXp;
+  const onCnt = defs.filter(x => bag[x.k]).length;
+  const desc = cfg.mode === 'corrupt'
+    ? (isFem
+        ? '<b>主动恶堕调教（女性/魔物娘线）</b>：在场魔物娘/堕落系角色将主动设局贴近、强势推倒，并按所选节奏与下方已勾选玩法推进甜蜜沉沦与渐进魔物娘化（严守纯爱无残虐无NTR底线）。'
+        : '<b>主动恶堕调教（男性夜魔化线）</b>：在场魔物娘/堕落系角色将主动设局推倒，并按所选节奏与下方已勾选玩法瓦解你的心理防线、推进夜魔化与甜蜜身心臣服（严守纯爱无残虐无NTR底线）。')
+    : cfg.mode === 'proactive'
+    ? '<b>主动狩猎 · 直球推倒</b>：解除原版慢热退让限制；对你有好感或盯上你的魔物娘与堕落系角色会按各自性格主动制造独处、设温柔圈套、贴身撩拨并半强硬推倒，不再被动等玩家先给信号。'
+    : '<b>标准慢热（默认）</b>：维持日常理智交谈与心防推进，NPC 尊重意愿、不强行扑倒（0 额外 Token 消耗）。';
+  return `
+  <div class="sec-title sv-cinnabar">NPC 攻势与恶堕开关<span class="k-latin" style="margin-left:auto;font-size:10.5px;opacity:.75">中途随时切换 · 下一轮即生效</span></div>
+  <div class="plaque" data-home-drive-box="1">
+    <div class="rchip-row" style="gap:6px;margin-bottom:6px">
+      <button type="button" class="rchip${cfg.mode==='calm'?' on':''}" data-drive-mode="calm">${cfg.mode==='calm'?'✓ ':''}🌿 标准慢热</button>
+      <button type="button" class="rchip${cfg.mode==='proactive'?' on':''}" data-drive-mode="proactive">${cfg.mode==='proactive'?'✓ ':''}🔥 主动推倒</button>
+      <button type="button" class="rchip${cfg.mode==='corrupt'?' on':''}" data-drive-mode="corrupt">${cfg.mode==='corrupt'?'✓ ':''}💜 主动恶堕调教</button>
+    </div>
+    <div class="p-desc" style="font-size:12px;line-height:1.6">${desc}</div>
+    ${cfg.mode === 'corrupt' ? `
+      <div class="rchip-row" style="gap:5px;margin-top:8px;align-items:center">
+        <span style="font-size:11px;opacity:.82">调教节奏：</span>
+        <button type="button" class="rchip${cfg.pace==='slow'?' on':''}" data-drive-pace="slow">${cfg.pace==='slow'?'✓ ':''}慢热反差</button>
+        <button type="button" class="rchip${cfg.pace==='normal'?' on':''}" data-drive-pace="normal">${cfg.pace==='normal'?'✓ ':''}标准节奏</button>
+        <button type="button" class="rchip${cfg.pace==='fast'?' on':''}" data-drive-pace="fast">${cfg.pace==='fast'?'✓ ':''}速通融化</button>
+      </div>
+      <div class="rchip-row" style="gap:5px;margin-top:7px;align-items:center">
+        <span style="font-size:11px;opacity:.82">${isFem?'女性/魔物娘':'男性'}恶堕扩展（${onCnt}/6 已选 · 未选硬禁）：</span>
+        <button type="button" class="rchip" data-drive-xp-all="1">全选</button>
+        <button type="button" class="rchip" data-drive-xp-all="0">清空</button>
+      </div>
+      <div class="rchip-row" style="gap:5px;margin-top:5px">
+        ${defs.map(x => {
+          const on = !!bag[x.k];
+          return `<button type="button" class="rchip${on?' on':''}" data-drive-xp="${x.k}" title="${esc(x.d)}">${on?'✓ ':''}${x.ico} ${x.n}</button>`;
+        }).join('')}
+      </div>
+    ` : ''}
+  </div>`;
+}
+function bindHome(root){
+  if(!root) return;
+  const box = root.querySelector('[data-home-drive-box]');
+  if(!box) return;
+  const refreshHome = ()=>{
+    const sc = insertEl ? insertEl.scrollTop : 0;
+    openInsert('home');
+    if(insertEl) insertEl.scrollTop = sc;
+  };
+  box.querySelectorAll('[data-drive-mode]').forEach(b => b.addEventListener('click', async ()=>{
+    const nextMode = b.dataset.driveMode;
+    const p = Stat.get('主角', g(D,'schemaDefaults.主角', {})) || {};
+    const isFem = modianHeroGenderInfo(p).isFemaleOrMamono;
+    const cur = modianGetDriveCfg(p);
+    const patch = { mode: nextMode };
+    if(nextMode === 'corrupt'){
+      const defs = isFem ? DRIVE_FEM_XP_DEFS : DRIVE_MALE_XP_DEFS;
+      const bag = isFem ? cur.femXp : cur.maleXp;
+      if(!defs.some(x => bag[x.k])){
+        const allOn = {};
+        defs.forEach(x => { allOn[x.k] = true; });
+        if(isFem) patch.femXp = allOn; else patch.maleXp = allOn;
+      }
+    }
+    await modianSetDriveCfg(patch);
+    refreshHome();
+    const label = nextMode === 'corrupt' ? '💜 主动恶堕调教' : (nextMode === 'proactive' ? '🔥 主动狩猎 · 直球推倒' : '🌿 标准慢热');
+    notify(`已切换为「${label}」，下一轮对话立即生效`, 'gild', 2800);
+  }));
+  box.querySelectorAll('[data-drive-pace]').forEach(b => b.addEventListener('click', async ()=>{
+    await modianSetDriveCfg({ pace: b.dataset.drivePace });
+    refreshHome();
+  }));
+  box.querySelectorAll('[data-drive-xp]').forEach(b => b.addEventListener('click', async ()=>{
+    const p = Stat.get('主角', g(D,'schemaDefaults.主角', {})) || {};
+    const isFem = modianHeroGenderInfo(p).isFemaleOrMamono;
+    const cur = modianGetDriveCfg(p);
+    const k = b.dataset.driveXp;
+    if(isFem) await modianSetDriveCfg({ femXp: { [k]: !cur.femXp[k] } });
+    else await modianSetDriveCfg({ maleXp: { [k]: !cur.maleXp[k] } });
+    refreshHome();
+  }));
+  box.querySelectorAll('[data-drive-xp-all]').forEach(b => b.addEventListener('click', async ()=>{
+    const on = b.dataset.driveXpAll === '1';
+    const p = Stat.get('主角', g(D,'schemaDefaults.主角', {})) || {};
+    const isFem = modianHeroGenderInfo(p).isFemaleOrMamono;
+    const defs = isFem ? DRIVE_FEM_XP_DEFS : DRIVE_MALE_XP_DEFS;
+    const map = {};
+    defs.forEach(x => { map[x.k] = on; });
+    if(isFem) await modianSetDriveCfg({ femXp: map });
+    else await modianSetDriveCfg({ maleXp: map });
+    refreshHome();
+  }));
+}
+
 function renderHome(){
   const w  = Stat.get('世界', g(D,'world', {}));
   const p  = Stat.get('主角', g(D,'schemaDefaults.主角', {}));
@@ -11734,6 +11977,7 @@ function renderHome(){
       ${radar8(p)}
     </div>
   </div>
+  ${renderHomeDriveCard(gInfo, p)}
   <div class="sec-title sv-cinnabar">天平速览</div>
   ${meter(gInfo.fameLabel, f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
   ${meterCentered('魔界友好度', f.魔界友好度??0)}
@@ -22429,18 +22673,51 @@ const FEM_XP_DEFS = [
   { k:'futa',        ico:'⚡', n:'扶她化',   d:'淫魔法 / 萨巴斯奇药 / 虏之果实诱发，兼具女性体感与产精供能' },
   { k:'sister',      ico:'🎀', n:'妹化',     d:'原著魅魔「姐姐大人×软萌妹妹」文化＋幼化/等级吸取粘人撒娇化' }
 ];
+const MALE_XP_DEFS = [
+  { k:'brainwash',   ico:'🧠', n:'洗脑催眠',       d:'魅魔甜香 / 梦魔幻境 / 快感放空，软化禁欲与心理防线' },
+  { k:'commonsense', ico:'📜', n:'常识修改',       d:'魔界风俗潜移默化，将昼夜欢好、贴身侍奉与被伴侣宠养视作日常' },
+  { k:'drain',       ico:'🔻', n:'等级吸取·逆转',   d:'吸取等级至Lv.1浑身发软逆转强弱，衍生上贡臣服与娇宠婴儿化照料（事后归还或暂扣调情）' },
+  { k:'crest',       ico:'💠', n:'淫纹·堕落种',     d:'种下魔之刻印 / 淫纹 / 堕落的种子，圣职与勇者破戒，身体先于嘴硬诚实发烫' },
+  { k:'captive',     ico:'⛓️', n:'温柔豢养·巢穴',   d:'蛇尾 / 蛛丝 / 粘液 / 古堡留宿软禁，包吃包住沉溺温柔乡不想离开' },
+  { k:'incubus',     ico:'🍷', n:'秘药·夜魔化加速', d:'虏之果实 / 萨巴斯媚药 / 高浓魔力密集灌注，加速推进男性夜魔化五阶与生理渴求' }
+];
 const FEM_PACE_LABELS = { slow:'慢热反差', normal:'标准节奏', fast:'速通融化' };
 function freshFem(){
-  return { mode:'oath', pace:'slow', xp:{ brainwash:false, commonsense:false, womb:false, egg:false, futa:false, sister:false } };
+  return { mode:'oath', proactive:false, pace:'slow', xp:{ brainwash:false, commonsense:false, womb:false, egg:false, futa:false, sister:false } };
 }
 function ensureFem(rObj){
   if(!rObj) return freshFem();
   if(!rObj.fem || typeof rObj.fem !== 'object') rObj.fem = freshFem();
   if(!['oath','corrupt'].includes(rObj.fem.mode)) rObj.fem.mode = 'oath';
+  rObj.fem.proactive = rObj.fem.mode === 'corrupt' ? true : !!rObj.fem.proactive;
   if(!['slow','normal','fast'].includes(rObj.fem.pace)) rObj.fem.pace = 'slow';
   if(!rObj.fem.xp || typeof rObj.fem.xp !== 'object') rObj.fem.xp = freshFem().xp;
   FEM_XP_DEFS.forEach(x=>{ rObj.fem.xp[x.k] = !!rObj.fem.xp[x.k]; });
   return rObj.fem;
+}
+function freshMaleDrive(){
+  return { mode:'calm', pace:'slow', xp:{ brainwash:false, commonsense:false, drain:false, crest:false, captive:false, incubus:false } };
+}
+function ensureMaleDrive(rObj){
+  if(!rObj) return freshMaleDrive();
+  if(!rObj.maleDrive || typeof rObj.maleDrive !== 'object') rObj.maleDrive = freshMaleDrive();
+  if(!['calm','proactive','corrupt'].includes(rObj.maleDrive.mode)) rObj.maleDrive.mode = 'calm';
+  if(!['slow','normal','fast'].includes(rObj.maleDrive.pace)) rObj.maleDrive.pace = 'slow';
+  if(!rObj.maleDrive.xp || typeof rObj.maleDrive.xp !== 'object') rObj.maleDrive.xp = freshMaleDrive().xp;
+  MALE_XP_DEFS.forEach(x=>{ rObj.maleDrive.xp[x.k] = !!rObj.maleDrive.xp[x.k]; });
+  return rObj.maleDrive;
+}
+function maleActiveXpList(md){
+  const m = md || ensureMaleDrive(R);
+  return MALE_XP_DEFS.filter(x => m.xp && m.xp[x.k]);
+}
+function maleDriveSummaryText(){
+  const m = ensureMaleDrive(R);
+  if(m.mode === 'calm') return '';
+  if(m.mode === 'proactive') return '主动狩猎·直球推倒（解除被动等待，魔物娘与堕落系角色主动设局贴近推倒）';
+  const on = maleActiveXpList(m).map(x => x.n);
+  const pTxt = FEM_PACE_LABELS[m.pace] || '慢热反差';
+  return '主动恶堕·深度调教（' + pTxt + '｜' + (on.length ? on.join(' / ') : '纯爱夜魔化调教') + '）';
 }
 function isRitualFemaleOrMamono(){
   if(!R) return false;
@@ -22462,18 +22739,52 @@ function femSummaryText(){
     const pTxt = FEM_PACE_LABELS[f.pace] || '慢热反差';
     return '恶堕纯爱·深度调教（' + pTxt + '｜' + (on.length ? on.join(' / ') : '仅纯爱渐进魔化') + '）';
   }
-  return '温柔誓约·自主魔化（满好感/誓约征求意愿' + (on.length ? ('｜另允：' + on.join(' / ')) : '') + '）';
+  return '温柔誓约·自主魔化（满好感/誓约征求意愿' + (f.proactive ? '｜🔥NPC主动推倒已开' : '') + (on.length ? ('｜另允：' + on.join(' / ')) : '') + '）';
 }
 function femPanelHtml(){
-  if(!isRitualFemaleOrMamono()) return '';
+  if(!isRitualFemaleOrMamono()){
+    const m = ensureMaleDrive(R);
+    const onCnt = maleActiveXpList(m).length;
+    return `<div class="rg-detail" style="margin:6px 0 4px">
+      <div class="rg-dt-hd"><b>💘 NPC 主动攻势与纯爱恶堕开关（男主可选）</b><span class="rchip-hint" style="margin-left:auto">默认关闭零干扰 · 游玩途中亦可在魔典「总览」随时切换</span></div>
+      <div class="rchip-row" style="margin:7px 0 4px;gap:6px">
+        <button type="button" class="rchip${m.mode==='calm'?' on':''}" data-male-mode="calm">${m.mode==='calm'?'✓ ':''}🌿 标准慢热（默认）</button>
+        <button type="button" class="rchip${m.mode==='proactive'?' on':''}" data-male-mode="proactive">${m.mode==='proactive'?'✓ ':''}🔥 主动狩猎 · 直球推倒</button>
+        <button type="button" class="rchip${m.mode==='corrupt'?' on':''}" data-male-mode="corrupt">${m.mode==='corrupt'?'✓ ':''}💜 主动恶堕 · 深度调教</button>
+      </div>
+      <p class="rit-hint" style="margin:2px 0 6px">${m.mode === 'corrupt'
+        ? '<b>主动恶堕·深度调教</b>：严守《魔物娘图鉴》纯爱无残虐无 NTR 底线；在场魔物娘与堕落系角色将主动设局推倒你，并按所选节奏与下方勾选玩法瓦解防线、加速推进夜魔化与甜蜜身心臣服。'
+        : m.mode === 'proactive'
+        ? '<b>主动狩猎·直球推倒</b>：解除原版慢热退让限制；对你有好感或盯上你的魔物娘与堕落系角色会按各自性格主动制造独处、设温柔圈套、贴身撩拨并半强硬推倒，不再被动等玩家先给信号。'
+        : '<b>标准慢热（默认）</b>：维持日常理智沟通与心防推进，NPC 尊重意愿、不强行扑倒。'}</p>
+      ${m.mode === 'corrupt' ? `<div class="rchip-row" style="margin:0 0 6px;gap:5px;align-items:center">
+        <span style="font-size:11px;opacity:.8;margin-right:2px">调教节奏：</span>
+        <button type="button" class="rchip${m.pace==='slow'?' on':''}" data-male-pace="slow">${m.pace==='slow'?'✓ ':''}慢热反差（推荐）</button>
+        <button type="button" class="rchip${m.pace==='normal'?' on':''}" data-male-pace="normal">${m.pace==='normal'?'✓ ':''}标准节奏</button>
+        <button type="button" class="rchip${m.pace==='fast'?' on':''}" data-male-pace="fast">${m.pace==='fast'?'✓ ':''}速通融化</button>
+      </div>
+      <div class="rchip-row" style="margin:2px 0 4px;gap:5px;align-items:center">
+        <span style="font-size:11px;opacity:.82;margin-right:2px">男性恶堕扩展（${onCnt}/6 已选 · 未勾选项硬性禁用）：</span>
+        <button type="button" class="rchip" data-male-xp-all="1">全选 6 项</button>
+        <button type="button" class="rchip" data-male-xp-all="0">清空</button>
+      </div>
+      <div class="rchip-row" style="margin:2px 0 4px;gap:5px">
+        ${MALE_XP_DEFS.map(x=>{
+          const on = !!(m.xp && m.xp[x.k]);
+          return `<button type="button" class="rchip${on?' on':''}" data-male-xp="${x.k}" title="${esc(x.d)}">${on?'✓ ':''}${x.ico} ${x.n}</button>`;
+        }).join('')}
+      </div>` : ''}
+    </div>`;
+  }
   const f = ensureFem(R);
   const isCorrupt = f.mode === 'corrupt';
   const onCnt = femActiveXpList(f).length;
   return `<div class="rg-detail" style="margin:6px 0 4px">
-    <div class="rg-dt-hd"><b>🌸 女性 / 魔物娘主角专属模式配置</b><span class="rchip-hint" style="margin-left:auto">覆盖人类女性 → 魔物娘化后 → 魔物娘开局全周期 · 不锁情感取向</span></div>
+    <div class="rg-dt-hd"><b>🌸 女性 / 魔物娘主角专属模式配置</b><span class="rchip-hint" style="margin-left:auto">覆盖人类女性 → 魔物娘化后 → 魔物娘开局全周期 · 局内总览可随时改</span></div>
     <div class="rchip-row" style="margin:7px 0 4px;gap:6px">
       <button type="button" class="rchip${!isCorrupt?' on':''}" data-fem-mode="oath">${!isCorrupt?'✓ ':''}🤍 温柔誓约 · 自主魔化</button>
-      <button type="button" class="rchip${isCorrupt?' on':''}" data-fem-mode="corrupt">${isCorrupt?'✓ ':''}💜 恶堕纯爱 · 深度调教</button>
+      <button type="button" class="rchip${isCorrupt?' on':''}" data-fem-mode="corrupt">${isCorrupt?'✓ ':''}💜 恶堕纯爱 · 深度调教（含主动推倒）</button>
+      ${!isCorrupt ? `<button type="button" class="rchip${f.proactive?' on':''}" data-fem-proactive="1">${f.proactive?'✓ ':''}🔥 开启 NPC 主动推倒攻势</button>` : ''}
     </div>
     <p class="rit-hint" style="margin:2px 0 6px">${isCorrupt
       ? '<b>恶堕纯爱模式</b>：严守《魔物娘图鉴》核心底线（纯爱占有×甜蜜融化，绝无死亡、残虐或 NTR），按所选节奏与下方勾选的玩法逐步引导你沉沦、魔物娘化，并在蜕变为魔物娘后继续深化姐妹/伴侣调教与互动。'
@@ -22502,7 +22813,7 @@ let R = null;
 function freshR(){
   return { step:0, tone:null, tOff:null, tlCustom:'', heroines:new Map(), identity:null, identityCustom:'',
     race:null, hero:{name:'',gender:'',age:'',appearance:'',faction:'',bg:'',outfit:'',inventory:'',skills:''},
-    fem:freshFem(),
+    fem:freshFem(), maleDrive:freshMaleDrive(),
     pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
     companion:null, compPace:'balanced', customRes: null,
@@ -22616,6 +22927,15 @@ function closeRitualNow(enter){
     try{
       if(typeof window.__modianSaveFemCfg === 'function'){
         window.__modianSaveFemCfg(isRitualFemaleOrMamono() ? ensureFem(R) : null);
+      }
+      if(typeof window.__modianSetDriveCfg === 'function'){
+        if(isRitualFemaleOrMamono()){
+          const f = ensureFem(R);
+          window.__modianSetDriveCfg({ mode: f.mode === 'corrupt' ? 'corrupt' : (f.proactive ? 'proactive' : 'calm'), pace: f.pace, femXp: Object.assign({}, f.xp) });
+        } else {
+          const m = ensureMaleDrive(R);
+          window.__modianSetDriveCfg({ mode: m.mode, pace: m.pace, maleXp: Object.assign({}, m.xp) });
+        }
       }
     }catch(e){}
     /* [修改 32c] 启程时不再清暂存（改为第一页正文到达时清），中途刷新可回到 Ⅵ 重新启程 */
@@ -23545,7 +23865,7 @@ function bodySummary(){
     ${row('命运基调', R.tone?esc(pickName(RT.tones,R.tone))+'<br><span class="sum-dim">'+esc((TONE_DIRECTIVE[R.tone]||'').split('：')[1]||'')+'</span>':'', 0)}
     ${row('开局时间', timeFull, 2)}
     ${row('身份', R.identity?(esc(pickName(RT.identities,R.identity))+(R.identity==='monster'&&R.race?(' · '+esc(R.race==='__custom__'?'自定义':R.race)):'')+(R.identity==='custom'&&R.identityCustom?(' — '+esc(R.identityCustom)):'')):'', 0)}
-    ${isRitualFemaleOrMamono()?row('特化模式', esc(femSummaryText()), 0):''}
+    ${isRitualFemaleOrMamono()?row('特化模式', esc(femSummaryText()), 0):(maleDriveSummaryText()?row('特化模式', esc(maleDriveSummaryText()), 0):'')}
     ${row('主角', esc(heroBits), 0)}
     ${row('行囊', esc(R.hero.inventory), 0)}
     ${row('初始技能', esc(R.hero.skills||''), 0)}
@@ -23627,9 +23947,23 @@ function buildMsg(){
     const modeTitle = f.mode === 'corrupt' ? ('恶堕纯爱·深度调教（节奏：' + pTxt + '）') : '温柔誓约·自主魔化（满好感/缔结誓约后征求{{user}}意愿同意方才渐进魔物娘化）';
     const buffTag = f.mode === 'corrupt'
       ? ('特化模式·恶堕纯爱(' + pTxt + (onList.length ? ('｜' + onList.join('/')) : '') + ')')
-      : ('特化模式·温柔誓约' + (onList.length ? ('(' + onList.join('/') + ')') : ''));
-    msg += '女性与魔物娘特化模式：' + modeTitle + '｜全周期生效（涵盖人类女性→魔物娘化后→直接魔物娘开局→扶她阶段）｜不锁情感取向\n';
+      : ('特化模式·温柔誓约' + (f.proactive ? '·主动推倒' : '') + (onList.length ? ('(' + onList.join('/') + ')') : ''));
+    msg += '女性与魔物娘特化模式：' + modeTitle + (f.mode !== 'corrupt' && f.proactive ? '｜已开启NPC主动狩猎推倒攻势' : '') + '｜全周期生效（涵盖人类女性→魔物娘化后→直接魔物娘开局→扶她阶段）｜不锁情感取向\n';
     msg += '特化扩展玩法：启用[' + (onList.length ? onList.join('、') : '无') + '] ｜ 禁用[' + (offList.length ? offList.join('、') : '无') + ']（严禁主动强塞任何禁用项；首轮初始化变量时请将「' + buffTag + '」记入 主角.Buff栏 以供后续全流程持久读取）\n';
+  } else {
+    const md = ensureMaleDrive(R);
+    if(md.mode !== 'calm'){
+      const onList = maleActiveXpList(md).map(x=>x.n);
+      const offList = MALE_XP_DEFS.filter(x=>!(md.xp && md.xp[x.k])).map(x=>x.n);
+      const pTxt = FEM_PACE_LABELS[md.pace] || '慢热反差';
+      if(md.mode === 'proactive'){
+        msg += 'NPC攻势与恶堕模式：主动狩猎·直球推倒（解除被动等待，对{{user}}抱有好感或觊觎的魔物娘与堕落系角色将主动设局独处、贴身撩拨并半强硬推倒；首轮初始化变量时请将「攻势模式·主动推倒」记入 主角.Buff栏）\n';
+      } else {
+        const buffTag = '攻势模式·主动恶堕(' + pTxt + (onList.length ? ('｜' + onList.join('/')) : '') + ')';
+        msg += 'NPC攻势与恶堕模式：主动恶堕·深度调教（节奏：' + pTxt + '｜严守图鉴纯爱无死亡无残虐无NTR底线，魔物娘主动推倒并推进男性夜魔化与甜蜜身心臣服）\n';
+        msg += '男性恶堕扩展玩法：启用[' + (onList.length ? onList.join('、') : '无') + '] ｜ 禁用[' + (offList.length ? offList.join('、') : '无') + ']（严禁强塞未勾选项；首轮初始化变量时请将「' + buffTag + '」记入 主角.Buff栏）\n';
+      }
+    }
   }
   if(R.hero.age) msg += '年龄：'+R.hero.age+'\n';
   if(R.hero.appearance) msg += '外貌：'+R.hero.appearance+'\n';
@@ -23817,7 +24151,7 @@ function collectProfile(){
   return {mode:R.tone,timeline:R.tOff==null?null:(R.tOff<0?'before':'after'),tlCustom:R.tlCustom,tOff:R.tOff,heroines:heroines,layout:6,
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
-    fem:ensureFem(R),
+    fem:ensureFem(R), maleDrive:ensureMaleDrive(R),
     bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,skills:R.hero.skills||'',pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
     region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,regionCustomCont:R.regionCustomCont||'',regionCustomBiome:R.regionCustomBiome||'',regionCustomPol:R.regionCustomPol||'',mapReveal:R.mapReveal||'fog',comps:comps,customNpcs:R.customNpcs,
     companion:R.companion, compPace:R.compPace||'balanced',
@@ -23853,8 +24187,15 @@ function profileApply(d, step){
   if(d.fem && typeof d.fem === 'object'){
     nr.fem = freshFem();
     if(['oath','corrupt'].includes(d.fem.mode)) nr.fem.mode = d.fem.mode;
+    nr.fem.proactive = nr.fem.mode === 'corrupt' ? true : !!d.fem.proactive;
     if(['slow','normal','fast'].includes(d.fem.pace)) nr.fem.pace = d.fem.pace;
     if(d.fem.xp && typeof d.fem.xp === 'object') FEM_XP_DEFS.forEach(x=>{ nr.fem.xp[x.k] = !!d.fem.xp[x.k]; });
+  }
+  if(d.maleDrive && typeof d.maleDrive === 'object'){
+    nr.maleDrive = freshMaleDrive();
+    if(['calm','proactive','corrupt'].includes(d.maleDrive.mode)) nr.maleDrive.mode = d.maleDrive.mode;
+    if(['slow','normal','fast'].includes(d.maleDrive.pace)) nr.maleDrive.pace = d.maleDrive.pace;
+    if(d.maleDrive.xp && typeof d.maleDrive.xp === 'object') MALE_XP_DEFS.forEach(x=>{ nr.maleDrive.xp[x.k] = !!d.maleDrive.xp[x.k]; });
   }
   nr.hero.faction=d.faction||''; nr.hero.bg=d.bg||''; nr.hero.outfit=d.outfit||''; nr.hero.inventory=d.inventory||''; nr.hero.skills=d.skills||'';
   nr.pLevel=d.pLevel||''; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
@@ -24452,6 +24793,54 @@ function renderRitual(keepScroll){
       const f = ensureFem(R);
       const on = b.dataset.femXpAll === '1';
       FEM_XP_DEFS.forEach(x=>{ f.xp[x.k] = on; });
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-fem-proactive]').forEach(b=>b.addEventListener('click', ()=>{
+      const f = ensureFem(R);
+      f.proactive = !f.proactive;
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-male-mode]').forEach(b=>b.addEventListener('click', ()=>{
+      const m = ensureMaleDrive(R);
+      const next = ['calm','proactive','corrupt'].includes(b.dataset.maleMode) ? b.dataset.maleMode : 'calm';
+      if(m.mode !== next){
+        m.mode = next;
+        if(next === 'corrupt'){
+          if(!maleActiveXpList(m).length) MALE_XP_DEFS.forEach(x=>{ m.xp[x.k] = true; });
+          notify('已开启「主动恶堕·深度调教」（默认勾选6项男性恶堕玩法，可按偏好增减）','gild',3000);
+        } else if(next === 'proactive'){
+          notify('已开启「主动狩猎·直球推倒」（NPC将更积极设局独处与主动推倒）','gild',2800);
+        } else {
+          notify('已切回「标准慢热」（默认日常慢热节奏）','gild',2400);
+        }
+      }
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-male-pace]').forEach(b=>b.addEventListener('click', ()=>{
+      const m = ensureMaleDrive(R);
+      m.pace = ['slow','normal','fast'].includes(b.dataset.malePace) ? b.dataset.malePace : 'slow';
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-male-xp]').forEach(b=>b.addEventListener('click', ()=>{
+      const m = ensureMaleDrive(R);
+      const k = b.dataset.maleXp;
+      if(k in m.xp) m.xp[k] = !m.xp[k];
+      slot.innerHTML = femPanelHtml();
+      bindFemPanel();
+      saveDraftSoon();
+    }));
+    slot.querySelectorAll('[data-male-xp-all]').forEach(b=>b.addEventListener('click', ()=>{
+      const m = ensureMaleDrive(R);
+      const on = b.dataset.maleXpAll === '1';
+      MALE_XP_DEFS.forEach(x=>{ m.xp[x.k] = on; });
       slot.innerHTML = femPanelHtml();
       bindFemPanel();
       saveDraftSoon();
