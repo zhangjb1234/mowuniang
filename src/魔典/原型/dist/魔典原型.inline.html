@@ -6495,7 +6495,7 @@ function firstVisibleLineAfter(text, from){
    渲染位置：parseFloor 用 fcWalk 在 t 上取块，cardHtml 排在 choices 之前（正文不受影响）。
    闭合缺失（流式截断）时按文末兜底收尾，避免整卡消失。 */
 const FUNC_TAGS = '魔物生成|获得物品|获取任务|技能生成|较量面板';
-const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|game|content|options|option|choice|choices|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|thought|os|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator|ta_zh|ta_source|ta_plan|ta_time|ta_inner|ta_npc_inner|ta_record|ta_user_record|ta_choices|ta_plot|ta_bond|ta_fun|ta_explore|ta_status|ta_hub|ta_resolve|ta_noise_pad|ta_dice_settled|tw_zh|tw_source|tw_plan|tw_time|tw_inner|tw_npc_inner|tw_record|tw_user_record|tw_choices|tw_plot|tw_bond|tw_fun|tw_explore|tw_status|tw_hub|tw_resolve|wave_plan|wave_mind|wave_options|wave_summary|wave_weather|turing_weather|wave_physiology|wave_review|wave_comment|wave_parallel|wave_original|wave_translation|build|critique|parallel_world|grudge_board|whatneed|fiction_notice|math|sonnet|merge|dayevent|userhave|女性生理|改|time|judge_think';
+const FUNC_STOP_TAGS = FUNC_TAGS + '|正文|game|content|options|option|choice|choices|summary|details|UpdateVariable|update|Analysis|JSONPatch|状态栏|状态面板|StatusPlaceHolderImpl|tucao|konatan_chat|comment|SUOT|danmu|think|thinking|simple_thinking|think_nya~?|report_nya~?|thought|os|disclaimer|background|advice|finish|player|branches|small|story_scene|story_driver|acg_think|combat_driver|parallel_line_drive|parallel_line|memory_log|wlog|status|special_status|affinity|npc_log|selection|secure_log|lore_search|locator|(?:ta|tw|transam)_(?:zh|source|plan|time|inner|npc_inner|record|user_record|choices|options|select|selection|actions|branches|choice|option|opt|act|action|plot|bond|fun|explore|status|hub|resolve|noise_pad|dice_settled)|wave_plan|wave_mind|wave_options|wave_summary|wave_weather|turing_weather|wave_physiology|wave_review|wave_comment|wave_parallel|wave_original|wave_translation|build|critique|parallel_world|grudge_board|whatneed|fiction_notice|math|sonnet|merge|dayevent|userhave|女性生理|改|time|judge_think';
 const FUNC_STOP_RE = new RegExp(String.raw`<\s*\/?\s*(?:${FUNC_STOP_TAGS})(?=\s|>|\/)`, 'i');
 function sanitizeCardBody(body){
   let s = String(body || '');
@@ -6548,6 +6548,26 @@ function cleanseFloor(raw){
   let t = String(raw||'').replace(/\r\n?/g, '\n');   // 创世回廊等预设输出 CRLF，统一成 \n，否则分段正则认不出空行
   const out = { text:'', notes: [], suot: '', catNotes: [], konataNotes: [], mieNotes: [] };
   if(!t) return out;
+  let taTailOpts = [];
+  // ⓪-0 [修改 103 · UI v1230a] 畸变标签通用还原（对齐三红预设「畸变标签通用还原【TA勿关】」：因魔典直读 getChatMessages 原始文本，宿主显示正则未介入）
+  //     还原非反引号内的 &lt; / &it; / &#60; / 全角＜＞ / 缺尾尖括号闭合标签，杜绝 &lt;/ta_hub&gt; 或 &it;/ta_plot> 导致选项被吞
+  t = t.replace(/(?<!`)(?:&(?:amp;)*(?:lt|it|#0*60|#x0*3c);|＜)\s*(\/?)\s*((?:ta|tw|transam)_[a-z0-9_]+|options?|choices?|selection|正文)\b([^＞>&`\n]{0,120}?)(?:&(?:amp;)*(?:gt|#0*62|#x0*3e);|＞|>)/gi, '<$1$2$3>')
+       .replace(/(?<!`)<\s*(\/?)\s*((?:ta|tw|transam)_[a-z0-9_]+|options?|choices?|selection|正文)\b([^＞>&`\n]{0,120}?)(?:&(?:amp;)*(?:gt|#0*62|#x0*3e);|＞)/gi, '<$1$2$3>')
+       .replace(/(?<!`)<\/\s*((?:ta|tw|transam)_[a-z0-9_]+|options?|choices?)[ \t]*(?=\n|$)/gi, '</$1>');
+  // 若玩家误将三红预设「四向建议只追加不发」关掉了仅格式显示，导致原文被写成 ```html <!doctype html>... 按钮页，先提取选项文字再清代码块
+  if(/<!doctype\s+html>/i.test(t) && /(?:ta[-_]choice|transam|四向|data-choice|data-text)/i.test(t)){
+    t = t.replace(/```html\s*<!doctype\s+html>[\s\S]*?(?:```|$)/gi, (blk)=>{
+      const found = [];
+      for(const bm of blk.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button\s*>/gi)){
+        const attrTxt = ((bm[1].match(/\bdata-(?:text|choice|prompt|val|action)\s*=\s*["']([^"']+)["']/i)||[])[1]||'').trim();
+        const innerTxt = bm[2].replace(/<span\b[^>]*>[\s\S]*?<\/span\s*>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const val = (attrTxt || innerTxt).replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').trim();
+        if(val && val.length >= 2 && !/^(?:复制|发送|展开|收起|关闭|清空)$/.test(val)) found.push('> 选项：' + val);
+      }
+      if(found.length) taTailOpts.push(...found);
+      return '';
+    });
+  }
   // ⓪-a 三段式 ICOT（Kemini Dramatron）：若存在 <Interleaving>，先于全局 <think>/<thinking> 清理救出 </thinking> 之后的正文段
   if(/<Interleaving\b/i.test(t)){
     t = t.replace(/<Interleaving\b[^>]*>([\s\S]*?)(?:<\/Interleaving\s*>|$)/gi, (whole, inner)=>{
@@ -6569,19 +6589,24 @@ function cleanseFloor(raw){
     if(strayMie) t = t.slice((strayMie.index || 0) + strayMie[0].length);
     t = t.replace(new RegExp(`<(?:${MIE_THINK})\\b[^>]*>[\\s\\S]*$`, 'i'), '').replace(/<\|no-trans\|>/g, '');
   }
-  // ⓪⁷ [三红预设 TRANS-AM v2.1.0.1] 思维链/简报先截（必须早于 ⓿ 抢救：简报里常提及 <魔物生成>/<正文>）
-  const isTa = /<\/?(?:ta|tw)_(?:zh|source|plan|time|inner|npc_inner|record|user_record|choices|plot|bond|fun|explore|status|hub|resolve|noise_pad|dice_settled|speech_src|speech_zh)\b/i.test(t);
+  // ⓪⁷ [三红预设 TRANS-AM v2.1.0.1+] 思维链/简报先截（必须早于 ⓿ 抢救：简报里常提及 <魔物生成>/<正文>）
+  const isTa = /<\/?(?:ta|tw|transam)_(?:zh|source|plan|time|inner|npc_inner|record|user_record|choices|options|select|selection|actions|branches|choice|option|opt|act|action|plot|bond|fun|explore|status|hub|resolve|noise_pad|dice_settled|speech_src|speech_zh|[1-6]|slot[1-6])\b/i.test(t);
   if(isTa){
-    t = t.replace(/<((?:ta|tw)_(?:plan|dice_settled)|ta_rule_[a-z0-9_]+)\b[^>]*>[\s\S]*?<\/\1\s*>\n?/gi, '');
-    const strayTa = t.match(/<\/(?:ta|tw)_plan\s*>/i);
-    if(strayTa) t = t.slice((strayTa.index || 0) + strayTa[0].length);
-    t = t.replace(/<(?:ta|tw)_(?:plan|dice_settled)\b[^>]*>[\s\S]*$/i, '');
+    t = t.replace(/<(?:(?:ta|tw|transam)_(?:plan|dice_settled)|ta_rule_[a-z0-9_]+)\b[^>]*>[\s\S]*?<\/(?:(?:ta|tw|transam)_(?:plan|dice_settled)|ta_rule_[a-z0-9_]+)\s*>\n?/gi, '');
+    const strayTa = t.match(/<\/(?:ta|tw|transam)_plan\s*>/i);
+    if(strayTa){
+      const beforePlan = t.slice(0, strayTa.index || 0);
+      if(!/<(?:ta|tw|transam)_(?:zh|source)\b|<\s*正文\s*>/i.test(beforePlan)){
+        t = t.slice((strayTa.index || 0) + strayTa[0].length);
+      }
+    }
+    t = t.replace(/<(?:ta|tw|transam)_(?:plan|dice_settled)\b[^>]*>[\s\S]*?(?=<(?:ta|tw|transam)_(?:source|zh|time|choices|options|plot|bond|fun|explore)\b|<\s*(?:正文|options|choices)\b|$)/i, '');
   }
-  // ⓪⁸ [我即浪潮 1221-détruire] / ⓪⁹ [图灵] / ⓪¹⁰ [狐神 · 灵枢 V20] 互不抢占
-  const isFox = /<\/?(?:think_fox~?|fox_selc|fox_tip|fox_hugou|fox_front|fox-front|fox_input|fox_clock|fox_mem|fox_pw|fox_summary|fox_judge|fox_search|fox_hushen|timefox|ls_draw|fox|bi|lingshu)\b/i.test(t);
-  const isTuring = !isFox && /<\/?(?:build|critique|choices|parallel_world|grudge_board|whatneed|fiction_notice|sonnet|dayevent|userhave|judge_think|draft_mode)\b|<\/?(?:女性生理|改|段落隔离)(?=[\s>/]|$)|<time\b[^>]*>\s*(?:time|时间)\s*[:：]|<(?:turing_weather|math)\b|<!--\s*(?:校订|通过|模拟段落|草稿优化)(?=[\s:：\-]|-->|$)/i.test(t)
+  // ⓪⁸ [我即浪潮 1221-détruire] / ⓪⁹ [图灵] / ⓪¹⁰ [狐神 · 灵枢 V20] 互不抢占（对三红 isTa 严格礼让）
+  const isFox = !isTa && /<\/?(?:think_fox~?|fox_selc|fox_tip|fox_hugou|fox_front|fox-front|fox_input|fox_clock|fox_mem|fox_pw|fox_summary|fox_judge|fox_search|fox_hushen|timefox|ls_draw|fox|bi|lingshu)\b/i.test(t);
+  const isTuring = !isTa && !isFox && /<\/?(?:build|critique|choices|parallel_world|grudge_board|whatneed|fiction_notice|sonnet|dayevent|userhave|judge_think|draft_mode)\b|<\/?(?:女性生理|改|段落隔离)(?=[\s>/]|$)|<time\b[^>]*>\s*(?:time|时间)\s*[:：]|<(?:turing_weather|math)\b|<!--\s*(?:校订|通过|模拟段落|草稿优化)(?=[\s:：\-]|-->|$)/i.test(t)
     && !/<\/?wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel)\b|<!--\s*wave-clock:/i.test(t);
-  const isWave = !isFox && !isTuring && /<\/?(?:wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel|original|translation)|turing_weather)\b|<!--\s*wave-clock:|<!--\s*begin_of_Subtext_think\s*-->/i.test(t);
+  const isWave = !isTa && !isFox && !isTuring && /<\/?(?:wave_(?:plan|mind|options|summary|weather|physiology|review|comment|parallel|original|translation)|turing_weather)\b|<!--\s*wave-clock:|<!--\s*begin_of_Subtext_think\s*-->/i.test(t);
   if(isWave){
     t = t.replace(/(?:\\r\\n|\\n|\\r)+(?=\s*<\/?(?:wave_|turing_weather|content|正文))/g, '\n')
          .replace(/(<\/?(?:wave_[a-z_]+|turing_weather|content|正文)\b[^>]*>)(?:\\r\\n|\\n|\\r)+/gi, '$1\n');
@@ -6787,55 +6812,113 @@ function cleanseFloor(raw){
       t = k >= 0 ? t.slice(0, k) + '\n\n' + paras.join('\n\n') + '\n' + t.slice(k) : t + '\n\n' + paras.join('\n\n');
     }
   }
-  // ⓪⁷ 续 [三红预设 TRANS-AM v2.1.0.1] 双语对照/对白、故事时间、文中/文末 NPC 内心、四向建议与冗余块清理
+  // ⓪⁷ 续 [三红预设 TRANS-AM v2.1.0.1+] 四向建议先行抢救、双语对照/对白、故事时间、文中/文末 NPC 内心与冗余块安全清理
   if(isTa){
-    const TA_DROP = '(?:ta|tw)_(?:record|user_record|status|hub|resolve|noise_pad)';
-    t = t.replace(new RegExp(`<(${TA_DROP})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>\\n?`, 'gi'), '')
-         .replace(new RegExp(`<(?:${TA_DROP})\\b[^>]*>[\\s\\S]*$`, 'i'), '')
+    // 双语对白最先解壳：成对仅留中文译文 <ta_speech_zh>；独立解壳保字（兼容选项内偶发双语标签）
+    t = t.replace(/<(?:ta|tw|transam)_speech_src\b[^>]*>[\s\S]*?<\/(?:ta|tw|transam)_speech_src\s*>\s*<(?:ta|tw|transam)_speech_zh\b[^>]*>([\s\S]*?)<\/(?:ta|tw|transam)_speech_zh\s*>/gi, '$1')
+         .replace(/<\/?(?:ta|tw|transam)_speech_(?:src|zh)\b[^>]*>/gi, '');
+    // [修改 103] 四向行动建议先行提取（早于 TA_DROP / <ta_npc_inner> / <ta_details>，彻底杜绝 <ta_hub> 或 <ta_record> 漏闭合把 <ta_choices> 一并吞没！）
+    const taChoiceSlot = { plot:'剧情', bond:'关系', fun:'整活', explore:'探索' };
+    const normTaLabel = (rawLbl, fallbackSlot)=>{
+      let s = String(rawLbl || '').replace(/^\s*选项\s*[0-9一二三四五六七八九十]+[ \t|｜·:：-]*/, '').replace(/[:：\[\]【】]/g, '').trim();
+      if(!s && fallbackSlot) s = taChoiceSlot[String(fallbackSlot).toLowerCase()] || '';
+      if(s.length > 6) s = s.slice(0, 6);
+      return s || '选项';
+    };
+    const pushTaOptLine = (rawTxt, slotKey, attrStr)=>{
+      let txt = String(rawTxt || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if(!txt) return;
+      let attrLbl = '';
+      if(attrStr){
+        const am = String(attrStr).match(/\b(?:label|title|name|type|tag|group)\s*=\s*["']([^"']+)["']/i);
+        if(am) attrLbl = am[1].trim();
+      }
+      // 剥除行首形如 `[选项1 | 推进剧情]`、`【推进剧情】`、`1. [推进剧情]`、`> 剧情：` 的前置分类头
+      let inlineLbl = '';
+      const brkM = txt.match(/^(?:>\s*)?(?:[0-9０-９]{1,2}\s*[.．、)）]\s*|[A-Fa-f]\s*[.．、)）]\s*|[-*•]\s*)?(?:\[\s*([^\]\n]{1,18})\s*\]|【\s*([^】\n]{1,18})\s*】)\s*[:：]?\s*([\s\S]+)$/);
+      if(brkM){
+        const cand = (brkM[1] || brkM[2] || '').trim();
+        // 保留 `[魅力]` / `[灵感]` 属性检定门槛在正文内（若为 `选项1 | 推进剧情` 或纯路线词才提为徽章）
+        if(/选项|[|｜]|推进|剧情|关系|回应|搞事|整活|自由|探索|路线|行动|反击|试探/.test(cand)){
+          inlineLbl = cand.includes('|') || cand.includes('｜') ? cand.split(/[|｜]/).pop().trim() : cand;
+          txt = brkM[3].trim();
+        }
+      }else{
+        const colM = txt.match(/^(?:>\s*)?(?:[0-9０-９]{1,2}\s*[.．、)）]\s*|[A-Fa-f]\s*[.．、)）]\s*|[-*•]\s*)?(选项[0-9一二三四五六七八九十]+|推进剧情|剧情|关系回应|关系|搞事情|整活|自由探索|探索)\s*[:：]\s*([\s\S]+)$/);
+        if(colM){
+          inlineLbl = /^选项/.test(colM[1]) ? '' : colM[1];
+          txt = colM[2].trim();
+        }else{
+          txt = txt.replace(/^(?:>\s*)?(?:[0-9０-９]{1,2}\s*[.．、)）]\s*|[A-Fa-f]\s*[.．、)）]\s*|[-*•]\s+)/, '').trim();
+        }
+      }
+      if(!txt) return;
+      const lbl = normTaLabel(attrLbl || inlineLbl, slotKey);
+      taTailOpts.push('> ' + lbl + '：' + txt);
+    };
+    const parseTaChoiceBlock = (inner)=>{
+      const before = taTailOpts.length;
+      const subRe = /<(?:(?:ta|tw|transam)_([a-z0-9_]+)|(option|choice|opt|item|li))\b([^>]*)>([\s\S]*?)(?:<\/(?:(?:ta|tw|transam)_[a-z0-9_]+|option|choice|opt|item|li)\s*>|(?=<(?:(?:ta|tw|transam)_[a-z0-9_]+|option|choice|opt|item|li)\b|$))/gi;
+      let sm;
+      while((sm = subRe.exec(inner))){
+        const slotKey = (sm[1] || sm[2] || '').toLowerCase();
+        if(/^(?:choices|options|select|selection|actions|branches)$/.test(slotKey)) continue;
+        pushTaOptLine(sm[4], slotKey, sm[3]);
+      }
+      if(taTailOpts.length === before){
+        String(inner || '').split('\n').forEach(line=>{
+          const s = line.trim();
+          if(!s || /^\/?\*/.test(s) || /^<!--/.test(s)) return;
+          pushTaOptLine(s, '', '');
+        });
+      }
+    };
+    const TA_CHOICE_BOX = '(?:ta|tw|transam)_(?:choices|options|select|selection|actions|branches)';
+    const TA_NEXT_GUARD = '(?=<(?:魔物生成|获得物品|获取任务|技能生成|较量面板|状态栏|状态面板|UpdateVariable|update|StatusPlaceHolderImpl|(?:ta|tw|transam)_(?:resolve|record|hub|status|npc_inner))\\b|$)';
+    t = t.replace(new RegExp(`<${TA_CHOICE_BOX}\\b[^>]*>([\\s\\S]*?)(?:<\\/${TA_CHOICE_BOX}\\s*>|${TA_NEXT_GUARD})`, 'gi'), (w, inner)=>{
+      parseTaChoiceBlock(inner);
+      return '';
+    });
+    // 兜底：AI 漏写外层 <ta_choices>、直接裸写 <ta_plot>…<ta_explore> 四向子标签（含漏写闭标签直连下一项）
+    t = t.replace(/<(?:ta|tw|transam)_(plot|bond|fun|explore)\b([^>]*)>([\s\S]*?)(?:<\/(?:ta|tw|transam)_(?:plot|bond|fun|explore)\s*>|(?=<(?:ta|tw|transam)_[a-z0-9_]+\b|<\s*\/?\s*(?:正文|options|choices|魔物生成|获得物品|获取任务|技能生成|较量面板|状态栏|UpdateVariable|update)\b|$))/gi, (w, slot, attrs, body)=>{
+      pushTaOptLine(body, slot, attrs);
+      return '';
+    });
+    const TA_STOP_TAIL = '(?=<(?:ta|tw|transam)_(?:zh|source|time|choices|options|plot|bond|fun|explore)\\b|<\\s*(?:正文|options|choices|魔物生成|获得物品|获取任务|技能生成|较量面板|状态栏|UpdateVariable|update)\\b|$)';
+    const TA_DROP = '(?:ta|tw|transam)_(?:record|user_record|status|hub|resolve|noise_pad)';
+    t = t.replace(new RegExp(`<${TA_DROP}\\b[^>]*>[\\s\\S]*?<\\/${TA_DROP}\\s*>\\n?`, 'gi'), '')
+         .replace(new RegExp(`<${TA_DROP}\\b[^>]*>[\\s\\S]*?${TA_STOP_TAIL}`, 'gi'), '')
          .replace(/<!--\s*<tableEdit>[\s\S]*?<\/tableEdit>\s*-->\n?/gi, '');
     // 双语对照：存在 <ta_zh>/<tw_zh> 时移除 <ta_source>/<tw_source> 原文段落（只留中文译文）；若无中文块则保留外文兜底
-    if(/<(?:ta|tw)_zh\b/i.test(t)){
-      t = t.replace(/<((?:ta|tw)_source)\b[^>]*>[\s\S]*?<\/\1\s*>[ \t]*\n?/gi, '')
-           .replace(/<(?:ta|tw)_source\b[^>]*>[\s\S]*$/i, '');
+    if(/<(?:ta|tw|transam)_zh\b/i.test(t)){
+      t = t.replace(/<(?:ta|tw|transam)_source\b[^>]*>[\s\S]*?<\/(?:ta|tw|transam)_source\s*>[ \t]*\n?/gi, '')
+           .replace(new RegExp(`<(?:ta|tw|transam)_source\\b[^>]*>[\\s\\S]*?${TA_STOP_TAIL}`, 'gi'), '');
     }else{
-      t = t.replace(/<\/?(?:ta|tw)_source\b[^>]*>/gi, '');
+      t = t.replace(/<\/?(?:ta|tw|transam)_source\b[^>]*>/gi, '');
     }
-    // 双语对白：成对出现时仅留中文译文 <ta_speech_zh>；独立出现时解壳保字
-    t = t.replace(/<(?:ta|tw)_speech_src\b[^>]*>[\s\S]*?<\/(?:ta|tw)_speech_src\s*>\s*<(?:ta|tw)_speech_zh\b[^>]*>([\s\S]*?)<\/(?:ta|tw)_speech_zh\s*>/gi, '$1')
-         .replace(/<\/?(?:ta|tw)_speech_(?:src|zh)\b[^>]*>/gi, '');
-    // 文末 NPC 内心面板 → 收到页末默认折叠区 out.taInner；流式未闭合先不显示
+    // 文末 NPC 内心面板 → 收到页末默认折叠区 out.taInner；未闭合时在下一个结构标签前安全截断
     const taInners = [];
-    t = t.replace(/<((?:ta|tw)_npc_inner)\b[^>]*>([\s\S]*?)<\/\1\s*>\n?/gi, (w, tag, b)=>{
+    t = t.replace(/<(?:ta|tw|transam)_npc_inner\b[^>]*>([\s\S]*?)<\/(?:ta|tw|transam)_npc_inner\s*>\n?/gi, (w, b)=>{
       b = b.trim(); if(b) taInners.push(b); return '';
-    }).replace(/<(?:ta|tw)_npc_inner\b[^>]*>[\s\S]*$/i, '');
+    }).replace(new RegExp(`<(?:ta|tw|transam)_npc_inner\\b[^>]*>[\\s\\S]*?${TA_STOP_TAIL}`, 'gi'), '');
     if(taInners.length) out.taInner = taInners;
     // 文中穿插 NPC 内心 <ta_inner>…</ta_inner> → 交给 ②½ 转为原位默认折叠「内心」
-    t = t.replace(/<((?:ta|tw)_inner)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (w, tag, b)=>{
+    t = t.replace(/<(?:ta|tw|transam)_inner\b[^>]*>([\s\S]*?)<\/(?:ta|tw|transam)_inner\s*>/gi, (w, b)=>{
       b = b.trim(); return b ? ('\n<thought>' + b + '</thought>\n') : '';
-    }).replace(/<(?:ta|tw)_inner\b[^>]*>[\s\S]*$/i, '');
-    // 四向行动建议 <ta_choices> → <options>（剧情/关系/整活/探索）
-    const taChoiceSlot = { plot:'剧情', bond:'关系', fun:'整活', explore:'探索' };
-    t = t.replace(/<((?:ta|tw)_choices)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (w, tag, inner)=>{
-      const opts = [];
-      for(const cm of inner.matchAll(/<(?:ta|tw)_(plot|bond|fun|explore)\b[^>]*>([\s\S]*?)<\/(?:ta|tw)_\1\s*>/gi)){
-        const txt = cm[2].replace(/\s*\n\s*/g, ' ').trim();
-        if(txt) opts.push('> ' + (taChoiceSlot[cm[1].toLowerCase()] || '选项') + '：' + txt);
-      }
-      return opts.length ? ('\n<options>\n' + opts.join('\n') + '\n</options>\n') : '';
-    }).replace(/<(?:ta|tw)_choices\b[^>]*>[\s\S]*$/i, '');
+    }).replace(new RegExp(`<(?:ta|tw|transam)_inner\\b[^>]*>[\\s\\S]*?${TA_STOP_TAIL}`, 'gi'), '');
     // 故事时间 <ta_time> → 首条提作章节场景标头，后续中段跳时留作独立『时间』行
     let firstTaTime = '';
-    t = t.replace(/<((?:ta|tw)_time)\b[^>]*>([\s\S]*?)<\/\1\s*>[ \t]*\n?/gi, (w, tag, b)=>{
+    t = t.replace(/<(?:ta|tw|transam)_time\b[^>]*>([\s\S]*?)<\/(?:ta|tw|transam)_time\s*>[ \t]*\n?/gi, (w, b)=>{
       b = b.replace(/\s+/g, ' ').trim();
       if(!b) return '';
       const line = '『' + b + '』';
       if(!firstTaTime){ firstTaTime = line; return ''; }
       return '\n' + line + '\n';
-    }).replace(/<(?:ta|tw)_time\b[^>]*>[\s\S]*$/i, '');
+    }).replace(/<(?:ta|tw|transam)_time\b[^>]*>[^\n]*$/i, '');
     // 正文壳 <ta_zh> / <tw_zh>：支持多段双语对译拼接成单一 <正文> 块；已有 <正文> 时直接剥壳
-    if(!/<\s*正文\s*>/.test(t) && /<(?:ta|tw)_zh\b/i.test(t)){
+    if(!/<\s*正文\s*>/.test(t) && /<(?:ta|tw|transam)_zh\b/i.test(t)){
       const zhSegs = [];
-      t = t.replace(/<((?:ta|tw)_zh)\b[^>]*>([\s\S]*?)(?:<\/\1\s*>|$)/gi, (w, tag, b)=>{
+      t = t.replace(/<(?:ta|tw|transam)_zh\b[^>]*>([\s\S]*?)(?:<\/(?:ta|tw|transam)_zh\s*>|(?=<(?:ta|tw|transam)_(?:source|zh|npc_inner|record|user_record|status|hub|choices|options|resolve)\b|<\s*(?:options|choices|魔物生成|获得物品|获取任务|技能生成|较量面板|状态栏|UpdateVariable|update)\b|$))/gi, (w, b)=>{
         b = b.trim(); if(b) zhSegs.push(b); return '';
       });
       if(zhSegs.length){
@@ -6844,7 +6927,7 @@ function cleanseFloor(raw){
         firstTaTime = '';
       }
     }else{
-      t = t.replace(/<\/?(?:ta|tw)_zh\b[^>]*>/gi, '');
+      t = t.replace(/<\/?(?:ta|tw|transam)_zh\b[^>]*>/gi, '');
     }
     if(firstTaTime){
       const bm = t.match(/<\s*正文\s*>/);
@@ -7361,6 +7444,10 @@ t = t.replace(/<Interleaving>([\s\S]*?)(?:<\/Interleaving\s*>|$)/gi, (whole, inn
        .replace(/<Interleaving>[\s\S]*$/i, '')
        .replace(/<\/?Interleaving>\n?/gi, '')
        .replace(/<\/?content\b[^>]*>/gi, '');
+  // [修改 103] 三红预设选项在 ⑤ <details>/注释滤净之后拼回文末，即便原消息把 <ta_choices> 包进 <details> 也绝不丢失
+  if(taTailOpts.length){
+    t = t.replace(/\s+$/, '') + '\n<options>\n' + taTailOpts.join('\n') + '\n</options>\n';
+  }
   // ⓿ 归位：五个功能标签按原出现顺序拼回文末（正文行为完全不变）
   if(held.length){
     const heldTxt = held.map(x=>`<${x.name}>\n${x.body.trim()}\n</${x.name}>`).join('\n');
@@ -7662,18 +7749,18 @@ function parseFloor(raw){
     // 正文唯一来源是 <正文></正文>；无正文块时兜底全文（剥功能标签壳）。
     body = t;
     TAGNAMES.forEach(n=>{ if(n!=='正文') body = body.replace(new RegExp(String.raw`<\s*${n}\s*>[\s\S]*?(?:<\/\s*${n}\s*>|$)`,'gi'),''); });
-    // [修改 25] 无 <正文> 兜底时，选项块也从书页正文里剥掉（选项照旧从全文 t 里取，按钮不受影响）
-    body = body.replace(/<options\b[^>]*>[\s\S]*?(?:<\/options\s*>|$)/gi, '')
+    // [修改 25 / 103] 无 <正文> 兜底时，选项块（含 <choices>）也从书页正文里剥掉（选项照旧从全文 t 里取，按钮不受影响）
+    body = body.replace(/<(?:options|choices)\b[^>]*>[\s\S]*?(?:<\/(?:options?|choices?)\s*>|$)/gi, '')
                .replace(/<option\b[^>]*>[\s\S]*?<\/option\s*>/gi, '')
-               .replace(/<choice>[\s\S]*?<\/choice>/gi, '');
+               .replace(/<choice\b[^>]*>[\s\S]*?<\/choice\s*>/gi, '');
   }
   body = body.replace(/<\s*\/?\s*(正文|content)\s*>/gi,'');
-  // [修改 39] 选项块写进了 <正文> 里（小猫之神 2.x 常见）：书页正文不再印出 <options> / <option> / <choice> 原文。
+  // [修改 39 / 103] 选项块写进了 <正文> 里（小猫之神 2.x 常见）：书页正文不再印出 <options> / <choices> / <option> / <choice> 原文。
   //   选项签照旧从全文 t 里取，按钮不受影响；正文里没有这几个标签的楼层结果不变
-  if(bodies.length) body = body.replace(/<options\b[^>]*>[\s\S]*?(?:<\/options\s*>|$)/gi, '')
+  if(bodies.length) body = body.replace(/<(?:options|choices)\b[^>]*>[\s\S]*?(?:<\/(?:options?|choices?)\s*>|$)/gi, '')
                                .replace(/<option\b[^>]*>[\s\S]*?(?:<\/option\s*>|$)/gi, '')
-                               .replace(/<\/?options?\b[^>]*>/gi, '')
-                               .replace(/<choice>[\s\S]*?<\/choice>/gi, '');
+                               .replace(/<\/?(?:options?|choices?)\b[^>]*>/gi, '')
+                               .replace(/<choice\b[^>]*>[\s\S]*?<\/choice\s*>/gi, '');
   // [修改 3] 正文里残留的 <状态栏> 块 / <状态面板/> 以及误混入正文的 <UpdateVariable>/<Analysis>/<JSONPatch> 不进书页
   body = body.replace(/<\s*状态栏\s*>[\s\S]*?(?:<\/\s*状态栏\s*>|$)/gi,'')
              .replace(/<\s*\/?\s*状态面板\s*\/?>/gi,'')
@@ -7742,31 +7829,61 @@ function parseFloor(raw){
     if(cm[1]==='较量面板'){ try{ p.cert = JSON.parse(cleanInner); }catch(e){ p.cert = null; } }
     r.cards.push({tag: cm[1], cls: meta[0], title: meta[1], latin: meta[2], ...p});
   }
-  // 选项（多路并取 + 去重，对齐蓝本 parseOptions）
+  // 选项（多路并取 + 去重，对齐蓝本 parseOptions；[修改 103] 支持多块 <options>/<choices>、漏写闭合或误闭合为 </option>、以及 </正文> 外的裸四向选项行）
   const CN = '一二三四五六七八九十';
   const pushOpt = (text, label)=>{
-    text = (text||'').replace(/<\/?option\b[^>]*>/gi,'').replace(/\*\*/g,'').trim();
+    text = (text||'').replace(/<\/?(?:options?|choices?)\b[^>]*>/gi,'').replace(/\*\*/g,'').trim();
     if(!text || r.options.some(o=>o.text===text)) return;
-    r.options.push({ label: label || ('选项' + (CN[r.options.length]||r.options.length+1)), text });
+    let lbl = String(label || '').replace(/[:：]/g, '').trim();
+    if(lbl.length > 6) lbl = lbl.slice(0, 6);
+    r.options.push({ label: lbl || ('选项' + (CN[r.options.length]||r.options.length+1)), text });
   };
-  if(cl.suot) cl.suot.split(/\r?\n/).forEach(l=>pushOpt(l.replace(SUOT_INDEX_RE,'')));
-  const obm = t.match(/<options\b[^>]*>([\s\S]*?)<\/options\s*>/i);
-  if(obm){
-    const inner = obm[1];
+  const parseOptContainerInner = (inner)=>{
     let matched = false;
-    for(const m of inner.matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)){ pushOpt(m[1]); matched = true; }
-    if(!matched) {
+    for(const m of inner.matchAll(/<(?:option|choice)\b[^>]*>([\s\S]*?)<\/(?:option|choice)\s*>/gi)){ pushOpt(m[1]); matched = true; }
+    if(!matched){
       inner.split(/\r?\n/).forEach(line=>{
-        const m = line.trim().match(/^>\s*([^:：]{1,6})\s*[:：]\s*(.+)$/);
-        if(m){ pushOpt(m[2], m[1]); matched = true; }
+        const s = line.trim();
+        if(!s) return;
+        const m = s.match(/^>\s*([^:：\n]{1,12})\s*[:：]\s*(.+)$/);
+        if(m){ pushOpt(m[2], m[1]); matched = true; return; }
+        const bm = s.match(/^(?:[0-9０-９]{1,2}\s*[.．、)）]\s*|[A-Fa-f]\s*[.．、)）]\s*|[-*•]\s*)?(?:\[\s*选项\s*[0-9一二三四五六七八九十]+(?:\s*[|｜·:：-]\s*([^\]]{1,12}))?\s*\]|【\s*选项\s*[0-9一二三四五六七八九十]+(?:\s*[|｜·:：-]\s*([^】]{1,12}))?\s*】)\s*[:：]?\s*(.+)$/);
+        if(bm){ pushOpt(bm[3], bm[1] || bm[2] || ''); matched = true; }
       });
     }
-    if(!matched) inner.split(/\r?\n/).filter(s=>s.trim()).forEach(s=>pushOpt(s));
+    if(!matched){
+      inner.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).forEach(s=>{
+        pushOpt(s.replace(/^(?:>\s*)?(?:[0-9０-９]{1,2}\s*[.．、)）]\s*|[A-Fa-f]\s*[.．、)）]\s*|[-*•]\s+)/, ''));
+      });
+    }
+  };
+  if(cl.suot) cl.suot.split(/\r?\n/).forEach(l=>pushOpt(l.replace(SUOT_INDEX_RE,'')));
+  const OPT_BOX_RE = /<(options|choices)\b[^>]*>([\s\S]*?)(?:<\/(?:options?|choices?)\s*>|(?=<(?:UpdateVariable|update|状态栏|状态面板|StatusPlaceHolderImpl|魔物生成|获得物品|获取任务|技能生成|较量面板)\b|$))/gi;
+  for(const obm of t.matchAll(OPT_BOX_RE)){
+    parseOptContainerInner(obm[2]);
   }
   for(const m of t.matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)) pushOpt(m[1]);
   const cblk = t.match(/<choice>([\s\S]*?)<\/choice>/);
   if(cblk && cblk[1].includes('\n')) cblk[1].split(/\r?\n/).filter(s=>s.trim()).forEach(s=>pushOpt(s));
   for(const m of t.matchAll(/<choice>([^<]+?)<\/choice>/g)) pushOpt(m[1]);
+  // 兜底：当整楼未检出标签化选项时，仅在 </正文> 之外的非功能尾部识别显式 `> 选项一：…` 或 `[选项1 | 推进剧情] …` 裸选项列表（绝不碰正文与 MVU Analysis）
+  if(!r.options.length && bodies.length){
+    const lastBodyEnd = t.lastIndexOf('</正文>');
+    if(lastBodyEnd >= 0){
+      let tail = t.slice(lastBodyEnd + 5)
+        .replace(/<\s*(?:魔物生成|获得物品|获取任务|技能生成|较量面板|状态栏|UpdateVariable|update|Analysis|JSONPatch)\b[^>]*>[\s\S]*?(?:<\/\s*(?:魔物生成|获得物品|获取任务|技能生成|较量面板|状态栏|UpdateVariable|update|Analysis|JSONPatch)\s*>|$)/gi, '');
+      const candOpts = [];
+      tail.split(/\r?\n/).forEach(line=>{
+        const s = line.trim();
+        if(!s) return;
+        const m1 = s.match(/^>\s*(选项[0-9一二三四五六七八九十]+|推进剧情|剧情|关系回应|关系|搞事情|整活|自由探索|探索)\s*[:：]\s*(.+)$/);
+        if(m1){ candOpts.push([m1[2], /^选项/.test(m1[1]) ? '' : m1[1]]); return; }
+        const m2 = s.match(/^(?:>\s*)?(?:[0-9０-９]{1,2}\s*[.．、)）]\s*|[-*•]\s*)?(?:\[\s*选项\s*[0-9一二三四五六七八九十]+(?:\s*[|｜·:：-]\s*([^\]]{1,12}))?\s*\]|【\s*选项\s*[0-9一二三四五六七八九十]+(?:\s*[|｜·:：-]\s*([^】]{1,12}))?\s*】)\s*[:：]?\s*(.+)$/);
+        if(m2){ candOpts.push([m2[3], m2[1] || m2[2] || '']); }
+      });
+      if(candOpts.length >= 2) candOpts.forEach(([txt, lbl])=>pushOpt(txt, lbl));
+    }
+  }
   /* [修改 3] 状态栏文本兜底：取最后一个「已闭合」的 <状态栏> 块（未闭合 = 流式中，不显示半截） */
   { const sbAll = [...t.matchAll(/<\s*状态栏\s*>([\s\S]*?)<\/\s*状态栏\s*>/gi)];
     r.statusText = sbAll.length ? sbAll[sbAll.length-1][1].trim() : ''; }
@@ -9639,7 +9756,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1228d';   // [修改 102] 全性别通用「NPC主动推倒 & 纯爱恶堕调教」双端实时开关（开局仪典 + 魔典总览局内随时切换 + 0损耗条件蓝灯覆写）
+const UI_VER = '1230a';   // [修改 102/103] 全性别NPC主动推倒与纯爱恶堕双端开关 + 三红预设(TRANS-AM)全变体/畸变标签/未闭合块选项解析修复
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome, bind: bindHome},

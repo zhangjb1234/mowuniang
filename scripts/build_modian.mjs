@@ -1287,7 +1287,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1228d'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1230a'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1328,6 +1328,36 @@ for (const rule of REQUIRED_DIST_CSS) {
   {
     for (const tok of ['mge_drive_cfg_v1', 'DRIVE_MALE_XP_DEFS', '__modianGetDriveCfg', '__modianSetDriveCfg', 'renderHomeDriveCard', 'bindHome', 'data-drive-mode', 'data-male-mode', 'data-fem-proactive', 'MALE_XP_DEFS', 'NPC攻势与恶堕模式：', '男性恶堕扩展玩法：']) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6p FAIL] Missing all-gender proactive/corruption toggle token in dist: ${tok}`);
+    }
+  }
+  // Gate 6q: TRANS-AM (三红预设) 14 real-world malformed / unclosed / variant option edge-cases
+  {
+    const taBase = '<ta_plan>[THINK]\n简报</ta_plan>\n<ta_zh><ta_time>圣历3048年4月2日 10:30</ta_time>\n正文段落测试。</ta_zh>\n';
+    const taCases = [
+      ['escaped </ta_hub> before <ta_choices>', taBase + '<ta_hub>{"version":1}&lt;/ta_hub&gt;\n<ta_record>摘要</ta_record>\n<ta_choices><ta_plot>选项A</ta_plot><ta_bond>选项B</ta_bond><ta_fun>选项C</ta_fun><ta_explore>选项D</ta_explore></ta_choices>', 4],
+      ['mismatched ta_record / tw_record', taBase + '<ta_record>摘要</tw_record>\n<ta_choices><ta_plot>选项A</ta_plot><ta_bond>选项B</ta_bond></ta_choices>', 2],
+      ['unclosed </ta_choices> at tail', taBase + '<ta_choices>\n<ta_plot>选项A</ta_plot>\n<ta_bond>选项B</ta_bond>\n<ta_fun>选项C</ta_fun>\n<ta_explore>选项D</ta_explore>', 4],
+      ['deformed &lt; / &it; / fullwidth ＜＞ tags', taBase + '&lt;ta_choices&gt;\n<ta_plot>选项A&it;/ta_plot>\n＜ta_bond＞选项B＜/ta_bond＞\n</ta_choices>', 2],
+      ['bracketed lines inside <ta_choices> without subtags', taBase + '<ta_choices>\n[选项1 | 推进剧情] 选项A\n[选项2 | 关系回应] 选项B\n[选项3 | 搞事情] 选项C\n[选项4 | 自由探索] 选项D\n</ta_choices>', 4],
+      ['<ta_choice> subtags inside <ta_choices>', taBase + '<ta_choices>\n<ta_choice>选项A</ta_choice>\n<ta_choice>选项B</ta_choice>\n<ta_choice>选项C</ta_choice>\n</ta_choices>', 3],
+      ['standalone <ta_plot>..<ta_explore> without wrapper', taBase + '<ta_plot>选项A</ta_plot>\n<ta_bond>选项B</ta_bond>\n<ta_fun>选项C</ta_fun>\n<ta_explore>选项D</ta_explore>', 4],
+      ['unclosed <ta_plot> before <ta_bond>', taBase + '<ta_choices>\n<ta_plot>选项A\n<ta_bond>选项B\n<ta_fun>选项C\n<ta_explore>选项D\n</ta_choices>', 4],
+      ['pre-rendered ```html TRANS-AM choice buttons', taBase + '```html\n<!doctype html><html lang="zh-CN"><head><title>四向建议</title></head><body><button data-text="选项A">选项A</button><button data-text="选项B">选项B</button></body></html>\n```', 2],
+      ['<ta_options> variant tag name', taBase + '<ta_options>\n1. 选项A\n2. 选项B\n3. 选项C\n</ta_options>', 3],
+      ['unclosed <ta_status> before <ta_choices>', '<ta_plan>简报</ta_plan><ta_zh><正文>正文段落</正文></ta_zh><ta_status>状态未闭合\n<ta_choices><ta_plot>选项A</ta_plot><ta_bond>选项B</ta_bond></ta_choices>', 2],
+      ['<details>-wrapped <ta_choices>', taBase + '<details><summary>行动建议</summary><ta_choices><ta_plot>选项A</ta_plot><ta_bond>选项B</ta_bond></ta_choices></details>', 2],
+      ['<choices> plural on TRANS-AM floor', taBase + '<choices>\n1. 选项A\n2. 选项B\n3. 选项C\n</choices>', 3],
+      ['bare [选项N | ...] outside </ta_zh>', taBase + '[选项1 | 推进剧情] 选项A\n[选项2 | 关系回应] 选项B\n[选项3 | 搞事情] 选项C', 3]
+    ];
+    for (const [label, sample, expectedLen] of taCases) {
+      const res = sb._parseFloor(sample);
+      if (!res.options || res.options.length !== expectedLen || res.options[0].text !== '选项A') {
+        throw new Error(`[Gate 6q FAIL] TRANS-AM case "${label}" expected ${expectedLen} options starting with 选项A, got: ${JSON.stringify(res.options)}`);
+      }
+      const proseDump = JSON.stringify(res.flow);
+      if (/选项A|ta_choices|ta_plot|doctype/i.test(proseDump)) {
+        throw new Error(`[Gate 6q FAIL] TRANS-AM case "${label}" leaked option markup into prose: ${proseDump}`);
+      }
     }
   }
 }
