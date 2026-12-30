@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231a'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231b'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1358,7 +1358,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       }
     }
     const cloned = [...noteFreq.entries()].filter(([, c]) => c > 1);
-    if (totalMapNpcs !== 1215) throw new Error(`[Gate 6o FAIL] Expected 1215 map NPCs, got ${totalMapNpcs}`);
+    if (totalMapNpcs !== 1216) throw new Error(`[Gate 6o FAIL] Expected 1216 map NPCs, got ${totalMapNpcs}`);
     if (cloned.length > 0) throw new Error(`[Gate 6o FAIL] Cloned map NPC templates detected (${cloned.length}): ${cloned[0][0].slice(0, 50)}`);
   }
   // Gate 6p: All-gender NPC Proactive Initiative & Pure-Love Corruption dual-entry toggle (Opening Ritual + Home Overview)
@@ -1459,6 +1459,42 @@ for (const rule of REQUIRED_DIST_CSS) {
     }
     const freePreset = echoPresetStats(50, 'free');
     if (freePreset.未分配点数 !== 49 || freePreset.体力上限 !== 180) throw new Error('[Gate 6r FAIL] Free-points opening tendency mismatch');
+    for (const mapTok of ['mappaAiliDreamUnlocked', 'mappaResolveVenues', '旧墓园废弃人偶工坊', '雾白梦庭（回响调律圣所）', '圣安妮小修院与草甸墓园', '梦莉亚·圣安妮', 'pnpc_aili_grace', 'pnpc_menglia']) {
+      if (!dist.includes(mapTok)) throw new Error(`[Gate 6r FAIL] Missing Mappa/Ritual sync token in dist: ${mapTok}`);
+    }
+    const aM = dist.indexOf('function mappaAiliDreamUnlocked(');
+    const bM = dist.indexOf('function mappaMobileShopSeed(', aM);
+    let mockIns = 10, mockBag = {}, mockBonds = {};
+    const ctxM = vm.createContext({
+      atlasSealAuthed: () => false,
+      mappaCovertPeekOn: () => false,
+      D: {},
+      g: () => 10,
+      Stat: {
+        get: (p) => p === '主角.资质.灵感' ? mockIns : (p === '行囊.背包' ? mockBag : (p === '羁绊' ? mockBonds : null))
+      },
+      MGE_WORLD_MAP: {
+        VENUES: {
+          vestaria: [
+            { k: '旧巷工坊', n: '温斯顿雾巷「旧墓园废弃人偶工坊」', d: '表象', ailiDynamic: true },
+            { k: '学会·报馆', n: '皇家蒸汽魔导学会 & 联合王国晚报街', d: '报馆' }
+          ]
+        }
+      }
+    });
+    vm.runInContext(dist.slice(aM, bM), ctxM);
+    if (ctxM.mappaAiliDreamUnlocked() !== false || ctxM.mappaResolveVenues('vestaria')[0].k !== '旧巷工坊') {
+      throw new Error('[Gate 6r FAIL] Insight=10 should keep Aili Dream Courtyard veiled');
+    }
+    mockIns = 14;
+    if (ctxM.mappaAiliDreamUnlocked() !== true || !ctxM.mappaResolveVenues('vestaria')[0].n.includes('雾白梦庭')) {
+      throw new Error('[Gate 6r FAIL] Insight=14 failed to reveal Aili Dream Courtyard');
+    }
+    mockIns = 10;
+    mockBag = { '雾白引梦提灯': { 数量: 1 } };
+    if (ctxM.mappaAiliDreamUnlocked() !== true) {
+      throw new Error('[Gate 6r FAIL] Lantern token failed to reveal Aili Dream Courtyard');
+    }
   }
 }
 console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, LingShu-V20, Map-NPC Natural Prose, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue, Save Migrator, World Pulse & MVU Guardian verified');
