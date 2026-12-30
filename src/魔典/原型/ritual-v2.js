@@ -3485,11 +3485,10 @@ const FEM_XP_DEFS = [
 const MALE_XP_DEFS = [
   { k:'brainwash',   ico:'🧠', n:'洗脑催眠',       d:'魅魔甜香 / 梦魔幻境 / 快感放空，软化禁欲与心理防线' },
   { k:'commonsense', ico:'📜', n:'常识修改',       d:'魔界风俗潜移默化，将昼夜欢好、贴身侍奉与被伴侣宠养视作日常' },
-  { k:'drain',       ico:'🔻', n:'等级吸取·逆转',   d:'吸取有效实力至Lv.1浑身发软逆转强弱（稳妥挂Buff不动面板底数），衍生上贡臣服与娇宠婴儿化照料' },
+  { k:'drain',       ico:'🔻', n:'等级吸取·逆转',   d:'吸取等级至Lv.1浑身发软逆转强弱，衍生上贡臣服与娇宠婴儿化照料（事后归还或暂扣调情）' },
   { k:'crest',       ico:'💠', n:'淫纹·堕落种',     d:'种下魔之刻印 / 淫纹 / 堕落的种子，圣职与勇者破戒，身体先于嘴硬诚实发烫' },
   { k:'captive',     ico:'⛓️', n:'温柔豢养·巢穴',   d:'蛇尾 / 蛛丝 / 粘液 / 古堡留宿软禁，包吃包住沉溺温柔乡不想离开' },
-  { k:'incubus',     ico:'🍷', n:'秘药·夜魔化加速', d:'虏之果实 / 萨巴斯媚药 / 高浓魔力密集灌注，加速推进男性夜魔化五阶与生理渴求' },
-  { k:'alp',         ico:'🦋', n:'性转·艾露普化',   optIn:true, d:'正典CASE:10性转（男性→夜魔→艾露普[NO.097]）：保留男儿心与记忆，身体渐变为魅魔女儿身（防雷独立项：默认不勾，需单独点亮；不强制锁取向）' }
+  { k:'incubus',     ico:'🍷', n:'秘药·夜魔化加速', d:'虏之果实 / 萨巴斯媚药 / 高浓魔力密集灌注，加速推进男性夜魔化五阶与生理渴求' }
 ];
 const FEM_PACE_LABELS = { slow:'慢热反差', normal:'标准节奏', fast:'速通融化' };
 function freshFem(){
@@ -3506,7 +3505,7 @@ function ensureFem(rObj){
   return rObj.fem;
 }
 function freshMaleDrive(){
-  return { mode:'calm', pace:'slow', xp:{ brainwash:false, commonsense:false, drain:false, crest:false, captive:false, incubus:false, alp:false } };
+  return { mode:'calm', pace:'slow', xp:{ brainwash:false, commonsense:false, drain:false, crest:false, captive:false, incubus:false } };
 }
 function ensureMaleDrive(rObj){
   if(!rObj) return freshMaleDrive();
@@ -3532,7 +3531,6 @@ function maleDriveSummaryText(){
 function isRitualFemaleOrMamono(){
   if(!R) return false;
   if(R.identity === 'human_f' || R.identity === 'monster') return true;
-  if(R.race === '艾露普') return true;
   const g = String((R.hero && R.hero.gender) || '').trim();
   const idc = String(R.identityCustom || '').trim();
   if(/(女|扶她|魔物娘|双性|少女|姑娘|娘|雌|futa)/i.test(g + ' ' + idc)) return true;
@@ -3564,9 +3562,7 @@ function femPanelHtml(){
         <button type="button" class="rchip${m.mode==='corrupt'?' on':''}" data-male-mode="corrupt">${m.mode==='corrupt'?'✓ ':''}💜 主动恶堕 · 深度调教</button>
       </div>
       <p class="rit-hint" style="margin:2px 0 6px">${m.mode === 'corrupt'
-        ? (m.xp && m.xp.alp
-            ? '<b>主动恶堕·正典艾露普性转线（CASE:10）</b>：在场魔物娘与堕落系角色将主动设局推倒与魔力浸润，按四阶推进「男性 → 夜魔 → 艾露普[NO.097]」蜕变（保留男儿心与嘴硬脸红反差，满100化为魅魔女儿身，不强制锁死取向）。'
-            : '<b>主动恶堕·深度调教</b>：严守《魔物娘图鉴》纯爱无残虐无 NTR 底线；在场魔物娘与堕落系角色将主动设局推倒你，并按所选节奏与下方勾选玩法瓦解防线、推进夜魔化与甜蜜身心臣服（未点亮「🦋 性转·艾露普化」时严禁性转）。')
+        ? '<b>主动恶堕·深度调教</b>：严守《魔物娘图鉴》纯爱无残虐无 NTR 底线；在场魔物娘与堕落系角色将主动设局推倒你，并按所选节奏与下方勾选玩法瓦解防线、加速推进夜魔化与甜蜜身心臣服。'
         : m.mode === 'proactive'
         ? '<b>主动狩猎·直球推倒</b>：解除原版慢热退让限制；对你有好感或盯上你的魔物娘与堕落系角色会按各自性格主动制造独处、设温柔圈套、贴身撩拨并半强硬推倒，不再被动等玩家先给信号。'
         : '<b>标准慢热（默认）</b>：维持日常理智沟通与心防推进，NPC 尊重意愿、不强行扑倒。'}</p>
@@ -3577,8 +3573,8 @@ function femPanelHtml(){
         <button type="button" class="rchip${m.pace==='fast'?' on':''}" data-male-pace="fast">${m.pace==='fast'?'✓ ':''}速通融化</button>
       </div>
       <div class="rchip-row" style="margin:2px 0 4px;gap:5px;align-items:center">
-        <span style="font-size:11px;opacity:.82;margin-right:2px">男性恶堕扩展（${onCnt}/${MALE_XP_DEFS.length} 已选 · 性转防雷需单独点亮 · 未勾选项硬性禁用）：</span>
-        <button type="button" class="rchip" data-male-xp-all="1">常规 6 项全选</button>
+        <span style="font-size:11px;opacity:.82;margin-right:2px">男性恶堕扩展（${onCnt}/6 已选 · 未勾选项硬性禁用）：</span>
+        <button type="button" class="rchip" data-male-xp-all="1">全选 6 项</button>
         <button type="button" class="rchip" data-male-xp-all="0">清空</button>
       </div>
       <div class="rchip-row" style="margin:2px 0 4px;gap:5px">
@@ -5623,8 +5619,8 @@ function renderRitual(keepScroll){
       if(m.mode !== next){
         m.mode = next;
         if(next === 'corrupt'){
-          if(!maleActiveXpList(m).length) MALE_XP_DEFS.forEach(x=>{ m.xp[x.k] = !x.optIn; });
-          notify('已开启「主动恶堕·深度调教」（默认勾选常规6项；「🦋 性转·艾露普化」为防雷独立项，需性转请单独点亮）','gild',3200);
+          if(!maleActiveXpList(m).length) MALE_XP_DEFS.forEach(x=>{ m.xp[x.k] = true; });
+          notify('已开启「主动恶堕·深度调教」（默认勾选6项男性恶堕玩法，可按偏好增减）','gild',3000);
         } else if(next === 'proactive'){
           notify('已开启「主动狩猎·直球推倒」（NPC将更积极设局独处与主动推倒）','gild',2800);
         } else {
@@ -5645,10 +5641,7 @@ function renderRitual(keepScroll){
     slot.querySelectorAll('[data-male-xp]').forEach(b=>b.addEventListener('click', ()=>{
       const m = ensureMaleDrive(R);
       const k = b.dataset.maleXp;
-      if(k in m.xp){
-        m.xp[k] = !m.xp[k];
-        if(k === 'alp' && m.xp.alp) notify('已点亮「🦋 性转·艾露普化」正典TS路线（男性→夜魔→艾露普[NO.097]，男儿心女儿身）','gild',3200);
-      }
+      if(k in m.xp) m.xp[k] = !m.xp[k];
       slot.innerHTML = femPanelHtml();
       bindFemPanel();
       saveDraftSoon();
@@ -5656,7 +5649,7 @@ function renderRitual(keepScroll){
     slot.querySelectorAll('[data-male-xp-all]').forEach(b=>b.addEventListener('click', ()=>{
       const m = ensureMaleDrive(R);
       const on = b.dataset.maleXpAll === '1';
-      MALE_XP_DEFS.forEach(x=>{ m.xp[x.k] = on ? (x.optIn ? !!m.xp[x.k] : true) : false; });
+      MALE_XP_DEFS.forEach(x=>{ m.xp[x.k] = on; });
       slot.innerHTML = femPanelHtml();
       bindFemPanel();
       saveDraftSoon();
