@@ -181,6 +181,43 @@ html[data-mdx-theme="night"] .note-slip.fox::after{display:none}
 html[data-mdx-theme="night"] .ls-bi{background:var(--nt-violet-dim);border-color:var(--nt-hair-strong)}
 html[data-mdx-theme="night"] .ls-bi-o{color:var(--ink)}
 html[data-mdx-theme="night"] .ls-bi-t{color:var(--gilt)}`
+  },
+  {
+    anchor: '.note-slip.mie{',
+    marker: '.mdx-echo-box{',
+    css: `.mdx-echo-box{padding:10px 12px}
+.mdx-echo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed rgba(120,88,40,.28)}
+.mdx-echo-res{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink-soft)}
+.mdx-echo-res.locked{color:var(--cinnabar)}
+.mdx-echo-pts{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-family:var(--font-sans);font-size:11.5px;font-weight:700;border:1px solid rgba(138,112,64,.45);background:rgba(169,138,70,.12);color:var(--ink)}
+.mdx-echo-pts.hot{border-color:var(--cinnabar);background:rgba(150,55,46,.14);color:var(--cinnabar)}
+.mdx-echo-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:6px}
+@media (max-width:560px){.mdx-echo-grid{grid-template-columns:1fr}}
+.mdx-echo-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:5px;border:1px solid rgba(120,88,40,.22);background:rgba(255,252,244,.38)}
+.mdx-echo-row.dirty{border-color:var(--cinnabar);background:rgba(150,55,46,.07)}
+.mdx-echo-lbl{min-width:0;flex:1}
+.mdx-echo-lbl b{display:block;font-size:12.5px;color:var(--ink)}
+.mdx-echo-lbl i{display:block;font-style:normal;font-family:var(--font-sans);font-size:10.5px;color:var(--ink-faint)}
+.mdx-echo-val{font-family:var(--font-sans);font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;margin-right:2px}
+.mdx-echo-val em{font-style:normal;color:var(--cinnabar);margin-left:3px}
+.mdx-echo-ctl{display:inline-flex;align-items:center;gap:4px}
+.mdx-ebtn{min-width:26px;height:26px;padding:0 5px;border-radius:5px;border:1px solid rgba(120,88,40,.48);background:rgba(255,252,244,.52);color:var(--ink-soft);font-family:var(--font-sans);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
+.mdx-ebtn:hover:not(:disabled){background:var(--cinnabar);color:#F6F2E7;border-color:var(--cinnabar)}
+.mdx-ebtn:disabled{opacity:.28;cursor:default}
+.mdx-echo-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(120,88,40,.26)}
+.mdx-echo-go{padding:5px 14px;border-radius:999px;border:1px solid var(--cinnabar);background:var(--cinnabar);color:#F6F0DE;font-family:var(--font-sans);font-size:12px;font-weight:700;letter-spacing:.08em;cursor:pointer}
+.mdx-echo-go:disabled{opacity:.35;cursor:default}
+html[data-mdx-theme="night"] .mdx-echo-bar{border-bottom-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-echo-res.locked{color:var(--nt-rose)}
+html[data-mdx-theme="night"] .mdx-echo-pts{background:rgba(180,120,255,.12);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .mdx-echo-pts.hot{background:rgba(232,195,133,.18);border-color:var(--gilt);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-echo-row{background:rgba(11,6,22,.58);border-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-echo-row.dirty{background:rgba(180,120,255,.16);border-color:var(--gilt)}
+html[data-mdx-theme="night"] .mdx-echo-val em{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-ebtn{background:rgba(18,10,34,.75);border-color:var(--nt-hair-strong);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-ebtn:hover:not(:disabled){background:var(--gilt);color:#140B24;border-color:var(--gilt)}
+html[data-mdx-theme="night"] .mdx-echo-foot{border-top-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-echo-go{background:linear-gradient(160deg,#8B46E5,#5F28A8);border-color:var(--gilt);color:#FFF5DC}`
   }
 ];
 
@@ -1287,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1230a'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231a'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1359,6 +1396,69 @@ for (const rule of REQUIRED_DIST_CSS) {
         throw new Error(`[Gate 6q FAIL] TRANS-AM case "${label}" leaked option markup into prose: ${proseDump}`);
       }
     }
+  }
+  // Gate 6r: Souls-like Echo Point-Allocation System, 4 Resonator Channels & Deprived Lock, and Legacy Inflation Auto-Migration
+  {
+    for (const tok of [
+      'BUILD_TENDENCIES', 'ritEchoPreset', '初始魂系面板：', 'data-btend',
+      'ECHO_TIER_STAT_CAPS', 'mdxDetectEchoResonator', 'mdxComputeEchoDraft', 'mdxCommitEchoAlloc',
+      'renderHomeEchoCard', 'data-home-echo-box', 'data-echo-step', 'data-echo-respec', 'data-echo-commit', '.mdx-echo-box{'
+    ]) {
+      if (!dist.includes(tok)) throw new Error(`[Gate 6r FAIL] Missing Souls-like Echo Allocator token in dist: ${tok}`);
+    }
+    const guardPath = path.join(REPO_ROOT, 'scripts', 'mge_mvu_guardian.js');
+    const gMod = { exports: {} };
+    vm.runInNewContext(normLf(fs.readFileSync(guardPath, 'utf8')), { module: gMod, exports: gMod.exports, console });
+    const { sanitizeMgeStatData, echoFloorOf, echoStepGain, echoInvestedPtsOf, echoAptCost, echoPresetStats, isLegacyInflatedHero } = gMod.exports;
+
+    // 1. Verify Lv.1 pure baseline & T11 floor
+    const fl1 = echoFloorOf(1);
+    const fl220 = echoFloorOf(220);
+    if (fl1.hp !== 100 || fl1.mp !== 60 || fl1.atk !== 12 || fl220.hp !== 700 || fl220.mp !== 435 || fl220.atk !== 102) {
+      throw new Error('[Gate 6r FAIL] Floor baseline mismatch: ' + JSON.stringify({ fl1, fl220 }));
+    }
+
+    // 2. Verify soft cap at 60 invested points & exact bijective refund inverse
+    let simHp = fl1.hp;
+    for (let i = 1; i <= 75; i++) {
+      simHp += echoStepGain('hp', simHp, 1);
+      if (echoInvestedPtsOf('hp', simHp, 1) !== i) {
+        throw new Error(`[Gate 6r FAIL] Bijective refund mismatch at step ${i}: hp=${simHp}, got=${echoInvestedPtsOf('hp', simHp, 1)}`);
+      }
+    }
+    if (simHp !== 100 + 60 * 20 + 15 * 12) throw new Error('[Gate 6r FAIL] HP soft-cap math mismatch: ' + simHp);
+    if (echoAptCost(10) !== 1 || echoAptCost(15) !== 2 || echoAptCost(20) !== 3 || Number.isFinite(echoAptCost(30))) {
+      throw new Error('[Gate 6r FAIL] Stepped aptitude cost mismatch');
+    }
+
+    // 3. Verify legacy exponential save auto-migration (Lv.95 28,000 HP / 25,000 ATK -> compact Souls-like scale, preserving 50% HP ratio & idempotent)
+    const oldSave = {
+      主角: { 等级: 95, 阶层: '第五阶·英雄阶', 体力上限: 50400, 当前体力: 25200, 法力上限: 30600, 当前法力: 15300, 战斗力基础: 45000, 战斗力加成: 9000, 敏捷基础: 18900, 防御基础: 18900, 资质: { 灵感: 24, 魅力: 12, 体质: 14, 信仰: 0 } }
+    };
+    if (!isLegacyInflatedHero(oldSave.主角)) throw new Error('[Gate 6r FAIL] Failed to detect legacy Lv.95 inflated hero');
+    const mr1 = sanitizeMgeStatData(oldSave);
+    if (!mr1.dirty || oldSave.主角.体力上限 > 1500 || oldSave.主角.战斗力基础 > 250 || oldSave.主角.当前体力 !== Math.round(oldSave.主角.体力上限 * 0.5) || oldSave.主角.资质.灵感 !== 24) {
+      throw new Error('[Gate 6r FAIL] Legacy Lv.95 migration produced bad stats: ' + JSON.stringify(oldSave.主角));
+    }
+    const mr2 = sanitizeMgeStatData(oldSave);
+    if (mr2.dirty) throw new Error('[Gate 6r FAIL] Legacy migration not idempotent: ' + mr2.fixes.join(','));
+
+    // 4. Verify 4 Resonator channels & Deprived ("无用之人") lock in frontend
+    const aR = dist.indexOf('function mdxDetectEchoResonator(');
+    const bR = dist.indexOf('function mdxComputeEchoDraft(', aR);
+    const ctxR = vm.createContext({ g: (o, p, d) => { let cur = o; for (const k of p.split('.')) cur = cur ? cur[k] : undefined; return cur === undefined ? d : cur; } });
+    vm.runInContext(dist.slice(aR, bR), ctxR);
+    const depLock = ctxR.mdxDetectEchoResonator({ 地点: '边境荒野' }, { 信仰对象: '无', 资质: { 灵感: 10 } }, { 名字: '未选定' }, {}, {});
+    const resUnlock = ctxR.mdxDetectEchoResonator({ 地点: '边境荒野' }, { 信仰对象: '无' }, { 名字: '西格露恩' }, {}, {});
+    const partUnlock = ctxR.mdxDetectEchoResonator({ 地点: '边境荒野' }, { 信仰对象: '无' }, { 名字: '未选定' }, { '薇薇安': { 好感度: 100, 关系: '恋人' } }, {});
+    const ailiUnlock = ctxR.mdxDetectEchoResonator({ 地点: '温斯顿·旧墓园人偶工坊' }, { 信仰对象: '无', 资质: { 灵感: 15 } }, { 名字: '未选定' }, {}, {});
+    const incUnlock = ctxR.mdxDetectEchoResonator({ 地点: '边境荒野' }, { 信仰对象: '无' }, { 名字: '未选定' }, {}, { '回响调律香': { 数量: 2 } });
+    if (depLock.unlocked || depLock.channel !== 'deprived') throw new Error('[Gate 6r FAIL] Deprived lock did not engage: ' + JSON.stringify(depLock));
+    if (!resUnlock.unlocked || !partUnlock.unlocked || !ailiUnlock.unlocked || !incUnlock.unlocked || incUnlock.consumeItem !== '回响调律香') {
+      throw new Error('[Gate 6r FAIL] Resonator unlock check failed');
+    }
+    const freePreset = echoPresetStats(50, 'free');
+    if (freePreset.未分配点数 !== 49 || freePreset.体力上限 !== 180) throw new Error('[Gate 6r FAIL] Free-points opening tendency mismatch');
   }
 }
 console.log('  [PASS Gate 6] Event listener hygiene, CSS parity, MVU leak guard, MieMie, TRANS-AM, Meowssiah, Wave, Turing, LingShu-V20, Map-NPC Natural Prose, Inline Draw Bridge, Speculum Arcanum Mirror, Action Queue, Save Migrator, World Pulse & MVU Guardian verified');

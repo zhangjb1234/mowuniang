@@ -48,10 +48,162 @@
     return Math.max(min, Math.min(max, n));
   }
 
-  function tierNameOf(level) {
+  function tierIndexOf(level) {
     const lv = Math.round(clampNum(level, 1, 220, 1));
-    const idx = Math.min(TIER_NAMES.length - 1, Math.max(0, Math.floor((lv - 1) / 20)));
-    return TIER_NAMES[idx];
+    return Math.min(11, Math.max(1, Math.ceil(lv / 20)));
+  }
+
+  function tierNameOf(level) {
+    return TIER_NAMES[tierIndexOf(level) - 1];
+  }
+
+  /**
+   * 魂系紧凑数值制 · 零加点纯阶位保底底盘（Lv1 起步 100/60/12，跨入 T2~T6 与 T7~T11 自动获跨大阶微涨保底）
+   */
+  function echoFloorOf(level) {
+    const t = tierIndexOf(level);
+    const mortalSteps = Math.max(0, Math.min(t, 6) - 1);
+    const divineSteps = Math.max(0, t - 6);
+    return {
+      hp: 100 + mortalSteps * 40 + divineSteps * 80,
+      mp: 60 + mortalSteps * 25 + divineSteps * 50,
+      atk: 12 + mortalSteps * 6 + divineSteps * 12,
+      agi: 12 + mortalSteps * 6 + divineSteps * 12,
+      def: 12 + mortalSteps * 6 + divineSteps * 12,
+    };
+  }
+
+  /** 单点回响潜能投入五维时的边际收益（单项投入满 60 点后触发魂系软上限衰减） */
+  function echoStepGain(statKey, curVal, level) {
+    const fl = echoFloorOf(level);
+    const v = Math.round(Number(curVal) || 0);
+    if (statKey === 'hp') return (v - fl.hp) < 1200 ? 20 : 12;
+    if (statKey === 'mp') return (v - fl.mp) < 900 ? 15 : 10;
+    const base = fl[statKey] !== undefined ? fl[statKey] : fl.atk;
+    return (v - base) < 180 ? 3 : 2;
+  }
+
+  /** 由当前五维反推等效已投入回响点数（严格单调分段线性双射，供洗点重塑零误差退点） */
+  function echoInvestedPtsOf(statKey, curVal, level) {
+    const fl = echoFloorOf(level);
+    const v = Math.round(Number(curVal) || 0);
+    if (statKey === 'hp') {
+      const d = Math.max(0, v - fl.hp);
+      return d <= 1200 ? Math.floor(d / 20) : (60 + Math.floor((d - 1200) / 12));
+    }
+    if (statKey === 'mp') {
+      const d = Math.max(0, v - fl.mp);
+      return d <= 900 ? Math.floor(d / 15) : (60 + Math.floor((d - 900) / 10));
+    }
+    const base = fl[statKey] !== undefined ? fl[statKey] : fl.atk;
+    const d = Math.max(0, v - base);
+    return d <= 180 ? Math.floor(d / 3) : (60 + Math.floor((d - 180) / 2));
+  }
+
+  /** 四维资质（灵感/魅力/体质/信仰）每提升 1 点所需回响潜能：1~14 耗 1，15~19 耗 2，20~29 耗 3，硬上限 30 */
+  function echoAptCost(curVal) {
+    const v = Math.round(Number(curVal) || 0);
+    if (v >= 30) return Infinity;
+    return v < 15 ? 1 : (v < 20 ? 2 : 3);
+  }
+
+  const ECHO_TENDENCY_WEIGHTS = {
+    balanced: [0.24, 0.16, 0.22, 0.19, 0.19],
+    martial:  [0.26, 0.06, 0.35, 0.20, 0.13],
+    arcane:   [0.18, 0.42, 0.10, 0.15, 0.15],
+    guardian: [0.36, 0.10, 0.18, 0.10, 0.26],
+  };
+
+  /** 按等级与流派倾向生成确定性魂系初始面板（亦用于旧版千万级膨胀存档无损平滑迁移） */
+  function echoPresetStats(level, tendency) {
+    const lv = Math.round(clampNum(level, 1, 220, 1));
+    const fl = echoFloorOf(lv);
+    const totalPts = Math.max(0, lv - 1);
+    const keys = ['hp', 'mp', 'atk', 'agi', 'def'];
+    const cur = { hp: fl.hp, mp: fl.mp, atk: fl.atk, agi: fl.agi, def: fl.def };
+    if (tendency === 'free' || totalPts === 0) {
+      return {
+        等级: lv,
+        阶层: tierNameOf(lv),
+        体力上限: cur.hp,
+        当前体力: cur.hp,
+        法力上限: cur.mp,
+        当前法力: cur.mp,
+        战斗力基础: cur.atk,
+        敏捷基础: cur.agi,
+        防御基础: cur.def,
+        未分配点数: tendency === 'free' ? totalPts : 0,
+      };
+    }
+    const w = ECHO_TENDENCY_WEIGHTS[tendency] || ECHO_TENDENCY_WEIGHTS.balanced;
+    const raw = w.map(x => x * totalPts);
+    const alloc = raw.map(x => Math.floor(x));
+    let rem = totalPts - alloc.reduce((a, b) => a + b, 0);
+    const order = raw.map((x, idx) => ({ idx, frac: x - Math.floor(x) })).sort((a, b) => b.frac - a.frac || a.idx - b.idx);
+    for (let i = 0; i < rem; i++) alloc[order[i % order.length].idx]++;
+    for (let ki = 0; ki < keys.length; ki++) {
+      const k = keys[ki];
+      for (let step = 0; step < alloc[ki]; step++) {
+        cur[k] += echoStepGain(k, cur[k], lv);
+      }
+    }
+    return {
+      等级: lv,
+      阶层: tierNameOf(lv),
+      体力上限: cur.hp,
+      当前体力: cur.hp,
+      法力上限: cur.mp,
+      当前法力: cur.mp,
+      战斗力基础: cur.atk,
+      敏捷基础: cur.agi,
+      防御基础: cur.def,
+      未分配点数: 0,
+    };
+  }
+
+  /** 识别 514 及更早版本的指数膨胀面板（新制 Lv220 单属性极限全点仅 3808 HP / 600 战力，与旧版零重叠） */
+  function isLegacyInflatedHero(p) {
+    if (!isPlainObj(p)) return false;
+    const lv = Math.round(clampNum(p.等级, 1, 220, 1));
+    const hp = Number(p.体力上限);
+    const mp = Number(p.法力上限);
+    const atk = Number(p.战斗力基础);
+    const agi = Number(p.敏捷基础);
+    const def = Number(p.防御基础);
+    if (hp > 5000 || mp > 3500 || atk > 800 || agi > 800 || def > 800) return true;
+    if (lv <= 20 && atk >= 100 && agi >= 60 && def >= 60) return true;
+    if (lv >= 21 && lv <= 40 && atk >= 350 && agi >= 200) return true;
+    return false;
+  }
+
+  function migrateLegacyHeroStats(p, fixes) {
+    const lv = Math.round(clampNum(p.等级, 1, 220, 1));
+    const oldHpMax = Math.max(1, Number(p.体力上限) || 200);
+    const oldMpMax = Math.max(1, Number(p.法力上限) || 120);
+    const hpRatio = p.当前体力 !== undefined ? clampNum(Number(p.当前体力) / oldHpMax, 0, 1, 1) : 1;
+    const mpRatio = p.当前法力 !== undefined ? clampNum(Number(p.当前法力) / oldMpMax, 0, 1, 1) : 1;
+    const oldAtk = Math.max(1, Number(p.战斗力基础) || 100);
+    const oldAgi = Math.max(1, Number(p.敏捷基础) || 60);
+    const oldDef = Math.max(1, Number(p.防御基础) || 60);
+    const target = echoPresetStats(lv, 'balanced');
+    p.体力上限 = target.体力上限;
+    p.当前体力 = Math.round(target.体力上限 * hpRatio);
+    p.法力上限 = target.法力上限;
+    p.当前法力 = Math.round(target.法力上限 * mpRatio);
+    p.战斗力基础 = target.战斗力基础;
+    p.敏捷基础 = target.敏捷基础;
+    p.防御基础 = target.防御基础;
+    if (Number(p.战斗力加成) > 0) {
+      p.战斗力加成 = Math.min(Math.round(target.战斗力基础 * 0.8), Math.max(1, Math.round((Number(p.战斗力加成) / oldAtk) * target.战斗力基础)));
+    }
+    if (Number(p.敏捷加成) > 0) {
+      p.敏捷加成 = Math.min(Math.round(target.敏捷基础 * 0.8), Math.max(1, Math.round((Number(p.敏捷加成) / oldAgi) * target.敏捷基础)));
+    }
+    if (Number(p.防御加成) > 0) {
+      p.防御加成 = Math.min(Math.round(target.防御基础 * 0.8), Math.max(1, Math.round((Number(p.防御加成) / oldDef) * target.防御基础)));
+    }
+    if (p.未分配点数 === undefined || !Number.isFinite(Number(p.未分配点数))) p.未分配点数 = 0;
+    if (Array.isArray(fixes)) fixes.push(`主角.旧版膨胀面板迁移->Lv.${lv}魂系紧凑基准`);
   }
 
   function expectedLunarOf(timeStr) {
@@ -115,9 +267,12 @@
       }
     }
 
-    // 2. 主角 · 槽位钳制、十一阶对齐、资质守界
+    // 2. 主角 · 旧版膨胀面板自动迁移、槽位钳制、十一阶对齐、资质守界（上限30）与回响点数守界
     if (isPlainObj(sd.主角)) {
       const p = sd.主角;
+      if (isLegacyInflatedHero(p)) {
+        migrateLegacyHeroStats(p, fixes);
+      }
       if (p.等级 !== undefined) {
         const lv = Math.round(clampNum(p.等级, 1, 220, 1));
         setIfDiff(p, '等级', lv, fixes, '主角.等级');
@@ -127,15 +282,16 @@
         }
       }
       if (p.历练值 !== undefined) setIfDiff(p, '历练值', Math.round(clampNum(p.历练值, 0, 100, 0)), fixes, '主角.历练值');
+      if (p.未分配点数 !== undefined) setIfDiff(p, '未分配点数', Math.round(clampNum(p.未分配点数, 0, 999, 0)), fixes, '主角.未分配点数');
       if (p.体力上限 !== undefined) {
-        const hpMax = Math.max(1, Math.round(clampNum(p.体力上限, 1, 1e10, 200)));
+        const hpMax = Math.max(1, Math.round(clampNum(p.体力上限, 1, 1e10, 100)));
         setIfDiff(p, '体力上限', hpMax, fixes, '主角.体力上限');
         if (p.当前体力 !== undefined) {
           setIfDiff(p, '当前体力', Math.round(clampNum(p.当前体力, 0, hpMax, hpMax)), fixes, '主角.当前体力');
         }
       }
       if (p.法力上限 !== undefined) {
-        const mpMax = Math.max(0, Math.round(clampNum(p.法力上限, 0, 1e10, 120)));
+        const mpMax = Math.max(0, Math.round(clampNum(p.法力上限, 0, 1e10, 60)));
         setIfDiff(p, '法力上限', mpMax, fixes, '主角.法力上限');
         if (p.当前法力 !== undefined) {
           setIfDiff(p, '当前法力', Math.round(clampNum(p.当前法力, 0, mpMax, mpMax)), fixes, '主角.当前法力');
@@ -145,10 +301,10 @@
       if (p.魔化度 !== undefined) setIfDiff(p, '魔化度', Math.round(clampNum(p.魔化度, 0, 100, 0)), fixes, '主角.魔化度');
       if (isPlainObj(p.资质)) {
         const q = p.资质;
-        if (q.灵感 !== undefined) setIfDiff(q, '灵感', Math.round(clampNum(q.灵感, 1, 20, 10)), fixes, '主角.资质.灵感');
-        if (q.魅力 !== undefined) setIfDiff(q, '魅力', Math.round(clampNum(q.魅力, 1, 20, 10)), fixes, '主角.资质.魅力');
-        if (q.体质 !== undefined) setIfDiff(q, '体质', Math.round(clampNum(q.体质, 1, 20, 10)), fixes, '主角.资质.体质');
-        if (q.信仰 !== undefined) setIfDiff(q, '信仰', Math.round(clampNum(q.信仰, 0, 20, 0)), fixes, '主角.资质.信仰');
+        if (q.灵感 !== undefined) setIfDiff(q, '灵感', Math.round(clampNum(q.灵感, 1, 30, 10)), fixes, '主角.资质.灵感');
+        if (q.魅力 !== undefined) setIfDiff(q, '魅力', Math.round(clampNum(q.魅力, 1, 30, 10)), fixes, '主角.资质.魅力');
+        if (q.体质 !== undefined) setIfDiff(q, '体质', Math.round(clampNum(q.体质, 1, 30, 10)), fixes, '主角.资质.体质');
+        if (q.信仰 !== undefined) setIfDiff(q, '信仰', Math.round(clampNum(q.信仰, 0, 30, 0)), fixes, '主角.资质.信仰');
       }
     }
 
@@ -263,12 +419,17 @@
 
   // Node / 回归门禁导出
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { sanitizeMgeStatData, tierNameOf, expectedLunarOf, TIER_NAMES, EXEMPT_ENTITY_RE };
+    module.exports = {
+      sanitizeMgeStatData, tierIndexOf, tierNameOf, expectedLunarOf,
+      echoFloorOf, echoStepGain, echoInvestedPtsOf, echoAptCost, echoPresetStats,
+      isLegacyInflatedHero, migrateLegacyHeroStats,
+      TIER_NAMES, EXEMPT_ENTITY_RE
+    };
   }
   if (typeof window === 'undefined') return;
 
   // ── 酒馆宿主后台引擎挂载（单例防重入） ──
-  if (window.__mgeGuardianEngine && window.__mgeGuardianEngine.version === '503') return;
+  if (window.__mgeGuardianEngine && window.__mgeGuardianEngine.version === '515') return;
 
   let isInternalUpdating = false;
   let lastChatId = '';
@@ -424,13 +585,21 @@
       }
     }
     window.__mgeGuardianEngine = {
-      version: '503',
+      version: '515',
       sanitizeMgeStatData,
+      tierIndexOf,
       tierNameOf,
       expectedLunarOf,
+      echoFloorOf,
+      echoStepGain,
+      echoInvestedPtsOf,
+      echoAptCost,
+      echoPresetStats,
+      isLegacyInflatedHero,
+      migrateLegacyHeroStats,
       runNow: () => runGuardianTick(null),
     };
-    console.log(`[${SCRIPT_NAME}] v503 已就绪（0 Token 后台校验 + 超规格豁免 + 动态宏 + 扮演队列自动核销）`);
+    console.log(`[${SCRIPT_NAME}] v515 已就绪（0 Token 后台校验 + 魂系紧凑数值平滑迁移 + 超规格豁免 + 动态宏）`);
   };
 
   if (typeof $ === 'function') $(boot);

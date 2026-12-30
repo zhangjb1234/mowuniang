@@ -175,6 +175,28 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ls-bi{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;text-indent:0;line-height:1.38;margin:2px 4px;padding:3px 9px;border-radius:5px;border:1px solid rgba(138,112,64,.32);background:rgba(169,138,70,.08)}
 .ls-bi-o{display:block;font-size:.96em;color:var(--ink)}
 .ls-bi-t{display:block;font-size:.78em;color:var(--ink-faint);font-style:italic;letter-spacing:.02em;margin-top:1px}
+.mdx-echo-box{padding:10px 12px}
+.mdx-echo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed rgba(120,88,40,.28)}
+.mdx-echo-res{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink-soft)}
+.mdx-echo-res.locked{color:var(--cinnabar)}
+.mdx-echo-pts{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-family:var(--font-sans);font-size:11.5px;font-weight:700;border:1px solid rgba(138,112,64,.45);background:rgba(169,138,70,.12);color:var(--ink)}
+.mdx-echo-pts.hot{border-color:var(--cinnabar);background:rgba(150,55,46,.14);color:var(--cinnabar)}
+.mdx-echo-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:6px}
+@media (max-width:560px){.mdx-echo-grid{grid-template-columns:1fr}}
+.mdx-echo-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:5px;border:1px solid rgba(120,88,40,.22);background:rgba(255,252,244,.38)}
+.mdx-echo-row.dirty{border-color:var(--cinnabar);background:rgba(150,55,46,.07)}
+.mdx-echo-lbl{min-width:0;flex:1}
+.mdx-echo-lbl b{display:block;font-size:12.5px;color:var(--ink)}
+.mdx-echo-lbl i{display:block;font-style:normal;font-family:var(--font-sans);font-size:10.5px;color:var(--ink-faint)}
+.mdx-echo-val{font-family:var(--font-sans);font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;margin-right:2px}
+.mdx-echo-val em{font-style:normal;color:var(--cinnabar);margin-left:3px}
+.mdx-echo-ctl{display:inline-flex;align-items:center;gap:4px}
+.mdx-ebtn{min-width:26px;height:26px;padding:0 5px;border-radius:5px;border:1px solid rgba(120,88,40,.48);background:rgba(255,252,244,.52);color:var(--ink-soft);font-family:var(--font-sans);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
+.mdx-ebtn:hover:not(:disabled){background:var(--cinnabar);color:#F6F2E7;border-color:var(--cinnabar)}
+.mdx-ebtn:disabled{opacity:.28;cursor:default}
+.mdx-echo-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(120,88,40,.26)}
+.mdx-echo-go{padding:5px 14px;border-radius:999px;border:1px solid var(--cinnabar);background:var(--cinnabar);color:#F6F0DE;font-family:var(--font-sans);font-size:12px;font-weight:700;letter-spacing:.08em;cursor:pointer}
+.mdx-echo-go:disabled{opacity:.35;cursor:default}
 .para-clip .nc-body p{margin:0 0 .7em}
 .para-clip .nc-body p:last-child{margin-bottom:0}
 .mie-big{font-size:1.22em;font-weight:700;letter-spacing:.04em}
@@ -4444,8 +4466,10 @@ function sbFromStat(sd, prose){
     const pl = sbNum(plus);
     return `<div class="sb-stat"><i>${lbl}</i><b>${b}</b>${pl ? `<em>${pl > 0 ? '+' : ''}${pl}</em>` : ''}</div>`;
   };
+  const freeEcho = sbNum(p.未分配点数);
   const cells = cell('战斗力', p.战斗力基础 ?? p.战斗力, p.战斗力加成) + cell('敏捷', p.敏捷基础 ?? p.敏捷, p.敏捷加成)
-              + cell('防御', p.防御基础 ?? p.防御, p.防御加成) + cell('幸运', p.幸运);
+              + cell('防御', p.防御基础 ?? p.防御, p.防御加成) + cell('幸运', p.幸运)
+              + (freeEcho !== null && freeEcho > 0 ? `<div class="sb-stat"><i>待调律</i><b>${freeEcho}</b></div>` : '');
   if(cells) h += `<div class="sb-stats">${cells}</div>`;
   const rows = [];
   const q = sbObj(p.资质);
@@ -5637,7 +5661,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1230a';   // [修改 102/103] 全性别NPC主动推倒与纯爱恶堕双端开关 + 三红预设(TRANS-AM)全变体/畸变标签/未闭合块选项解析修复
+const UI_VER = '1231a';   // [修改 104] 魂系回响调律加点制 + 总览可视化调律器(含四媒介锁与无用之人规则) + 旧版膨胀存档平滑迁移
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome, bind: bindHome},
@@ -5840,6 +5864,10 @@ function bindInsert(key){
   // 模块自定义绑定钩子（立契 NPC 等）
   const m = MODULES.find(x=>x.key===key);
   if(m && typeof m.bind === 'function'){ m.bind(insertEl); }
+  insertEl.querySelectorAll('[data-jump-echo]').forEach(b=>b.addEventListener('click', ()=>{
+    __mdxEchoState.open = true;
+    openInsert('home');
+  }));
   if(key!=='dex') return;
   /* 内分栏切换：住民 / 女主 / 魔物娘 / 风土。换栏 = 换视图 → 回顶。
      同时清掉另一栏的详情态，免得切回来时莫名落在某个详情页上。 */
@@ -6033,31 +6061,83 @@ function tierLadder(p){
   return h;
 }
 
-/* —— 八维雷达（新版：资质四轴并入）——
-   上限口径照卡内 radarHTML()：战力/敏捷/防御 = T表[阶] × 阶内倍率 × 1.8；
-   幸运与资质四轴固定 0~20。T表取自〈等级属性与状态栏体系〉。 */
-const TBL_ATK = [100,400,1600,6400,25000,100000,500000,2500000,5000000,12500000,60000000];
-const TBL_SUB = [60,220,800,2900,10500,38000,190000,950000,1900000,4750000,23000000];
-function tierMult(lv){
-  if(!Number.isFinite(lv)) return 1;
-  const st = (lv-1)%20;
-  return st<5?1.0 : st<10?1.2 : st<15?1.5 : 1.8;
+/* —— 八维雷达（魂系紧凑标尺 + 资质四轴 10/20/30 三环刻度）——
+   战力/敏捷/防御上限按魂系 T1~T11 单维专精参考上限自适应；
+   资质四轴硬上限 30（内环 10=凡人基准 / 中环 20=开局上限 / 外环 30=调律极境），幸运固定 0~20。 */
+const ECHO_TIER_STAT_CAPS = [48, 85, 125, 165, 210, 255, 310, 370, 435, 500, 580];
+function mdxEchoFloor(level){
+  const lv = Math.max(1, Math.min(220, Math.round(Number(level)||1)));
+  const t = Math.min(11, Math.max(1, Math.ceil(lv/20)));
+  const m = Math.max(0, Math.min(t, 6) - 1), d = Math.max(0, t - 6);
+  return { lv, tier:t, hp:100 + m*40 + d*80, mp:60 + m*25 + d*50, atk:12 + m*6 + d*12, agi:12 + m*6 + d*12, def:12 + m*6 + d*12 };
+}
+function mdxEchoStepGain(statKey, curVal, level){
+  const fl = mdxEchoFloor(level);
+  const v = Math.round(Number(curVal)||0);
+  if(statKey === 'hp') return (v - fl.hp) < 1200 ? 20 : 12;
+  if(statKey === 'mp') return (v - fl.mp) < 900 ? 15 : 10;
+  const b = fl[statKey] !== undefined ? fl[statKey] : fl.atk;
+  return (v - b) < 180 ? 3 : 2;
+}
+function mdxEchoInvestedPts(statKey, curVal, level){
+  const fl = mdxEchoFloor(level);
+  const v = Math.round(Number(curVal)||0);
+  if(statKey === 'hp'){ const d = Math.max(0, v - fl.hp); return d <= 1200 ? Math.floor(d/20) : (60 + Math.floor((d-1200)/12)); }
+  if(statKey === 'mp'){ const d = Math.max(0, v - fl.mp); return d <= 900 ? Math.floor(d/15) : (60 + Math.floor((d-900)/10)); }
+  const b = fl[statKey] !== undefined ? fl[statKey] : fl.atk;
+  const d = Math.max(0, v - b);
+  return d <= 180 ? Math.floor(d/3) : (60 + Math.floor((d-180)/2));
+}
+function mdxEchoAptCost(curVal){
+  const v = Math.round(Number(curVal)||0);
+  if(v >= 30) return Infinity;
+  return v < 15 ? 1 : (v < 20 ? 2 : 3);
+}
+if(typeof window !== 'undefined'){
+  window.__mdxMigrateHero515 = function(p){
+    if(!p || typeof p !== 'object') return false;
+    const lv = Math.max(1, Math.min(220, Math.round(Number(p.等级)||1)));
+    const hp = Number(p.体力上限), mp = Number(p.法力上限), atk = Number(p.战斗力基础), agi = Number(p.敏捷基础), def = Number(p.防御基础);
+    const inflated = (hp > 5000 || mp > 3500 || atk > 800 || agi > 800 || def > 800)
+      || (lv <= 20 && atk >= 100 && agi >= 60 && def >= 60)
+      || (lv >= 21 && lv <= 40 && atk >= 350 && agi >= 200);
+    if(!inflated) return false;
+    const fl = mdxEchoFloor(lv), pts = Math.max(0, lv - 1);
+    const w = [0.24, 0.16, 0.22, 0.19, 0.19], keys = ['hp','mp','atk','agi','def'];
+    const raw = w.map(x => x * pts), alloc = raw.map(x => Math.floor(x));
+    let rem = pts - alloc.reduce((a,b)=>a+b, 0);
+    const ord = raw.map((x,i)=>({i, f:x-Math.floor(x)})).sort((a,b)=>b.f-a.f || a.i-b.i);
+    for(let i=0;i<rem;i++) alloc[ord[i%ord.length].i]++;
+    const cur = { hp:fl.hp, mp:fl.mp, atk:fl.atk, agi:fl.agi, def:fl.def };
+    for(let ki=0;ki<keys.length;ki++) for(let s=0;s<alloc[ki];s++) cur[keys[ki]] += mdxEchoStepGain(keys[ki], cur[keys[ki]], lv);
+    const hr = hp > 0 && p.当前体力 !== undefined ? Math.max(0, Math.min(1, Number(p.当前体力)/hp)) : 1;
+    const mr = mp > 0 && p.当前法力 !== undefined ? Math.max(0, Math.min(1, Number(p.当前法力)/mp)) : 1;
+    p.体力上限 = cur.hp; p.当前体力 = Math.round(cur.hp * hr);
+    p.法力上限 = cur.mp; p.当前法力 = Math.round(cur.mp * mr);
+    p.战斗力基础 = cur.atk; p.敏捷基础 = cur.agi; p.防御基础 = cur.def;
+    if(p.未分配点数 === undefined) p.未分配点数 = 0;
+    return true;
+  };
 }
 function radar8(p){
   const lv = Number(p?.等级);
   const ti = Number.isFinite(lv) ? Math.max(1, Math.min(11, Math.ceil(lv/20))) : null;
-  const mult = tierMult(lv);
+  const tCap = ti !== null ? ECHO_TIER_STAT_CAPS[ti - 1] : null;
   const q = p?.资质 || {};
   const num = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const dynCap = (v, plus) => {
+    const tot = (v || 0) + (plus || 0);
+    return tCap !== null ? Math.max(tCap, Math.ceil(tot * 1.05)) : null;
+  };
   const axes = [
-    {lbl:'战力', v:num(p?.战斗力基础), plus:num(p?.战斗力加成) ?? 0, cap: ti!==null ? TBL_ATK[ti-1]*mult*1.8 : null},
-    {lbl:'敏捷', v:num(p?.敏捷基础),   plus:num(p?.敏捷加成)   ?? 0, cap: ti!==null ? TBL_SUB[ti-1]*mult*1.8 : null},
-    {lbl:'防御', v:num(p?.防御基础),   plus:num(p?.防御加成)   ?? 0, cap: ti!==null ? TBL_SUB[ti-1]*mult*1.8 : null},
+    {lbl:'战力', v:num(p?.战斗力基础), plus:num(p?.战斗力加成) ?? 0, cap: dynCap(num(p?.战斗力基础), num(p?.战斗力加成))},
+    {lbl:'敏捷', v:num(p?.敏捷基础),   plus:num(p?.敏捷加成)   ?? 0, cap: dynCap(num(p?.敏捷基础), num(p?.敏捷加成))},
+    {lbl:'防御', v:num(p?.防御基础),   plus:num(p?.防御加成)   ?? 0, cap: dynCap(num(p?.防御基础), num(p?.防御加成))},
     {lbl:'幸运', v:num(p?.幸运),       plus:0, cap:20},
-    {lbl:'灵感', v:num(q.灵感), plus:0, cap:20},
-    {lbl:'魅力', v:num(q.魅力), plus:0, cap:20},
-    {lbl:'体质', v:num(q.体质), plus:0, cap:20},
-    {lbl:'信仰', v:num(q.信仰), plus:0, cap:20},
+    {lbl:'灵感', v:num(q.灵感), plus:0, cap:30},
+    {lbl:'魅力', v:num(q.魅力), plus:0, cap:30},
+    {lbl:'体质', v:num(q.体质), plus:0, cap:30},
+    {lbl:'信仰', v:num(q.信仰), plus:0, cap:30},
   ];
   if(!axes.some(a=>a.v!==null)) return '';
   const cx=104, cy=98, R=64, K=8;
@@ -7868,15 +7948,323 @@ function renderHomeDriveCard(gInfo, p){
     ` : ''}
   </div>`;
 }
+/* ══════════════════════════════════════════════════════════
+   [修改 104] 魂系回响潜能调律器（四大世界观调律媒介锁 + 魂一「无用之人」规则 + 洗点重塑）
+   ══════════════════════════════════════════════════════════ */
+const ECHO_DRAFT_INIT = () => ({ respec:false, sceneOverride:false, open:false, steps:{ hp:0, mp:0, atk:0, agi:0, def:0, ling:0, mei:0, ti:0, xin:0 } });
+let __mdxEchoState = ECHO_DRAFT_INIT();
+
+function mdxDetectEchoResonator(w, p, xj, bondsObj, bagObj){
+  const resName = String((xj && xj.名字) || '').trim();
+  if(resName && resName !== '未选定' && resName !== '无'){
+    return { unlocked:true, channel:'resident', label:`心界共鸣 · ${resName}`, consumeItem:null };
+  }
+  const bonds = (bondsObj && typeof bondsObj === 'object') ? bondsObj : {};
+  for(const [bn, bv] of Object.entries(bonds)){
+    if(!bv || typeof bv !== 'object' || bn.startsWith('$')) continue;
+    const fav = Number(bv.好感度) || 0;
+    const rel = String(bv.关系 || '');
+    if(fav >= 100 || /(结缘|妻子|丈夫|伴侣|婚|誓约)/.test(rel)){
+      return { unlocked:true, channel:'partner', label:`伴侣贴身补魔调律 · ${bn}`, consumeItem:null };
+    }
+  }
+  const loc = String((w && w.地点) || '').trim();
+  const bag = (bagObj && typeof bagObj === 'object') ? bagObj : {};
+  const bagKeys = Object.keys(bag).filter(k => !k.startsWith('$') && (Number(bag[k] && bag[k].数量) || 0) > 0);
+  const ling = Number(g(p, '资质.灵感', 10)) || 10;
+  const hasLantern = bagKeys.find(k => /雾白引梦提灯/.test(k));
+  const hasDreamToken = hasLantern || bagKeys.find(k => /珍珠小发饰|梦莉亚的干花信|雪山干花信/.test(k));
+  if(/雾白梦庭/.test(loc) || (/人偶工坊|温斯顿/.test(loc) && (ling >= 14 || hasDreamToken))){
+    return { unlocked:true, channel:'aili', label:'雾白梦庭 · 提灯人偶爱丽·格蕾丝握掌调律', consumeItem:null };
+  }
+  if(hasLantern){
+    return { unlocked:true, channel:'lantern', label:`随身引梦 · ${hasLantern}（夜间入梦寻爱丽调律）`, consumeItem:null };
+  }
+  const faith = String((p && p.信仰对象) || '').trim();
+  const hasFaith = Boolean(faith && faith !== '无' && faith !== '未定');
+  if(hasFaith && /(圣堂|教堂|神殿|修道院|修院|神社|神祠|大圣堂|万魔殿|魔王城|萨巴斯|墓园|圣泉|祭坛)/.test(loc)){
+    return { unlocked:true, channel:'faith', label:`神缘祝圣 · ${faith}（${loc}）`, consumeItem:null };
+  }
+  if(/(魔导院|魔导学院|精灵使协会|医疗萨巴斯|诊疗院|白山羊|图书馆萨巴斯)/.test(loc)){
+    return { unlocked:true, channel:'guild', label:`专业魔力调律所 · ${loc}`, consumeItem:null };
+  }
+  const incenseKey = bagKeys.find(k => /回响调律香/.test(k));
+  if(incenseKey){
+    const qty = Number(bag[incenseKey] && bag[incenseKey].数量) || 1;
+    return { unlocked:true, channel:'incense', label:`焚香冥想 · 消耗 1 支【${incenseKey}】（当前余 ${qty}）`, consumeItem:incenseKey };
+  }
+  return {
+    unlocked: false,
+    channel: hasFaith ? 'need_cleric' : 'deprived',
+    label: hasFaith
+      ? `待寻神职祝圣（侍奉：${faith} · 当前所在地未见圣所）`
+      : '待觅调律媒介（无住民·无信仰·无结缘伴侣＝「无用之人」硬核态）',
+    consumeItem: null
+  };
+}
+if(typeof window !== 'undefined'){
+  window.__mdxDetectEchoResonator = mdxDetectEchoResonator;
+}
+
+function mdxComputeEchoDraft(p){
+  const lv = Math.max(1, Math.min(220, Math.round(Number(p && p.等级) || 1)));
+  const fl = mdxEchoFloor(lv);
+  const rawFree = Math.max(0, Math.round(Number(p && p.未分配点数) || 0));
+  const base5 = {
+    hp:  Math.max(fl.hp,  Math.round(Number(p && p.体力上限)   || fl.hp)),
+    mp:  Math.max(fl.mp,  Math.round(Number(p && p.法力上限)   || fl.mp)),
+    atk: Math.max(fl.atk, Math.round(Number(p && p.战斗力基础) || fl.atk)),
+    agi: Math.max(fl.agi, Math.round(Number(p && p.敏捷基础)   || fl.agi)),
+    def: Math.max(fl.def, Math.round(Number(p && p.防御基础)   || fl.def)),
+  };
+  const refundedPts = ['hp','mp','atk','agi','def'].reduce((s, k) => s + mdxEchoInvestedPts(k, base5[k], lv), 0);
+  const start5 = __mdxEchoState.respec ? { hp:fl.hp, mp:fl.mp, atk:fl.atk, agi:fl.agi, def:fl.def } : Object.assign({}, base5);
+  const poolPts = rawFree + (__mdxEchoState.respec ? refundedPts : 0);
+  const q0 = (p && p.资质 && typeof p.资质 === 'object') ? p.资质 : {};
+  const startApt = {
+    ling: Math.max(1, Math.min(30, Math.round(Number(q0.灵感) ?? 10))),
+    mei:  Math.max(1, Math.min(30, Math.round(Number(q0.魅力) ?? 10))),
+    ti:   Math.max(1, Math.min(30, Math.round(Number(q0.体质) ?? 10))),
+    xin:  Math.max(0, Math.min(30, Math.round(Number(q0.信仰) ?? 0))),
+  };
+  const out5 = Object.assign({}, start5);
+  const outApt = Object.assign({}, startApt);
+  let spent = 0;
+  for(const k of ['hp','mp','atk','agi','def']){
+    const n = Math.max(0, Math.round(Number(__mdxEchoState.steps[k]) || 0));
+    let actual = 0;
+    for(let i=0;i<n;i++){
+      if(spent + 1 > poolPts) break;
+      out5[k] += mdxEchoStepGain(k, out5[k], lv);
+      spent += 1; actual++;
+    }
+    __mdxEchoState.steps[k] = actual;
+  }
+  const faithStr = String((p && p.信仰对象) || '').trim();
+  const canFaith = Boolean(faithStr && faithStr !== '无' && faithStr !== '未定');
+  for(const k of ['ling','mei','ti','xin']){
+    if(k === 'xin' && !canFaith){ __mdxEchoState.steps[k] = 0; continue; }
+    const n = Math.max(0, Math.round(Number(__mdxEchoState.steps[k]) || 0));
+    let actual = 0;
+    for(let i=0;i<n;i++){
+      const c = mdxEchoAptCost(outApt[k]);
+      if(!Number.isFinite(c) || spent + c > poolPts) break;
+      outApt[k] += 1;
+      spent += c; actual++;
+    }
+    __mdxEchoState.steps[k] = actual;
+  }
+  const hasStep = Object.values(__mdxEchoState.steps).some(v => v > 0);
+  const dirty = Boolean(__mdxEchoState.respec || hasStep);
+  return { lv, fl, rawFree, refundedPts, poolPts, spent, remain: Math.max(0, poolPts - spent), base5, start5, out5, startApt, outApt, canFaith, dirty };
+}
+
+async function mdxCommitEchoAlloc(){
+  const w = Stat.get('世界', g(D,'world', {})) || {};
+  const p = Stat.get('主角', g(D,'schemaDefaults.主角', {})) || {};
+  const xj = Stat.get('心界住民', g(D,'schemaDefaults.心界住民', {})) || {};
+  const bonds = Stat.get('羁绊', {}) || {};
+  const bag = Stat.get('行囊.背包', {}) || {};
+  const res = mdxDetectEchoResonator(w, p, xj, bonds, bag);
+  const unlocked = res.unlocked || __mdxEchoState.sceneOverride;
+  if(!unlocked){ notify('尚未接通调律媒介，无法铭刻回响潜能', 'warn', 2800); return false; }
+  const calc = mdxComputeEchoDraft(p);
+  if(!calc.dirty){ notify('尚未变动任何回响点数', 'warn', 2200); return false; }
+
+  const mvu = Stat.pick('Mvu');
+  let wrapper = null;
+  if(mvu && typeof mvu.getMvuData === 'function'){
+    try{ wrapper = mvu.getMvuData({ type:'message', message_id:'latest' }); }catch(e0){}
+    if(!wrapper || typeof wrapper !== 'object'){
+      try{ wrapper = mvu.getMvuData({ type:'message', message_id:-1 }); }catch(e1){}
+    }
+  }
+  const curSd = JSON.parse(JSON.stringify((wrapper && wrapper.stat_data) ? wrapper.stat_data : (Stat.get('', null) || {})));
+  if(!curSd.主角 || typeof curSd.主角 !== 'object') curSd.主角 = {};
+  const hpOldMax = Math.max(1, Number(curSd.主角.体力上限) || calc.base5.hp);
+  const mpOldMax = Math.max(1, Number(curSd.主角.法力上限) || calc.base5.mp);
+  const hpCur = Number(curSd.主角.当前体力 ?? hpOldMax);
+  const mpCur = Number(curSd.主角.当前法力 ?? mpOldMax);
+  const hpDelta = calc.out5.hp - hpOldMax;
+  const mpDelta = calc.out5.mp - mpOldMax;
+
+  curSd.主角.体力上限 = calc.out5.hp;
+  curSd.主角.当前体力 = Math.max(0, Math.min(calc.out5.hp, hpDelta >= 0 ? (hpCur + hpDelta) : hpCur));
+  curSd.主角.法力上限 = calc.out5.mp;
+  curSd.主角.当前法力 = Math.max(0, Math.min(calc.out5.mp, mpDelta >= 0 ? (mpCur + mpDelta) : mpCur));
+  curSd.主角.战斗力基础 = calc.out5.atk;
+  curSd.主角.敏捷基础 = calc.out5.agi;
+  curSd.主角.防御基础 = calc.out5.def;
+  if(!curSd.主角.资质 || typeof curSd.主角.资质 !== 'object') curSd.主角.资质 = {};
+  curSd.主角.资质.灵感 = calc.outApt.ling;
+  curSd.主角.资质.魅力 = calc.outApt.mei;
+  curSd.主角.资质.体质 = calc.outApt.ti;
+  curSd.主角.资质.信仰 = calc.outApt.xin;
+  curSd.主角.未分配点数 = calc.remain;
+
+  let consumedNote = '';
+  if(res.consumeItem && !__mdxEchoState.sceneOverride && curSd.行囊 && curSd.行囊.背包 && curSd.行囊.背包[res.consumeItem]){
+    const nextQty = (Number(curSd.行囊.背包[res.consumeItem].数量) || 1) - 1;
+    if(nextQty <= 0) delete curSd.行囊.背包[res.consumeItem];
+    else curSd.行囊.背包[res.consumeItem].数量 = nextQty;
+    consumedNote = `（已燃尽 1 支【${res.consumeItem}】）`;
+  }
+
+  try{
+    const ge = hostPick('__mgeGuardianEngine');
+    if(ge && typeof ge.sanitizeMgeStatData === 'function') ge.sanitizeMgeStatData(curSd);
+  }catch(eG){}
+
+  let saved = false;
+  if(mvu && typeof mvu.replaceMvuData === 'function'){
+    const payload = (wrapper && typeof wrapper === 'object' && wrapper.stat_data) ? Object.assign({}, wrapper, { stat_data: curSd }) : { stat_data: curSd };
+    try{ await mvu.replaceMvuData(payload, { type:'message', message_id:'latest' }); saved = true; }
+    catch(e2){ try{ await mvu.replaceMvuData(payload, { type:'message', message_id:-1 }); saved = true; }catch(e3){} }
+  }
+  if(!saved){
+    const uv = hostPick('updateVariablesWith');
+    if(typeof uv === 'function'){
+      await uv(v => { v = v || {}; v.stat_data = curSd; return v; }, { type:'chat' });
+      saved = true;
+    }
+  }
+  if(!saved){
+    notify('未检测到酒馆 MVU 写入接口，请在正式聊天楼层中执行调律', 'warn', 3400);
+    return false;
+  }
+  __mdxEchoState = ECHO_DRAFT_INIT();
+  await Stat.sync();
+  refreshStatsUI();
+  notify(`🕯️ 回响潜能调律完成${consumedNote}！剩余待调律 ${calc.remain} 点`, 'gild', 3200);
+  return true;
+}
+
+function renderHomeEchoCard(w, p, xj){
+  const bonds = Stat.get('羁绊', {}) || {};
+  const bag = Stat.get('行囊.背包', {}) || {};
+  const res = mdxDetectEchoResonator(w, p, xj, bonds, bag);
+  const calc = mdxComputeEchoDraft(p);
+  const unlocked = res.unlocked || __mdxEchoState.sceneOverride;
+  const shouldOpen = calc.rawFree > 0 || calc.dirty || __mdxEchoState.open;
+  const row5 = [
+    ['hp',  '体力上限', calc.base5.hp,  calc.out5.hp,  mdxEchoStepGain('hp', calc.out5.hp, calc.lv),  (calc.out5.hp - calc.fl.hp) >= 1200],
+    ['mp',  '法力上限', calc.base5.mp,  calc.out5.mp,  mdxEchoStepGain('mp', calc.out5.mp, calc.lv),  (calc.out5.mp - calc.fl.mp) >= 900],
+    ['atk', '战斗力',   calc.base5.atk, calc.out5.atk, mdxEchoStepGain('atk', calc.out5.atk, calc.lv),(calc.out5.atk - calc.fl.atk) >= 180],
+    ['agi', '敏捷',     calc.base5.agi, calc.out5.agi, mdxEchoStepGain('agi', calc.out5.agi, calc.lv),(calc.out5.agi - calc.fl.agi) >= 180],
+    ['def', '防御',     calc.base5.def, calc.out5.def, mdxEchoStepGain('def', calc.out5.def, calc.lv),(calc.out5.def - calc.fl.def) >= 180],
+  ];
+  const rowApt = [
+    ['ling', '灵感', calc.startApt.ling, calc.outApt.ling, true, '灵视洞察·法术稳驾'],
+    ['mei',  '魅力', calc.startApt.mei,  calc.outApt.mei,  true, '交涉说服·好感风评'],
+    ['ti',   '体质', calc.startApt.ti,   calc.outApt.ti,   true, '耐力恢复·抗魔化侵蚀'],
+    ['xin',  '信仰', calc.startApt.xin,  calc.outApt.xin,  calc.canFaith, calc.canFaith ? '神圣奇迹·神缘检定' : '无信仰对象暂锁'],
+  ];
+  return `
+  <div class="sec-title sv-cinnabar">回响潜能调律<span class="mdx-echo-pts${calc.remain>0?' hot':''}" style="margin-left:auto">🕯️ 待调律 ${calc.remain} 点</span></div>
+  <div class="plaque mdx-echo-box" data-home-echo-box="1">
+    <div class="mdx-echo-bar">
+      <span class="mdx-echo-res${unlocked?'':' locked'}">${unlocked ? '✦ ' : '🔒 '}${esc(__mdxEchoState.sceneOverride && !res.unlocked ? '已在正文进入调律场景（本轮临时解锁）' : res.label)}</span>
+      <button type="button" class="rchip" data-echo-fold="1">${shouldOpen ? '收起面板' : '展开调律 / 洗点'}</button>
+    </div>
+    ${!unlocked ? `<div class="p-desc" style="font-size:11.5px;line-height:1.58;margin-bottom:6px">
+      本世界不设“篝火凭空加点”。若你是无心界住民、无信仰、尚未结缘的<b>「无用之人」</b>（或当前不在圣所），可前往温斯顿雾巷／点亮【雾白引梦提灯】寻赫尔信仰提灯人偶<b>【爱丽·格蕾丝】</b>、造访<b>普雷吉亚魔导院／精灵使协会／医疗萨巴斯</b>、寻找对应信仰神职祝圣，或燃点<b>【回响调律香】</b>；亦可在对话正文中直接请她们替你调律加点。
+      <div class="rchip-row" style="gap:6px;margin-top:6px">
+        <button type="button" class="rchip" data-echo-override="1">🔓 已在正文进入调律场景 · 临时解锁</button>
+        <button type="button" class="rchip" data-act-enq data-act-kind="rest" data-act-label="寻访调律媒介铭刻回响" data-act-prompt="在附近寻访可靠的回响调律媒介（如对应信仰圣职、魔导院/医疗萨巴斯调律师、点燃引梦提灯入雾白梦庭拜访爱丽，或去魔法商店购置回响调律香），准备梳理体内的历练回响。">📌 挂起寻访媒介</button>
+      </div>
+    </div>` : (__mdxEchoState.sceneOverride && !res.unlocked ? `<div class="rchip-row" style="margin-bottom:6px"><button type="button" class="rchip on" data-echo-override="0">✓ 临时场景解锁中（点击关闭）</button></div>` : '')}
+    ${shouldOpen ? `
+      <div class="p-desc" style="font-size:11px;opacity:.82">成长五维（每点回响：体力+20 / 法力+15 / 战敏防+3；单项满 60 点后入软上限）</div>
+      <div class="mdx-echo-grid">
+        ${row5.map(([k, lbl, bVal, nVal, gain, soft])=>{
+          const diff = nVal - bVal;
+          const stp = __mdxEchoState.steps[k] || 0;
+          return `<div class="mdx-echo-row${diff!==0?' dirty':''}">
+            <div class="mdx-echo-lbl"><b>${lbl}</b><i>每点 +${gain}${soft?' · 已达软上限':''}</i></div>
+            <span class="mdx-echo-val">${nVal}${diff!==0?`<em>(${diff>0?'+':''}${diff})</em>`:''}</span>
+            <div class="mdx-echo-ctl">
+              <button type="button" class="mdx-ebtn" data-echo-step="${k}" data-d="-1" ${(!unlocked || stp<=0)?'disabled':''}>−</button>
+              <button type="button" class="mdx-ebtn" data-echo-step="${k}" data-d="1" ${(!unlocked || calc.remain<1)?'disabled':''}>+</button>
+              ${calc.remain>=5 ? `<button type="button" class="mdx-ebtn" data-echo-step="${k}" data-d="5" ${!unlocked?'disabled':''} title="连投 5 点">+5</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="p-desc" style="font-size:11px;opacity:.82;margin-top:8px">资质四象（硬上限 30 · 1~14 耗 1 点 / 15~19 耗 2 点 / 20~29 耗 3 点）</div>
+      <div class="mdx-echo-grid">
+        ${rowApt.map(([k, lbl, bVal, nVal, okAxis, sub])=>{
+          const diff = nVal - bVal;
+          const stp = __mdxEchoState.steps[k] || 0;
+          const cost = mdxEchoAptCost(nVal);
+          const costTxt = !okAxis ? sub : (nVal >= 30 ? '已达极境 30' : `下点耗 ${cost} 回响 · ${sub}`);
+          return `<div class="mdx-echo-row${diff!==0?' dirty':''}">
+            <div class="mdx-echo-lbl"><b>${lbl}</b><i>${esc(costTxt)}</i></div>
+            <span class="mdx-echo-val">${nVal}${diff!==0?`<em>(+${diff})</em>`:''}</span>
+            <div class="mdx-echo-ctl">
+              <button type="button" class="mdx-ebtn" data-echo-step="${k}" data-d="-1" ${(!unlocked || stp<=0)?'disabled':''}>−</button>
+              <button type="button" class="mdx-ebtn" data-echo-step="${k}" data-d="1" ${(!unlocked || !okAxis || !Number.isFinite(cost) || calc.remain<cost)?'disabled':''}>+</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="mdx-echo-foot">
+        ${(unlocked && calc.refundedPts > 0 && !__mdxEchoState.respec) ? `<button type="button" class="rchip" data-echo-respec="1" title="将五维退回当前阶位保底底盘，归还 ${calc.refundedPts} 点已投回响潜能重新自由分配">↺ 洗点重塑（可退 ${calc.refundedPts} 点）</button>` : ''}
+        ${calc.dirty ? `<button type="button" class="rchip" data-echo-reset="1">撤销草稿</button>` : ''}
+        <button type="button" class="mdx-echo-go" data-echo-commit="1" ${(!unlocked || !calc.dirty)?'disabled':''}>确认调律 · 铭刻回响</button>
+      </div>
+    ` : ''}
+  </div>`;
+}
+
 function bindHome(root){
   if(!root) return;
+  const refreshHome = ()=>{
+    const body = insertEl ? insertEl.querySelector('.insert-body') : null;
+    const sc = body ? body.scrollTop : 0;
+    openInsert('home');
+    const body2 = insertEl ? insertEl.querySelector('.insert-body') : null;
+    if(body2) body2.scrollTop = sc;
+  };
+  const ebox = root.querySelector('[data-home-echo-box]');
+  if(ebox){
+    const foldBtn = ebox.querySelector('[data-echo-fold]');
+    if(foldBtn) foldBtn.addEventListener('click', ()=>{ __mdxEchoState.open = !__mdxEchoState.open; refreshHome(); });
+    const ovBtn = ebox.querySelector('[data-echo-override]');
+    if(ovBtn) ovBtn.addEventListener('click', ()=>{
+      __mdxEchoState.sceneOverride = ovBtn.dataset.echoOverride === '1';
+      __mdxEchoState.open = true;
+      refreshHome();
+    });
+    ebox.querySelectorAll('[data-echo-step]').forEach(b => b.addEventListener('click', ()=>{
+      const k = b.dataset.echoStep, d = parseInt(b.dataset.d, 10) || 0;
+      __mdxEchoState.steps[k] = Math.max(0, (__mdxEchoState.steps[k] || 0) + d);
+      __mdxEchoState.open = true;
+      refreshHome();
+    }));
+    const rspBtn = ebox.querySelector('[data-echo-respec]');
+    if(rspBtn) rspBtn.addEventListener('click', ()=>{
+      __mdxEchoState.respec = true;
+      __mdxEchoState.steps = { hp:0, mp:0, atk:0, agi:0, def:0, ling:0, mei:0, ti:0, xin:0 };
+      __mdxEchoState.open = true;
+      refreshHome();
+      notify('已载入洗点草稿：五维已退回本阶保底，分配完毕后点击「确认调律」即正式生效', 'gild', 3200);
+    });
+    const rstBtn = ebox.querySelector('[data-echo-reset]');
+    if(rstBtn) rstBtn.addEventListener('click', ()=>{
+      const keepOv = __mdxEchoState.sceneOverride;
+      __mdxEchoState = ECHO_DRAFT_INIT();
+      __mdxEchoState.sceneOverride = keepOv;
+      __mdxEchoState.open = true;
+      refreshHome();
+    });
+    const cmtBtn = ebox.querySelector('[data-echo-commit]');
+    if(cmtBtn) cmtBtn.addEventListener('click', async ()=>{
+      cmtBtn.disabled = true;
+      await mdxCommitEchoAlloc();
+    });
+  }
   const box = root.querySelector('[data-home-drive-box]');
   if(!box) return;
-  const refreshHome = ()=>{
-    const sc = insertEl ? insertEl.scrollTop : 0;
-    openInsert('home');
-    if(insertEl) insertEl.scrollTop = sc;
-  };
   box.querySelectorAll('[data-drive-mode]').forEach(b => b.addEventListener('click', async ()=>{
     const nextMode = b.dataset.driveMode;
     const p = Stat.get('主角', g(D,'schemaDefaults.主角', {})) || {};
@@ -7942,15 +8330,15 @@ function renderHome(){
       <div class="bf-n">${esc(bt.当前对手 || '—')}<span class="ms-cap"> · ${esc(bt.对手阶层 || '—')}</span></div>
       ${bt.裁定 ? `<div class="bf-r">裁定 · ${esc(bt.裁定)}</div>` : ''}
       <div style="margin-top:6px">
-        ${meter('体力', p.当前体力 ?? 0, p.体力上限 ?? 200, ['#96372E','#B04A3E'])}
-        ${meter('法力', p.当前法力 ?? 0, p.法力上限 ?? 120, ['#2F4A5E','#43617A'])}
+        ${meter('体力', p.当前体力 ?? 0, p.体力上限 ?? 100, ['#96372E','#B04A3E'])}
+        ${meter('法力', p.当前法力 ?? 0, p.法力上限 ?? 60, ['#2F4A5E','#43617A'])}
       </div></div>` : '';
 
   /* ② 生命·法力（左栏）：由原先的一行文本升级为量条 */
   const gInfo = modianHeroGenderInfo(p);
   const vitals = [
-    meter('体力', p.当前体力 ?? 0, p.体力上限 ?? 200, ['#5B6B4C','#7C8B68']),
-    meter('法力', p.当前法力 ?? 0, p.法力上限 ?? 120, ['#43617A','#2F4A5E']),
+    meter('体力', p.当前体力 ?? 0, p.体力上限 ?? 100, ['#5B6B4C','#7C8B68']),
+    meter('法力', p.当前法力 ?? 0, p.法力上限 ?? 60, ['#43617A','#2F4A5E']),
     meter('魔化度', p.魔化度 ?? 0, 100, (p.魔化度 ?? 0) >= 85 ? ['#6D231C','#B04A3E'] : ['#8A7040','#C9AE6D']),
     meter('历练值', p.历练值 ?? 0, 100, ['#8A7040','#C9AE6D']),
   ].join('');
@@ -7975,6 +8363,7 @@ function renderHome(){
       ${radar8(p)}
     </div>
   </div>
+  ${renderHomeEchoCard(w, p, xj)}
   ${renderHomeDriveCard(gInfo, p)}
   <div class="sec-title sv-cinnabar">天平速览</div>
   ${meter(gInfo.fameLabel, f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
@@ -8122,10 +8511,11 @@ function renderArtes(){
   const tier = Math.min(11, Math.max(1, Math.ceil(lv/20)));
   const ling = Number(g(p,'资质.灵感',10))||10;
   const tiZ  = Number(g(p,'资质.体质',10))||10;
-  const atk = (Number(p.战斗力基础)||100) + (Number(p.战斗力加成)||0);
-  const agi = (Number(p.敏捷基础)||60) + (Number(p.敏捷加成)||0);
-  const def = (Number(p.防御基础)||60) + (Number(p.防御加成)||0);
-  const statCap = Math.max(220, atk, agi, def, Math.round(220 * Math.pow(2.4, Math.min(tier - 1, 5))));
+  const atk = (Number(p.战斗力基础)||12) + (Number(p.战斗力加成)||0);
+  const agi = (Number(p.敏捷基础)||12) + (Number(p.敏捷加成)||0);
+  const def = (Number(p.防御基础)||12) + (Number(p.防御加成)||0);
+  const freeEcho = Math.max(0, Math.round(Number(p.未分配点数)||0));
+  const statCap = Math.max(ECHO_TIER_STAT_CAPS[tier - 1] || 48, atk, agi, def);
   const capBase = 2 + (tier - 1) * 2;
   const capMagic = capBase + (ling >= 14 ? 2 : ling >= 12 ? 1 : 0);
   const capSkill = capBase + (tiZ >= 14 ? 2 : tiZ >= 12 ? 1 : 0);
@@ -8146,26 +8536,25 @@ function renderArtes(){
   <div class="sec-title">命契 · 属性</div>
   <div class="plaque"><h4>${esc(p.姓名||'无名旅人')}<span class="k-latin">${esc(p.身份||'冒险者')} · ${esc(p.种族||'人类')}</span></h4>
     <div class="p-desc">
-    等级 ${lv} · ${esc(p.阶层||'第一阶·平民阶')} · 历练 ${p.历练值??0}/100<br>
+    等级 ${lv} · ${esc(p.阶层||'第一阶·平民阶')} · 历练 ${p.历练值??0}/100 · 待调律回响 ${freeEcho} 点${freeEcho>0?` <button type="button" class="rchip on" style="margin-left:4px;padding:1px 8px;font-size:11px" data-jump-echo="1">前往调律 ›</button>`:''}<br>
     名声 ${esc(p.名声||'默默无闻')} · 职业 ${esc(p.职业||'无')} · 专精 ${esc(p.专精||'无')} · 信仰 ${esc(p.信仰对象||'无')}</div></div>
-  ${meter('体力', p.当前体力??200, p.体力上限??200, ['#5B6B4C','#7C8B68'])}
-  ${meter('法力', p.当前法力??120, p.法力上限??120, ['#43617A','#2F4A5E'])}
+  ${meter('体力', p.当前体力??100, p.体力上限??100, ['#5B6B4C','#7C8B68'])}
+  ${meter('法力', p.当前法力??60, p.法力上限??60, ['#43617A','#2F4A5E'])}
   ${meter('战斗力'+(p.战斗力加成?` (+${p.战斗力加成})`:''), atk, statCap, ['#96372E','#B04A3E'])}
   ${meter('敏捷'+(p.敏捷加成?` (+${p.敏捷加成})`:''), agi, statCap, ['#A98A46','#C9AE6D'])}
   ${meter('防御'+(p.防御加成?` (+${p.防御加成})`:''), def, statCap, ['#6E5E4C','#8A7040'])}
   <div class="plaque" style="margin-top:9px"><h4>命数<span class="k-latin">Fatum</span></h4>
     <div class="p-desc" title="${esc(gInfo.corruptHint)}">幸运 ${p.幸运??10}/20 · 魔化度 ${p.魔化度??0}/100（${esc(p.魔化段位||gInfo.defaultSeg)}）· 心界住民好感 ${Stat.get('心界住民.好感度', p.心界住民好感??0)}${mcrBtn()}</div></div>
-  <div class="sec-title">资质四象</div>
-  ${meter('灵感', ling, 20)}${meter('魅力', g(p,'资质.魅力',10), 20, ['#96372E','#B04A3E'])}${meter('体质', tiZ, 20, ['#5B6B4C','#7C8B68'])}${meter('信仰', g(p,'资质.信仰',0), 20, ['#43617A','#2F4A5E'])}
-  <details class="m-fold bg" style="margin:10px 0 12px"><summary><span class="mf-k">📖 属性与能力效用速查（点击展开）</span></summary><div class="mf-body">【体力】血量兼精力槽（MGE 不致死，归零＝脱力/被捕获）。日常走路交谈不扣体力；长途跋涉、剧烈较量、体技或热烈交合会消耗，休息/进食/治疗恢复。
-【法力】蓝条。施放任何主动魔法（含生活戏法）皆扣法力；不足则施法失败或魔力透支。
-【战斗力】力量对抗、武艺威力与攻势检定基准。
-【敏捷】先手顺序、闪避脱身、潜行追踪与身法应变（高敏捷动作更利落，不提供无限回合）。
-【防御】护身抗击、格挡减伤、挣脱束缚与护住同伴的韧性。
-【灵感】发现隐藏线索（亡灵/魔力残痕/暗门）＋决定学习与驾驭【魔法与术式】的速度、成功率与稳驾数量。
+  <div class="sec-title">资质四象<span class="k-latin" style="margin-left:auto;font-size:10.5px;opacity:.75">开局上限 20 · 回响调律极境 30</span></div>
+  ${meter('灵感', ling, 30)}${meter('魅力', g(p,'资质.魅力',10), 30, ['#96372E','#B04A3E'])}${meter('体质', tiZ, 30, ['#5B6B4C','#7C8B68'])}${meter('信仰', g(p,'资质.信仰',0), 30, ['#43617A','#2F4A5E'])}
+  <details class="m-fold bg" style="margin:10px 0 12px"><summary><span class="mf-k">📖 属性与回响调律效用速查（点击展开）</span></summary><div class="mf-body">【魂系回响调律】每升 1 级获 1 点回响潜能（不自动暴涨面板），跨大阶另有微涨保底。可在「总览」面板或正文中通过①心界住民 ②对应信仰圣所祝圣 ③结缘伴侣贴身补魔 ④雾白梦庭爱丽/魔导院/回响调律香（三无「无用之人」路线）自由加点或洗点。
+【体力】血量兼精力槽（Lv.1 基础 100，每点回响 +20，满60点后 +12；归零＝脱力/被捕获，绝不致死）。
+【法力】蓝条（Lv.1 基础 60，每点回响 +15，满60点后 +10；主动施法均按比例扣减法力）。
+【战斗力 / 敏捷 / 防御】Lv.1 基础各 12，每点回响 +3（满60点后 +2）；分别主导正面攻势、先手闪避潜行、护身抗击与挣脱。
+【灵感】发现隐藏线索（灵视≥14可叩开雾白梦庭）＋决定学习与驾驭【魔法与术式】的速度、成功率与稳驾数量。
 【魅力】说服、谈判、砍价代替交战的资本，提升魔物娘初始好感与${esc(gInfo.fameLabel)}增速。
-【体质】体力上限±20%、恢复加快、显著减缓魔化度（≥14 豁免日常饮食/环境被动侵蚀），并提升【武艺与天赋】持久驾驭力，也更受魔物娘偏爱。
-【信仰】影响同/异信仰 NPC 态度，强化对应神系神圣魔法与圣物效力。
+【体质】加快体力与疲劳恢复、减免剧烈行动耐力损耗、显著减缓魔化度（≥14 豁免日常饮食/环境被动侵蚀），并提升【武艺与天赋】持久驾驭力。
+【信仰】影响同/异信仰 NPC 态度，强化对应神系神圣魔法与圣物效力（有侍奉对象时方可调律提升）。
 【幸运】仅在真正偶然的奇遇、抽宝与逢凶化吉时介入。
 【等级×属性与技能】已学技能/魔法永久保留；等级越高、灵感/体质越高，能稳定发动的技能就越多（当前参考稳驾：魔法约 ${capMagic} 项 / 技能约 ${capSkill} 项，越阶强用高阶术式需过检定）。</div></details>
   <div class="sec-title">装备槽</div>
@@ -13439,6 +13828,17 @@ html[data-mdx-theme="night"] .note-slip.fox::after{display:none}
 html[data-mdx-theme="night"] .ls-bi{background:var(--nt-violet-dim);border-color:var(--nt-hair-strong)}
 html[data-mdx-theme="night"] .ls-bi-o{color:var(--ink)}
 html[data-mdx-theme="night"] .ls-bi-t{color:var(--gilt)}
+html[data-mdx-theme="night"] .mdx-echo-bar{border-bottom-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-echo-res.locked{color:var(--nt-rose)}
+html[data-mdx-theme="night"] .mdx-echo-pts{background:rgba(180,120,255,.12);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .mdx-echo-pts.hot{background:rgba(232,195,133,.18);border-color:var(--gilt);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-echo-row{background:rgba(11,6,22,.58);border-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-echo-row.dirty{background:rgba(180,120,255,.16);border-color:var(--gilt)}
+html[data-mdx-theme="night"] .mdx-echo-val em{color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-ebtn{background:rgba(18,10,34,.75);border-color:var(--nt-hair-strong);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-ebtn:hover:not(:disabled){background:var(--gilt);color:#140B24;border-color:var(--gilt)}
+html[data-mdx-theme="night"] .mdx-echo-foot{border-top-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-echo-go{background:linear-gradient(160deg,#8B46E5,#5F28A8);border-color:var(--gilt);color:#FFF5DC}
 
 /* ── 输入控件 ── */
 html[data-mdx-theme="night"] :is(.dw-searchbar input,.nf-f input,.nf-f textarea,.nf-f select,.nrt-bar input,.nf-dim input,.nf-dim textarea,.dex-lock input,.rit-form input,.rit-form textarea,.rel-row select,.sc-in input,.let-body,textarea,input[type="text"]){

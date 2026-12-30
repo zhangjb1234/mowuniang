@@ -10,7 +10,7 @@
   if (typeof window === 'undefined' || window.__mdxSave) return;
 
   const MAGIC = 'MGE_MODIAN_SAVE';
-  const SAVE_VER = 503;
+  const SAVE_VER = 515;
   const NGPLUS_VAR = 'mge_ngplus_echo_v1';
 
   function hostFn(name) {
@@ -204,6 +204,7 @@
     const base = JSON.parse(JSON.stringify(isObj(sd) ? sd : {}));
     if (!isObj(base.世界)) base.世界 = {};
     if (!isObj(base.主角)) base.主角 = {};
+    if (base.主角.未分配点数 === undefined) base.主角.未分配点数 = 0;
     if (!isObj(base.资产)) base.资产 = { 金币: 0, 银币: 0, 铜币: 0, 魔晶: 0 };
     if (!isObj(base.行囊)) base.行囊 = { 背包: {} };
     if (!isObj(base.行囊.背包)) base.行囊.背包 = {};
@@ -215,6 +216,11 @@
     if (!isObj(base.任务)) base.任务 = {};
     if (!isObj(base.事件记录)) base.事件记录 = { 进行中: {}, 冷却: {} };
     if (!isObj(base.心界住民)) base.心界住民 = { 名字: '未选定', 好感度: 0, 碎晶数: 0, 种族: '无', 设定: '无' };
+    try {
+      const ge = hostObj('__mgeGuardianEngine');
+      if (ge && typeof ge.sanitizeMgeStatData === 'function') ge.sanitizeMgeStatData(base);
+      else if (typeof window !== 'undefined' && typeof window.__mdxMigrateHero515 === 'function') window.__mdxMigrateHero515(base.主角);
+    } catch (eM) {}
     return base;
   }
 

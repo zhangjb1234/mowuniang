@@ -3619,11 +3619,59 @@ function femPanelHtml(){
   </div>`;
 }
 let R = null;
+const BUILD_TENDENCIES = [
+  { id:'balanced', ico:'⚖️', n:'均衡历练', d:'五维均衡成长（推荐）', w:[0.24, 0.16, 0.22, 0.19, 0.19] },
+  { id:'martial',  ico:'⚔️', n:'武斗剑圣', d:'侧重战力、体力与敏捷', w:[0.26, 0.06, 0.35, 0.20, 0.13] },
+  { id:'arcane',   ico:'🔮', n:'魔导秘术', d:'侧重法力上限与施法续航', w:[0.18, 0.42, 0.10, 0.15, 0.15] },
+  { id:'guardian', ico:'🛡️', n:'铁壁守御', d:'侧重高体力与护身防御', w:[0.36, 0.10, 0.18, 0.10, 0.26] },
+  { id:'free',     ico:'🕯️', n:'全留自由点', d:'仅领阶位保底，回响点留待入世亲手调律', w:null }
+];
+const RIT_TIER_NAMES = ['第一阶·平民阶','第二阶·正规阶','第三阶·精锐阶','第四阶·英杰阶','第五阶·英雄阶','第六阶·传说阶','第七阶·神话阶','第八阶·权柄阶','第九阶·半神阶','第十阶·神阶','第十一阶·神王阶'];
+function ritEchoFloor(level){
+  const lv = Math.max(1, Math.min(220, Math.round(Number(level)||1)));
+  const t = Math.min(11, Math.max(1, Math.ceil(lv/20)));
+  const m = Math.max(0, Math.min(t, 6) - 1), d = Math.max(0, t - 6);
+  return { hp:100 + m*40 + d*80, mp:60 + m*25 + d*50, atk:12 + m*6 + d*12, agi:12 + m*6 + d*12, def:12 + m*6 + d*12, tier:t, tierName:RIT_TIER_NAMES[t-1] };
+}
+function ritEchoStep(k, v, fl){
+  if(k==='hp') return (v - fl.hp) < 1200 ? 20 : 12;
+  if(k==='mp') return (v - fl.mp) < 900 ? 15 : 10;
+  return (v - fl[k]) < 180 ? 3 : 2;
+}
+function ritEchoPreset(level, tendId){
+  const lv = Math.max(1, Math.min(220, Math.round(Number(level)||1)));
+  const fl = ritEchoFloor(lv);
+  const pts = Math.max(0, lv - 1);
+  const td = BUILD_TENDENCIES.find(x=>x.id===tendId) || BUILD_TENDENCIES[0];
+  const cur = { hp:fl.hp, mp:fl.mp, atk:fl.atk, agi:fl.agi, def:fl.def };
+  if(td.id === 'free' || pts === 0){
+    return { lv, tierName:fl.tierName, hp:cur.hp, mp:cur.mp, atk:cur.atk, agi:cur.agi, def:cur.def, freePts: td.id==='free' ? pts : 0, td };
+  }
+  const keys = ['hp','mp','atk','agi','def'];
+  const raw = td.w.map(x => x * pts);
+  const alloc = raw.map(x => Math.floor(x));
+  let rem = pts - alloc.reduce((a,b)=>a+b, 0);
+  const ord = raw.map((x,i)=>({i, f:x-Math.floor(x)})).sort((a,b)=>b.f-a.f || a.i-b.i);
+  for(let i=0;i<rem;i++) alloc[ord[i%ord.length].i]++;
+  for(let ki=0;ki<keys.length;ki++){
+    const k = keys[ki];
+    for(let s=0;s<alloc[ki];s++) cur[k] += ritEchoStep(k, cur[k], fl);
+  }
+  return { lv, tierName:fl.tierName, hp:cur.hp, mp:cur.mp, atk:cur.atk, agi:cur.agi, def:cur.def, freePts:0, td };
+}
+function ritResolvedLvNum(){
+  const m = String(R && R.pLevel || '').match(/(\d+)/);
+  if(m) return Math.max(1, Math.min(220, parseInt(m[1], 10) || 1));
+  if(R && R.tone === 'blessed') return 5;
+  if(R && R.tone === 'woven') return 3;
+  if(R && R.tone === 'trial') return 1;
+  return null;
+}
 function freshR(){
   return { step:0, tone:null, tOff:null, tlCustom:'', heroines:new Map(), identity:null, identityCustom:'',
     race:null, hero:{name:'',gender:'',age:'',appearance:'',faction:'',bg:'',outfit:'',inventory:'',skills:''},
     fem:freshFem(), maleDrive:freshMaleDrive(),
-    pLevel:'', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
+    pLevel:'', buildTendency:'balanced', apt:{ling:10,mei:10,ti:10,xin:0}, aptMode:'pool', tuneLeft:6,
     faith:null, faithCustom:'',
     companion:null, compPace:'balanced', customRes: null,
     bonds:new Map(), customNpcs:[], region:null, regionSub:null, regionCustom:'', regionCustomCont:'', regionCustomBiome:'', regionCustomPol:'', rmapOpen:false, rmapLayer:'surface', rmapFocus:'all', rmapZ:1, rmapTx:0, rmapTy:0, regQ:'', regFold:{},
@@ -3813,9 +3861,10 @@ function mapRevealShort(v){
 }
 function advSummary(){
   const lv = R.pLevel ? String(R.pLevel) : '等级未定';
+  const td = (BUILD_TENDENCIES.find(x=>x.id===(R.buildTendency||'balanced'))||BUILD_TENDENCIES[0]).n;
   const fa = faithText() || '信仰未定';
   const ap = R.apt || {};
-  return lv+' · '+fa+' · 灵感'+ap.ling+' 魅力'+ap.mei+' 体质'+ap.ti+' 信仰'+ap.xin+' · 舆图'+mapRevealShort(R.mapReveal);
+  return lv+'('+td+') · '+fa+' · 灵感'+ap.ling+' 魅力'+ap.mei+' 体质'+ap.ti+' 信仰'+ap.xin+' · 舆图'+mapRevealShort(R.mapReveal);
 }
 function bodyStep0(){
   const toneChosen = R.tone && R.tone!=='custom';
@@ -3895,10 +3944,23 @@ function bodyStep0(){
   <div class="rit-adv${R.advOpen?' open':''}"><!-- [修改 33a] 进阶设定折叠区 -->
   <button type="button" class="rit-adv-head" data-adv-toggle aria-expanded="${R.advOpen?'true':'false'}"><b>进阶设定</b><span class="rit-adv-sum">${esc(advSummary())}</span><em>${R.advOpen?'收起':'展开'}</em></button>
   <div class="rit-adv-body">
-  <div class="sec-title">初始等级</div>
-  <div class="rit-hintbar"><p class="rit-hint">T1平民阶 · T2正规阶 · T3精锐阶 · T4英杰阶 · T5英雄阶 · T6传说阶（无神力者天花板）· T7神话阶 · T8权柄阶 · T9半神阶（魔王位标准线）· T10神阶 · T11神王阶（当前世界现存0）。全大陆共220级、每阶约20级，所选档位即该阶起点级；阶内另有初期/中期/后期/巅峰四段成长。</p></div>
+  <div class="sec-title">初始等级 · 魂系回响调律制</div>
+  <div class="rit-hintbar"><p class="rit-hint">T1平民阶 · T2正规阶 · T3精锐阶 · T4英杰阶 · T5英雄阶 · T6传说阶（无神力者天花板）· T7神话阶 · T8权柄阶 · T9半神阶（魔王位标准线）· T10神阶 · T11神王阶（当前世界现存0）。全大陆共 220 级、每阶 20 级；采用<b>魂系紧凑数值与回响加点制</b>（Lv.1 底盘 体力100 / 法力60 / 战敏防12，每升 1 级获 1 点回响潜能，跨大阶另有微涨保底，彻底告别数值膨胀）。</p></div>
   <div class="rchip-row">${LEVEL_PRESETS.map((o,ix)=>`<button class="rchip${(R.pLevel||'')===o?' on':''}" data-pl="${ix}">${'T'+(ix+1)+' / '+o}</button>`).join('')}</div>
   <div class="rit-form"><label>自定义等级<span class="lv-wrap"><input id="lv-custom" type="number" min="1" max="220" value="${esc(String(R.pLevel||'').replace(/^Lv\./,''))}" placeholder="Lv.1 ~ 220（输入后回车或移开焦点即生效）"><button type="button" class="lv-roll" data-level-roll aria-label="等级随缘">随</button></span></label></div>
+  <div class="rchip-row" style="margin:4px 0 6px;gap:6px;align-items:center">
+    <span style="font-size:11px;opacity:.82">开局回响成长倾向（Lv.2+ 自动折算面板）：</span>
+    ${BUILD_TENDENCIES.map(t=>{
+      const on = (R.buildTendency||'balanced') === t.id;
+      return `<button type="button" class="rchip${on?' on':''}" data-btend="${t.id}" title="${esc(t.d)}">${on?'✓ ':''}${t.ico} ${t.n}</button>`;
+    }).join('')}
+  </div>
+  ${(()=>{
+    const lvNum = ritResolvedLvNum() || 1;
+    const pv = ritEchoPreset(lvNum, R.buildTendency||'balanced');
+    const note = ritResolvedLvNum() ? `当前预览（Lv.${pv.lv} · ${pv.tierName} · ${pv.td.n}）` : `Lv.1 基准预览（若由背景定为更高初始等级，亦按「${pv.td.n}」自动折算）`;
+    return `<p class="rit-hint" style="margin:0 0 8px">🕯️ <b>${esc(note)}</b>：体力 <b>${pv.hp}</b> · 法力 <b>${pv.mp}</b> · 战力 <b>${pv.atk}</b> · 敏捷 <b>${pv.agi}</b> · 防御 <b>${pv.def}</b> · 待调律回响 <b>${pv.freePts}</b> 点</p>`;
+  })()}
   <div class="sec-title">信仰 · 神缘之始</div>
   <div class="rit-hintbar"><p class="rit-hint">信仰即神缘，对象不固定——主神、堕落神、地方神明、魔王侧存在皆可侍奉，也可无信仰。它影响 NPC 好感与行为（同信仰者亲近、异信仰者或警戒），也影响你使用魔法/技能/道具的效果（同对象阵营的圣物祝福类效力加成）；检定上信仰负责神圣类与神缘检定。同对象行为得赐福，违背教义受削弱甚至惩罚；可以改宗，但旧神可能记仇。</p></div>
   <div class="rit-grid cols-4">${(RT.faiths||[]).map(o=>optCard('faith',o)).join('')}</div>
@@ -4679,7 +4741,7 @@ function bodySummary(){
     ${row('行囊', esc(R.hero.inventory), 0)}
     ${row('初始技能', esc(R.hero.skills||''), 0)}
     ${row('信仰', esc(faithText()||''), 0)}
-    ${row('初始等级', esc(R.pLevel||'按命运基调'), 0)}
+    ${row('初始等级', esc((R.pLevel||'按命运基调') + ' · ' + ((BUILD_TENDENCIES.find(x=>x.id===(R.buildTendency||'balanced'))||BUILD_TENDENCIES[0]).n)), 0)}
     ${row('初始资质', `灵感 ${ap.ling} / 魅力 ${ap.mei} / 体质 ${ap.ti} / 信仰 ${ap.xin}${R.aptMode==='roll'?'（骰点）':''}`, 0)}
     ${row('心界住民', esc(compTxt), 1)}
     ${row('开局女主', heroTxt, 2)}
@@ -4784,8 +4846,15 @@ function buildMsg(){
   if(R.hero.outfit) msg += '当前服装：'+R.hero.outfit+'\n';
   if(R.hero.inventory) msg += '行囊：'+R.hero.inventory+'\n';
   if(R.hero.skills && String(R.hero.skills).trim()) msg += '初始技能与法术：'+String(R.hero.skills).trim()+'（首轮按〈魔法与技能速查总目〉区分「魔法·XX系」与「技能·武艺/技艺/天赋」写入主角.技能并同步输出<技能生成>）\n';
-  const initLv = R.pLevel ? R.pLevel : (mode==='blessed'?'Lv.5':mode==='trial'?'Lv.1':mode==='woven'?'Lv.3':'由背景决定');
-  msg += '初始等级：'+(R.pLevel||initLv)+'（Lv.1~220，按对应T阶与等级公式生成）\n';
+  const lvNum = ritResolvedLvNum();
+  const tdObj = BUILD_TENDENCIES.find(x=>x.id===(R.buildTendency||'balanced')) || BUILD_TENDENCIES[0];
+  if(lvNum !== null){
+    const pv = ritEchoPreset(lvNum, tdObj.id);
+    msg += '初始等级：Lv.'+pv.lv+'（'+pv.tierName+'｜魂系成长倾向：'+tdObj.n+'）\n';
+    msg += '初始魂系面板：体力上限'+pv.hp+' / 法力上限'+pv.mp+' / 战斗力基础'+pv.atk+' / 敏捷基础'+pv.agi+' / 防御基础'+pv.def+' / 未分配点数'+pv.freePts+'（首轮按〈等级属性与状态栏体系〉魂系紧凑标尺精确写入主角五维与主角.未分配点数，当前体力法力回满，严禁使用旧版万级膨胀表）\n';
+  } else {
+    msg += '初始等级：由背景决定（Lv.1~220，确定等级后按〈等级属性与状态栏体系〉魂系回响调律公式与「'+tdObj.n+'」倾向折算五维及主角.未分配点数，严禁使用旧版万级膨胀表）\n';
+  }
   if(R.companion==='none' || !R.companion){
     msg += '心界住民：无（系统播报使用无人格旁白）\n';
   }else{
@@ -4961,7 +5030,7 @@ function collectProfile(){
     identity:R.identity,race:R.race,raceCustom:R.identityCustom,
     name:R.hero.name,gender:R.hero.gender,age:R.hero.age,height:R.hero.appearance,faction:R.hero.faction,
     fem:ensureFem(R), maleDrive:ensureMaleDrive(R),
-    bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,skills:R.hero.skills||'',pLevel:R.pLevel,apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
+    bg:R.hero.bg,outfit:R.hero.outfit,inventory:R.hero.inventory,skills:R.hero.skills||'',pLevel:R.pLevel,buildTendency:R.buildTendency||'balanced',apt:R.apt,aptMode:R.aptMode,tuneLeft:R.tuneLeft,
     region:R.region,regionSub:R.regionSub||null,locCustom:R.regionCustom,regionCustomCont:R.regionCustomCont||'',regionCustomBiome:R.regionCustomBiome||'',regionCustomPol:R.regionCustomPol||'',mapReveal:R.mapReveal||'fog',comps:comps,customNpcs:R.customNpcs,
     companion:R.companion, compPace:R.compPace||'balanced',
     customRes:(R.customRes && MCR()) ? MCR().exportable(R.customRes) : null,   // [修改 41] 含五阶段档案，约 6–10KB
@@ -5007,7 +5076,7 @@ function profileApply(d, step){
     if(d.maleDrive.xp && typeof d.maleDrive.xp === 'object') MALE_XP_DEFS.forEach(x=>{ nr.maleDrive.xp[x.k] = !!d.maleDrive.xp[x.k]; });
   }
   nr.hero.faction=d.faction||''; nr.hero.bg=d.bg||''; nr.hero.outfit=d.outfit||''; nr.hero.inventory=d.inventory||''; nr.hero.skills=d.skills||'';
-  nr.pLevel=d.pLevel||''; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
+  nr.pLevel=d.pLevel||''; nr.buildTendency=BUILD_TENDENCIES.some(x=>x.id===d.buildTendency)?d.buildTendency:'balanced'; nr.apt=d.apt||{ling:10,mei:10,ti:10,xin:0}; nr.aptMode=d.aptMode||'pool'; nr.tuneLeft=(d.tuneLeft!=null?d.tuneLeft:6);
   { const mg = rgMigrate(d.region, d.regionSub); nr.region = mg.region; nr.regionSub = mg.sub; }   // [修改 47] 旧的子级 id 迁成「大区 + 落脚处」
   nr.regionCustom=d.locCustom||''; nr.regionCustomCont=d.regionCustomCont||''; nr.regionCustomBiome=d.regionCustomBiome||''; nr.regionCustomPol=d.regionCustomPol||'';
   nr.mapReveal=['fog','surface','all'].includes(d.mapReveal)?d.mapReveal:'fog';
@@ -5282,6 +5351,10 @@ function renderRitual(keepScroll){
   }
   rit.querySelectorAll('[data-pl]').forEach(b=>b.addEventListener('click', ()=>{
     const ix=+b.dataset.pl; R.pLevel = LEVEL_PRESETS[ix]||''; renderRitual(true);
+  }));
+  rit.querySelectorAll('[data-btend]').forEach(b=>b.addEventListener('click', ()=>{
+    const tid = b.dataset.btend;
+    if(BUILD_TENDENCIES.some(x=>x.id===tid)){ R.buildTendency = tid; renderRitual(true); }
   }));
   const lvc = rit.querySelector('#lv-custom');
   if(lvc) lvc.addEventListener('change', ()=>{
