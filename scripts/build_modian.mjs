@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231b'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231c'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1494,6 +1494,13 @@ for (const rule of REQUIRED_DIST_CSS) {
     mockBag = { '雾白引梦提灯': { 数量: 1 } };
     if (ctxM.mappaAiliDreamUnlocked() !== true) {
       throw new Error('[Gate 6r FAIL] Lantern token failed to reveal Aili Dream Courtyard');
+    }
+    const cdDist = readInlineTag(dist, 'content-data.js');
+    for (const deadKey of ['"实体化进度"', '"当前碎晶线索"', '"已唤醒记忆"', '"知识记录"']) {
+      if (cdDist.includes(deadKey)) throw new Error(`[Gate 6r FAIL] Legacy dead schema key found in content-data.js: ${deadKey}`);
+    }
+    if (dist.includes("Stat.get('世界.日期'")) {
+      throw new Error("[Gate 6r FAIL] Non-schema Stat.get('世界.日期') still present in dist");
     }
   }
 }

@@ -1675,16 +1675,13 @@ window.MODIAN_DATA = {
     "心界住民": {
       "名字": "未选定",
       "好感度": 0,
-      "实体化进度": "未实体化",
-      "当前状态": "",
       "碎晶数": 0,
-      "当前碎晶线索": "无",
-      "已唤醒记忆": []
+      "种族": "无",
+      "设定": "无"
     },
     "图鉴": {
       "已遭遇种族": [],
-      "结缘对象": [],
-      "知识记录": {}
+      "结缘对象": []
     },
     "战斗": {
       "状态": "空闲",
@@ -9795,7 +9792,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1231b';   // [修改 105] 三界舆图与创世回廊同步爱丽·格蕾丝(灵视显影雾白梦庭)与梦莉亚·圣安妮(圣安妮小修院墓园) + 中立调律名所标注
+const UI_VER = '1231c';   // [修改 106] 代码变量与字段契约对齐：清理 content-data 旧版默认值、地图死键指纹与冗余世界.日期查询
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome, bind: bindHome},
@@ -12522,7 +12519,7 @@ function kvLike(k,v){ return `<div class="p-desc" style="margin-top:4px">${esc(k
 
 /* —— 柒 · 事件档案（旧 files 签：近期卷宗） —— */
 function renderFiles(){
-  const recent = Stat.get('事件记录.近期', []) || [];
+  const recent = Stat.get('事件记录.近期', []) || []; // 旧版 v500 前存档只读兼容（新版精简契约仅维护 进行中 / 冷却）
   const chains = Stat.get('事件记录.进行中', {}) || {};
   const cooldowns = Stat.get('事件记录.冷却', {}) || {};
   const chainKeys = Object.keys(chains);
@@ -12788,7 +12785,7 @@ function renderMandata(){
   const questKeys = Object.keys(quests);
   const chains = Stat.get('事件记录.进行中', {}) || {};
   const chainKeys = Object.keys(chains);
-  const recent = Stat.get('事件记录.近期', []) || [];
+  const recent = Stat.get('事件记录.近期', []) || []; // 旧版 v500 前存档只读兼容
   const doneCnt = questKeys.filter(k=>/完成|达成/.test((quests[k]&&quests[k].结果)||'')).length;
   const bondRaces = new Set(Object.values(Stat.get('羁绊', {}) || {}).map(b=>b && b.种族).filter(Boolean));
   const repNow = Stat.get('阵营声望', {});
@@ -14346,7 +14343,6 @@ function mappaExplorationState(){
   const depotEntries = Object.entries(depotRaw);
 
   const bondsRawForFp = Stat.get('羁绊', {}) || {};
-  const evRecForFp = Stat.get('事件记录.近期', []) || [];
   const evActForFp = Stat.get('事件记录.进行中', {}) || {};
   const peekFlag = (typeof mappaCovertPeekOn === 'function' && mappaCovertPeekOn()) ? '1' : '0';
   const fp = [
@@ -14362,7 +14358,7 @@ function mappaExplorationState(){
     bagEntries.map(([k,v]) => k + ':' + String((v && v.效果) || '').slice(0,24)).join('|'),
     depotEntries.map(([k,v]) => k + ':' + String((v && v.效果) || '').slice(0,24)).join('|'),
     Object.entries(bondsRawForFp).map(([k,b]) => k + ':' + String((b && b.种族) || '') + '@' + String((b && b.所在地) || '')).join('|'),
-    (Array.isArray(evRecForFp) ? evRecForFp.length : 0) + ':' + Object.keys(evActForFp || {}).join(','),
+    Object.keys(evActForFp || {}).join(','),
     floorsArr.map(f => (f.idx ?? '') + ':' + (f.raw ? f.raw.length : 0)).join(',')
   ].join('§');
 
@@ -15113,7 +15109,7 @@ function mappaVenueIconInfo(v){
 }
 
 function mappaMobileShopSeed(){
-  const raw = String(Stat.get('世界.时间', '') || Stat.get('世界.日期', '') || '');
+  const raw = String(Stat.get('世界.时间', '') || '');
   let h = 0;
   for(let i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) % 997;
   return h;
