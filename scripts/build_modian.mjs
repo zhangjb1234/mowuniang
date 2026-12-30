@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231j'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231k'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1513,7 +1513,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       '曜金双冠皇都', '吉亚曼特矮·', '龙皇国多拉·', '乌尔姆暗精·', '南越百族十·', '银杉雪岭图·',
       '华沙白鹰王都', '托莱多双冠皇都', '库斯科太阳皇都', '特诺奇蒂特兰湖都', '科尼亚高门皇都',
       '北境立陶宛古森大公领', '泰晤士麦田镇', '洛阳牡丹陪都', '江户白鹭天守城', '恒河大平原',
-      '红海巨炮帕夏省', '好望葡萄农庄', '圣炬清教审判殖民领', '千佛灵蛇石窟'
+      '红海巨炮帕夏省', '好望葡萄农庄', '圣炬清教审判殖民领', '千佛灵蛇石窟', '约克蒸汽矿纺伯爵领', '约克矿纺伯领', '濑户内海', '依卡444正典'
     ];
     const rvDist6r = readInlineTag(dist, 'ritual-v2.js');
     for (const bt of bannedToponyms) {
