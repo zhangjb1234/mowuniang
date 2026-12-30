@@ -1287,7 +1287,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1230a'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1230b'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1324,9 +1324,9 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (totalMapNpcs !== 1215) throw new Error(`[Gate 6o FAIL] Expected 1215 map NPCs, got ${totalMapNpcs}`);
     if (cloned.length > 0) throw new Error(`[Gate 6o FAIL] Cloned map NPC templates detected (${cloned.length}): ${cloned[0][0].slice(0, 50)}`);
   }
-  // Gate 6p: All-gender NPC Proactive Initiative & Pure-Love Corruption dual-entry toggle (Opening Ritual + Home Overview)
+  // Gate 6p: All-gender NPC Proactive Initiative & Pure-Love Corruption dual-entry toggle (Opening Ritual + Home Overview + opt-in Alp TS)
   {
-    for (const tok of ['mge_drive_cfg_v1', 'DRIVE_MALE_XP_DEFS', '__modianGetDriveCfg', '__modianSetDriveCfg', 'renderHomeDriveCard', 'bindHome', 'data-drive-mode', 'data-male-mode', 'data-fem-proactive', 'MALE_XP_DEFS', 'NPC攻势与恶堕模式：', '男性恶堕扩展玩法：']) {
+    for (const tok of ['mge_drive_cfg_v1', 'DRIVE_MALE_XP_DEFS', '__modianGetDriveCfg', '__modianSetDriveCfg', 'renderHomeDriveCard', 'bindHome', 'data-drive-mode', 'data-male-mode', 'data-fem-proactive', 'MALE_XP_DEFS', 'NPC攻势与恶堕模式：', '男性恶堕扩展玩法：', "k:'alp'", '性转·艾露普化', 'optIn:true']) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6p FAIL] Missing all-gender proactive/corruption toggle token in dist: ${tok}`);
     }
   }
