@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231g'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231h'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1561,7 +1561,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       ['库特纳圣骸城', 'ossuaria_crusade'],
       ['白骨凯旋圣堂都', 'ossuaria_crusade']
     ];
-    for (const shopTok of ['丝绒魔剪', '紫月焙豆', '迎婿花车', '蜜瓣花房', '晶泉恒鲜', '锦丝织梦', '福狸百货', '艳发堂', '虹晶映写馆', '夜露紫藤', '绯月极光皇家滑雪场', '极光镜雪滑道', '天狗风翔雪场', 'noc_whitenight_north']) {
+    for (const shopTok of ['丝绒魔剪', '紫月焙豆', '迎婿花车', '蜜瓣花房', '晶泉恒鲜', '锦丝织梦', '福狸百货', '艳发堂', '虹晶映写馆', '夜露紫藤', '绯月极光皇家滑雪场', '极光镜雪滑道', '天狗风翔雪场', '雪绒金钟高山滑雪庄园', '冰火间歇泉滑道', '天池飞雪滑场', '雷鸟云崖粉雪场', '太阳金阶云端雪场', '圣冠鎏金皇家大歌剧院', '蔷薇圆环大剧院', '酒神千阶大理石露天剧场', '万春梨园大戏楼']) {
       if (!dist.includes(shopTok)) throw new Error('[Gate 6r FAIL] Missing Q&A daily shop venue in dist: ' + shopTok);
     }
     for (const [q, expId] of expectedResolves) {
