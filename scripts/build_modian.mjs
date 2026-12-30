@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231i'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231j'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1502,7 +1502,7 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (dist.includes("Stat.get('世界.日期'")) {
       throw new Error("[Gate 6r FAIL] Non-schema Stat.get('世界.日期') still present in dist");
     }
-    for (const banned of ['告别原先', '清退此前误混入', '好望角生态位', '锡兰生态位', '千米温跃层', '棱镜折射率', '乌篷画舫', '点卯时', '世界观风物与生态锚点', '代表生态人物与强者样板', '夜骐']) {
+    for (const banned of ['告别原先', '清退此前误混入', '好望角生态位', '锡兰生态位', '千米温跃层', '棱镜折射率', '乌篷画舫', '点卯时', '世界观风物与生态锚点', '代表生态人物与强者样板', '夜骐', '水栖娜迦', '专列马车', '激光机关', '跨洋飞艇', '欧洲野牛', '北太平洋', '太平洋西岸', '横渡印度洋', '拉丁圣咏', '顺正为', '洗去现代铁路', '万六千格', '700海格', '三百余海格', '原文档照搬', 'mgewiki', '走火入魔', '颠婆闹麻了', '炸街中二鬼火少女']) {
       if (dist.includes(banned)) throw new Error('[Gate 6r FAIL] Residual meta-note / jargon / archaic mismatch in dist: ' + banned);
     }
     // Cultural Toponym Overhaul & Legacy Save Alias Compatibility Gate (UI v1231e)
@@ -1510,7 +1510,10 @@ for (const rule of REQUIRED_DIST_CSS) {
       '翠竹太极熊猫人', '夜蔷薇迷雾伯爵领', '蜜露花海明绿小魔界', '红月陨星暗黑小魔界',
       '诺克萨斯', '白狼退魔武勋开拓领', '凯尔白狼木石堡', '兽之萨林间寨', '卡伦冥农庄',
       '云梦水芦苇渡', '香草巧克山城', '柑橘抗坏血果园村', '破魔三重棱堡都', '白骨凯旋圣堂都',
-      '曜金双冠皇都', '吉亚曼特矮·', '龙皇国多拉·', '乌尔姆暗精·', '南越百族十·', '银杉雪岭图·'
+      '曜金双冠皇都', '吉亚曼特矮·', '龙皇国多拉·', '乌尔姆暗精·', '南越百族十·', '银杉雪岭图·',
+      '华沙白鹰王都', '托莱多双冠皇都', '库斯科太阳皇都', '特诺奇蒂特兰湖都', '科尼亚高门皇都',
+      '北境立陶宛古森大公领', '泰晤士麦田镇', '洛阳牡丹陪都', '江户白鹭天守城', '恒河大平原',
+      '红海巨炮帕夏省', '好望葡萄农庄', '圣炬清教审判殖民领', '千佛灵蛇石窟'
     ];
     const rvDist6r = readInlineTag(dist, 'ritual-v2.js');
     for (const bt of bannedToponyms) {
@@ -1559,7 +1562,15 @@ for (const rule of REQUIRED_DIST_CSS) {
       ['帕潘特拉香草城', 'mic_east_vanilla'],
       ['香草巧克山城', 'mic_east_vanilla'],
       ['库特纳圣骸城', 'ossuaria_crusade'],
-      ['白骨凯旋圣堂都', 'ossuaria_crusade']
+      ['白骨凯旋圣堂都', 'ossuaria_crusade'],
+      ['瓦尔索维亚白鹰王都', 'polonia'],
+      ['华沙白鹰王都', 'polonia'],
+      ['托莱图姆双冠皇都', 'cas_golden_meseta'],
+      ['托莱多双冠皇都', 'cas_golden_meseta'],
+      ['科斯科太阳皇都', 'intisuyo'],
+      ['库斯科太阳皇都', 'intisuyo'],
+      ['圣炬净火审判殖民领', 'torch_puritan'],
+      ['圣炬清教审判殖民领', 'torch_puritan']
     ];
     for (const shopTok of ['丝绒魔剪', '紫月焙豆', '迎婿花车', '蜜瓣花房', '晶泉恒鲜', '锦丝织梦', '福狸百货', '艳发堂', '虹晶映写馆', '夜露紫藤', '绯月极光皇家滑雪场', '极光镜雪滑道', '天狗风翔雪场', '雪绒金钟高山滑雪庄园', '冰火间歇泉滑道', '天池飞雪滑场', '雷鸟云崖粉雪场', '太阳金阶云端雪场', '圣冠鎏金皇家大歌剧院', '蔷薇圆环大剧院', '酒神千阶大理石露天剧场', '万春梨园大戏楼']) {
       if (!dist.includes(shopTok)) throw new Error('[Gate 6r FAIL] Missing Q&A daily shop venue in dist: ' + shopTok);
