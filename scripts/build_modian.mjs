@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231c'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231d'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1501,6 +1501,9 @@ for (const rule of REQUIRED_DIST_CSS) {
     }
     if (dist.includes("Stat.get('世界.日期'")) {
       throw new Error("[Gate 6r FAIL] Non-schema Stat.get('世界.日期') still present in dist");
+    }
+    for (const banned of ['告别原先', '清退此前误混入', '好望角生态位', '锡兰生态位', '千米温跃层', '棱镜折射率', '乌篷画舫', '点卯时', '世界观风物与生态锚点', '代表生态人物与强者样板']) {
+      if (dist.includes(banned)) throw new Error('[Gate 6r FAIL] Residual meta-note / jargon / archaic mismatch in dist: ' + banned);
     }
   }
 }
