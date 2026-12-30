@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231d'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231e'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1504,6 +1504,68 @@ for (const rule of REQUIRED_DIST_CSS) {
     }
     for (const banned of ['告别原先', '清退此前误混入', '好望角生态位', '锡兰生态位', '千米温跃层', '棱镜折射率', '乌篷画舫', '点卯时', '世界观风物与生态锚点', '代表生态人物与强者样板']) {
       if (dist.includes(banned)) throw new Error('[Gate 6r FAIL] Residual meta-note / jargon / archaic mismatch in dist: ' + banned);
+    }
+    // Cultural Toponym Overhaul & Legacy Save Alias Compatibility Gate (UI v1231e)
+    const bannedToponyms = [
+      '翠竹太极熊猫人', '夜蔷薇迷雾伯爵领', '蜜露花海明绿小魔界', '红月陨星暗黑小魔界',
+      '诺克萨斯', '白狼退魔武勋开拓领', '凯尔白狼木石堡', '兽之萨林间寨', '卡伦冥农庄',
+      '云梦水芦苇渡', '香草巧克山城', '柑橘抗坏血果园村', '破魔三重棱堡都', '白骨凯旋圣堂都',
+      '曜金双冠皇都', '吉亚曼特矮·', '龙皇国多拉·', '乌尔姆暗精·', '南越百族十·', '银杉雪岭图·'
+    ];
+    const rvDist6r = readInlineTag(dist, 'ritual-v2.js');
+    for (const bt of bannedToponyms) {
+      if (cdDist.includes(bt)) throw new Error('[Gate 6r FAIL] Banned MMO/truncated toponym in content-data.js: ' + bt);
+      if (rvDist6r.includes(bt)) throw new Error('[Gate 6r FAIL] Banned MMO/truncated toponym in ritual-v2.js: ' + bt);
+    }
+    const distLines = dist.split('\n');
+    for (const mk of ['const REGIONS =', 'const SUB_FIEFS =']) {
+      const li = distLines.findIndex(l => l.includes(mk));
+      const arr = JSON.parse(distLines[li].slice(distLines[li].indexOf('['), distLines[li].lastIndexOf(']') + 1));
+      for (const nd of arr) {
+        const activeStr = [nd.name, nd.short, nd.mapLabel, nd.capital, nd.wbTitle, ...(nd.cities || []).map(c => typeof c === 'string' ? c : c.name)].join(' | ');
+        for (const bt of bannedToponyms) {
+          if (activeStr.includes(bt)) throw new Error('[Gate 6r FAIL] Banned MMO toponym in active node ' + nd.id + ': ' + bt);
+        }
+      }
+    }
+    const subLblLine = distLines.find(l => l.includes('const SUB_LABELS ='));
+    const subLblArr = JSON.parse(subLblLine.slice(subLblLine.indexOf('['), subLblLine.lastIndexOf(']') + 1));
+    for (const sl of subLblArr) {
+      for (const bt of bannedToponyms) {
+        if ((sl.text || '').includes(bt)) throw new Error('[Gate 6r FAIL] Banned MMO/truncated label in SUB_LABELS: ' + sl.text);
+      }
+    }
+    // Verify MGE_WORLD_MAP resolves BOTH new cultural toponyms AND legacy save aliases
+    const wmStart = dist.indexOf('const MAPPA_VW');
+    const wmMarkerEnd = 'window.MGE_WORLD_MAP = MGE_WORLD_MAP;';
+    const wmEndIdx = dist.indexOf(wmMarkerEnd, wmStart);
+    if (wmStart < 0 || wmEndIdx < 0) throw new Error('[Gate 6r FAIL] Could not slice MGE_WORLD_MAP block');
+    const wmCtx = vm.createContext({
+      window: {}, console, document: { createElement: () => ({}) },
+      esc: s => String(s ?? ''), Stat: { get: () => null }, D: {}, g: () => null
+    });
+    vm.runInContext(dist.slice(wmStart, wmEndIdx + wmMarkerEnd.length), wmCtx);
+    const WM = wmCtx.window.MGE_WORLD_MAP;
+    if (!WM || typeof WM.matchLocToNode !== 'function') throw new Error('[Gate 6r FAIL] MGE_WORLD_MAP.matchLocToNode missing');
+    const expectedResolves = [
+      ['青城翠竹靖武谷', 'pandaria_bamboo_valley'],
+      ['翠竹太极熊猫人调停仙谷', 'pandaria_bamboo_valley'],
+      ['克拉科维亚伯爵领', 'krakovia'],
+      ['夜蔷薇迷雾伯爵领', 'krakovia'],
+      ['梅里达紫藤暗精灵女王国', 'velvet_drow'],
+      ['诺克萨斯紫藤暗精灵女王国', 'velvet_drow'],
+      ['阿勒格尼猎魔开拓领', 'silver_warden_west'],
+      ['白狼退魔武勋开拓领', 'silver_warden_west'],
+      ['帕潘特拉香草城', 'mic_east_vanilla'],
+      ['香草巧克山城', 'mic_east_vanilla'],
+      ['库特纳圣骸城', 'ossuaria_crusade'],
+      ['白骨凯旋圣堂都', 'ossuaria_crusade']
+    ];
+    for (const [q, expId] of expectedResolves) {
+      const hit = WM.matchLocToNode(q);
+      if (!hit || hit.id !== expId) {
+        throw new Error(`[Gate 6r FAIL] MGE_WORLD_MAP.matchLocToNode('${q}') got ${hit ? hit.id : 'null'}, expected ${expId}`);
+      }
     }
   }
 }
