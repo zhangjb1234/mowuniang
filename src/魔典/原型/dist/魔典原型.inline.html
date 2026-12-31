@@ -1663,7 +1663,7 @@ window.MODIAN_DATA = {
     "阵营声望": {
       "魔界友好度": 0,
       "教团信任度": 0,
-      "佳婿风评": 0,
+      "个人名望": 0,
       "地方声望": {}
     },
     "资产": {
@@ -1829,7 +1829,7 @@ ${D.firstMesText||''}
 基础属性：战斗力 100 | 敏捷 60 | 防御 60 | 幸运 10
 资质：灵感 10 | 魅力 10 | 体质 10 | 信仰 0
 魔化度：0（纯人类）
-阵营：教团信任 0 | 魔界友好 5 | 佳婿风评 0
+阵营：教团信任 0 | 魔界友好 5 | 个人名望 0
 所在地：雷斯卡特耶·客栈「垂铃」
 状态：良好
 </状态栏>
@@ -8607,8 +8607,8 @@ function sbFromStat(sd, prose){
   if(q) rows.push(['资质', Object.entries(q).map(([k, v]) => `${k} ${sbStr(v)}`).join(' · ')]);
   const cr = sbNum(p.魔化度), seg = sbKnown(p.魔化段位);
   if(cr !== null || seg) rows.push(['魔化度', (cr !== null ? String(cr) : '') + (seg ? `（${seg}）` : '')]);
-  const sbGInfo = (typeof modianHeroGenderInfo === 'function') ? modianHeroGenderInfo(p) : { fameLabel: '佳婿风评' };
-  const fm = [['教团信任', fame.教团信任度], ['魔界友好', fame.魔界友好度], [sbGInfo.fameLabel, fame.佳婿风评]]
+  const sbGInfo = (typeof modianHeroGenderInfo === 'function') ? modianHeroGenderInfo(p) : { fameLabel: '个人名望' };
+  const fm = [['教团信任', fame.教团信任度], ['魔界友好', fame.魔界友好度], [sbGInfo.fameLabel, fame.个人名望 ?? fame.佳婿风评]]
     .filter(([, v]) => sbNum(v) !== null).map(([k, v]) => `${k} ${sbNum(v)}`);
   if(fm.length) rows.push(['阵营', fm.join(' · ')]);
   if(place) rows.push(['所在地', place]);
@@ -9792,13 +9792,13 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1231l';   // [修改 107] 清洗地图考据开发批注与现代理化词、西幻场景去古风市井词及详情栏手札化标题
+const UI_VER = '1231m';   // [修改 107] 清洗地图考据开发批注与现代理化词、西幻场景去古风市井词及详情栏手札化标题
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome, bind: bindHome},
   {key:'dex',    tab:'图鉴', name:'魔物娘图鉴', latin:'Iconographia', icon:'dex',    side:'R', render: renderDex},
   {key:'mappa',  tab:'舆图', name:'三界山海舆图', latin:'Mappa Mundi', icon:'atlas',  side:'R', render: renderMappa, bind: bindMappa},
-  {key:'fama',   tab:'声望', name:'佳婿声望',   latin:'Fama',        icon:'fama',   side:'R', render: renderFama},
+  {key:'fama',   tab:'声望', name:'声望与局势', latin:'Fama',        icon:'fama',   side:'R', render: renderFama},
   {key:'artes',  tab:'技能', name:'加护与技能', latin:'Artes',       icon:'artes',  side:'R', render: renderArtes},
   {key:'vincula',tab:'羁绊', name:'魔物娘档案', latin:'Vincula',     icon:'vincula',side:'R', render: renderVincula},
   {key:'sarcina',tab:'行囊', name:'行囊与资产', latin:'Sarcina',     icon:'sarcina',side:'L', render: renderSarcina},
@@ -11568,7 +11568,7 @@ const MODIAN_ALMANAC = {
       moon: { full: '全城粉雾满月夜祭：花车奏乐巡游，热情寻觅合眼缘的良夫', new: '魔导商埠朔夜集：稀奇魔导具与魔界点心平价展销', eve: '魅影玫瑰沙龙晦夜茶会', def: '魔力芬芳、人魔共居的温柔不夜之城' },
       fests: [
         { m: 3, d1: 14, d2: 16, name: '魔王登基纪念日 · 新生蔷薇狂欢节' },
-        { m: 7, d1: 14, d2: 16, name: '仲秋佳婿花车大典' },
+        { m: 7, d1: 14, d2: 16, name: '仲秋花车巡游祭' },
         { m: 12, d1: 14, d2: 16, name: '不夜冬灯暖夜祭' }
       ]
     },
@@ -11868,7 +11868,7 @@ function modianHeroGenderInfo(p){
   const isNonHumanMamonoRace = !!rc && !/(人类|夜魔|梦魇男|未知|待更新|无)/.test(rc) && !isExplicitMale;
   const isMamono = /(魔物娘|新生|已魔物化)/.test(gd + ' ' + sg + ' ' + id) || isNonHumanMamonoRace;
   const isFemaleOrMamono = isFuta || isFemaleWord || isMamono;
-  const fameLabel = isFuta ? '佳婿·芳名' : (isFemaleOrMamono ? '芳名佳缘' : '佳婿风评');
+  const fameLabel = '个人名望';
   const corruptHint = isMamono
     ? '魔物娘阶段：魔力充盈度（持续支持姐妹贴贴、进阶蜕变与已勾选的特化玩法）'
     : (isFemaleOrMamono
@@ -12497,7 +12497,7 @@ function renderHome(){
   ${renderHomeEchoCard(w, p, xj)}
   ${renderHomeDriveCard(gInfo, p)}
   <div class="sec-title sv-cinnabar">天平速览</div>
-  ${meter(gInfo.fameLabel, f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
+  ${meter(gInfo.fameLabel, (f.个人名望??f.佳婿风评??0), 100, ['#96372E','#B04A3E'])}
   ${meterCentered('魔界友好度', f.魔界友好度??0)}
   ${meterCentered('教团信任度', f.教团信任度??0)}
   <div class="sec-title">囊中与帐下</div>
@@ -12541,9 +12541,20 @@ function renderFiles(){
     <div class="p-desc">${row('最近发生',c.最近发生)}${row('再次可用',c.再次可用)}${row('原因',c.原因)}${row('已达次数',c.次数!=null?String(c.次数):'')}</div></div>`; }).join('') : emptyNote('尚无冷却中的事件。')}`;
 }
 
-/* —— 贰 · 佳婿声望 —— */
+/* —— 贰 · 声望与局势 —— */
+function mdxRenownTierInfo(val, isMarried){
+  const v = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+  if(v >= 95) return { rank: '第五阶 · 传奇盛名', perk: isMarried ? '全席上宾八五折与头等雅座 · 跨洲商号免押担保 · 模范眷侣传为美谈' : '全席上宾八五折与头等雅座 · 跨洲商号免押担保 · 茶话与酒馆传奇人物' };
+  if(v >= 80) return { rank: '第四阶 · 大陆名流', perk: isMarried ? '名声通传列国不折半 · 大商会信用赊购与夜拍免验资 · 商铺常备夫妻同行赠礼' : '名声通传列国不折半 · 大商会信用赊购与夜拍免验资 · 高位圈层亦耳闻事迹' };
+  if(v >= 50) return { rank: '第三阶 · 声名远播', perk: (v >= 60 ? '魔物商铺约九折与塞赠品 · 60+魔界夜拍与高端沙龙免验资 · ' : '主场初见好感+5 · 魔物店主常塞赠品小样 · ') + (isMarried ? '茶座敬重请教相处之道' : '酒馆茶座易获主动搭话与牵线说媒') };
+  if(v >= 30) return { rank: '第二阶 · 小有名气', perk: isMarried ? '主场街巷熟脸 · 亲魔店主热情寒暄、偶有抹零或添送招牌小点' : '主场街巷熟脸 · 亲魔店主抹零或塞试用品 · 酒馆偶有人认出搭话' };
+  return { rank: '第一阶 · 籍籍无名', perk: '寻常过客待遇 · 随委托履约、支线破案、比武夺胜与仗义助人逐步积累' };
+}
 function renderFama(){
-  const f = Stat.get('阵营声望', g(D,'schemaDefaults.阵营声望', {佳婿风评:0,魔界友好度:0,教团信任度:0})) || {};
+  const f = Stat.get('阵营声望', g(D,'schemaDefaults.阵营声望', {个人名望:0,魔界友好度:0,教团信任度:0})) || {};
+  const renownVal = Number(f.个人名望 ?? f.佳婿风评 ?? 0) || 0;
+  const isMarried = ((Stat.get('图鉴.结缘对象', []) || []).length > 0);
+  const rTier = mdxRenownTierInfo(renownVal, isMarried);
   const gInfo = modianHeroGenderInfo();
   const w = Stat.get('主角.通缉', g(D,'schemaDefaults.主角.通缉', {教团:'无',世俗:'无',魔物娘侧:'无'})) || {};
   const wo = Stat.get('世界', g(D,'world', {})) || {};
@@ -12595,8 +12606,9 @@ function renderFama(){
       <div class="p-desc">${row('综合局势', fc.综合局势)}${row('当前目标', fc.当前目标)}${(fc.事件进度 && fc.事件进度!=='无') ? row('事件进度', fc.事件进度) : ''}${(fc.最后更新时间 && fc.最后更新时间!=='未记录') ? row('更新', fc.最后更新时间) : ''}</div></div>`;
   }).join('') : emptyNote('尚无势力动向记录（接触或卷入势力事件后自动建档）。');
   return `
-  <div class="sec-title sv-cinnabar">${esc(gInfo.fameLabel)} · 魔物娘侧的口耳相传</div>
-  ${meter(gInfo.fameLabel, f.佳婿风评??0, 100, ['#96372E','#B04A3E'])}
+  <div class="sec-title sv-cinnabar">${esc(gInfo.fameLabel)} · 事迹信誉与坊间口碑</div>
+  ${meter(gInfo.fameLabel, renownVal, 100, ['#96372E','#B04A3E'])}
+  <div class="p-desc" style="margin:-2px 2px 10px;font-size:12px"><b>${esc(rTier.rank)}${isMarried ? '（已结缘·良伴口碑轨）' : ''}</b> —— ${esc(rTier.perk)}</div>
   <div class="sec-title">阵营天平</div>
   ${meterCentered('魔界友好度', f.魔界友好度??0)}
   ${meterCentered('教团信任度', f.教团信任度??0)}
@@ -12969,7 +12981,7 @@ function renderMandata(){
 
   const bondRaces = new Set(Object.values(Stat.get('羁绊', {}) || {}).map(b=>b && b.种族).filter(Boolean));
   const repNow = Stat.get('阵营声望', {});
-  const maxRep = Math.max(Math.abs(repNow.魔界友好度||0), Math.abs(repNow.教团信任度||0), Math.abs(repNow.佳婿风评||0));
+  const maxRep = Math.max(Math.abs(repNow.魔界友好度||0), Math.abs(repNow.教团信任度||0), Math.abs(repNow.个人名望??repNow.佳婿风评??0));
   const holdNow = Stat.get('据点', {});
   const litNow = dexRaceEvidence().count;
   const bondedNow = Stat.get('图鉴.结缘对象', []).length;
@@ -30134,7 +30146,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
       isFemaleOrMamono,
       isMamono,
       isFuta,
-      fameLabel: isFuta ? '佳婿·芳名' : (isFemaleOrMamono ? '芳名佳缘' : '佳婿风评')
+      fameLabel: '个人名望'
     };
   }
 
@@ -30142,12 +30154,12 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
   function getForumBoards(gInfo) {
     const g = gInfo || heroGenderInfo();
     const teaSub = g.isFuta
-      ? '双界芳名茶话刊 · 佳婿·芳名热议'
+      ? '双界风尚茶话刊 · 个人名望与奇闻热议'
       : (g.isFemaleOrMamono
-        ? '《魔界芳华茶话》姐妹刊 · 芳名佳缘热议'
-        : '《月刊大哥哥》特约茶话 · 佳婿风评热议');
+        ? '《魔界芳华茶话》姐妹刊 · 个人名望与风尚热议'
+        : '《月刊大哥哥》特约茶话 · 个人名望与风闻热议');
     const teaPromptName = g.isFuta
-      ? '双界芳名茶话刊'
+      ? '双界风尚茶话刊'
       : (g.isFemaleOrMamono ? '《魔界芳华茶话》（面向魔物娘与女性旅人的姐妹风尚茶话刊，严禁把主角称作大哥哥）' : '《月刊大哥哥》魔界闲谈版');
     return [
       { id: 'tea', name: '魔界茶话 · 风尚刊', short: '魔界茶话', sub: teaSub, promptName: teaPromptName, ico: '🍵' },
@@ -30575,13 +30587,13 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
       }
     } catch (e) {}
     const genderRule = g.isFuta
-      ? '主角性别为扶她（双性），风评口径为「佳婿·芳名」，兼具女性感官与产精供能；绝对尊重主角性别，勿强行改写。'
+      ? '主角性别为扶她（双性），声望口径为「个人名望」，兼具女性感官与产精供能；绝对尊重主角性别，勿强行改写。'
       : (g.isFemaleOrMamono
-        ? '主角为女性/魔物娘（' + (g.isMamono ? ('当前已是魔物娘·' + (p.种族 || '魔物娘')) : '人类女性') + '），风评口径为「芳名佳缘」；严禁把主角称作「大哥哥/丈夫/小伙子」，请自然使用「姐姐/妹妹/小姐/姑娘/亲爱的」等贴合女性或魔物娘的称谓。'
-        : '主角为男性，风评口径为「佳婿风评」。');
+        ? '主角为女性/魔物娘（' + (g.isMamono ? ('当前已是魔物娘·' + (p.种族 || '魔物娘')) : '人类女性') + '），声望口径为「个人名望」；严禁把主角称作「大哥哥/丈夫/小伙子」，请自然使用「姐姐/妹妹/小姐/姑娘/亲爱的」等贴合女性或魔物娘的称谓。'
+        : '主角为男性，声望口径为「个人名望」。');
     return [
       `【当前世界实况】时间：${w.时间 || '魔王历1200年前后'}（${w.季节 || '春'} · ${w.时段 || '白昼'} · 月相:${w.月相 || '上弦'} · 天气:${w.天气 || '晴'}）｜地点：${w.地点 || '雷斯卡特耶'}｜雷斯卡特耶状态：${w.雷斯卡特耶沦陷 || '未沦陷'}｜大陆动态：${w.世界动态 || '平稳'}`,
-      `【主角档案】姓名：${p.姓名 || '旅人'}｜性别：${p.性别 || '未知'}｜种族：${p.种族 || '人类'}｜身份：${p.身份 || '冒险者'}｜等级：Lv.${p.等级 || 1}（${p.阶层 || ''}）｜${g.fameLabel}：${f.佳婿风评 ?? 0}｜魔界友好：${f.魔界友好度 ?? 0}｜教团信任：${f.教团信任度 ?? 0}`,
+      `【主角档案】姓名：${p.姓名 || '旅人'}｜性别：${p.性别 || '未知'}｜种族：${p.种族 || '人类'}｜身份：${p.身份 || '冒险者'}｜等级：Lv.${p.等级 || 1}（${p.阶层 || ''}）｜${g.fameLabel}：${f.个人名望 ?? f.佳婿风评 ?? 0}｜魔界友好：${f.魔界友好度 ?? 0}｜教团信任：${f.教团信任度 ?? 0}`,
       `【性别与称谓硬约束】${genderRule}`,
       (xj && xj.名字 && xj.名字 !== '未选定') ? `【心界住民】${xj.名字}（好感${xj.好感度 ?? 0}｜碎晶${xj.碎晶数 ?? 0}/11）` : '',
       bondBriefs.length ? `【已建档羁绊】${bondBriefs.join('；')}` : '【已建档羁绊】暂无（可出现世界观原著常见魔物娘、冒险者或旅人）',
@@ -31121,7 +31133,7 @@ html[data-mdx-theme="night"] .mm-sum-box{background:rgba(201,174,109,.1);border-
     const w = statGet('世界', {}) || {};
     const g = heroGenderInfo();
     const f = statGet('阵营声望', {}) || {};
-    const subInfo = [w.地点 || '七洲旅途', w.月相 ? ('月相·' + w.月相) : '', `${g.fameLabel} ${f.佳婿风评 ?? 0}`].filter(Boolean).join(' · ');
+    const subInfo = [w.地点 || '七洲旅途', w.月相 ? ('月相·' + w.月相) : '', `${g.fameLabel} ${f.个人名望 ?? f.佳婿风评 ?? 0}`].filter(Boolean).join(' · ');
     const unread = totalUnread();
 
     let bodyHtml = '';
@@ -32360,7 +32372,14 @@ html[data-mdx-theme="night"] .mdx-wear-box input{background:rgba(7,4,14,.7);bord
     if (!isObj(base.行囊)) base.行囊 = { 背包: {} };
     if (!isObj(base.行囊.背包)) base.行囊.背包 = {};
     if (!isObj(base.羁绊)) base.羁绊 = {};
-    if (!isObj(base.阵营声望)) base.阵营声望 = { 魔界友好度: 0, 教团信任度: 0, 佳婿风评: 0, 地方声望: {} };
+    if (!isObj(base.阵营声望)) base.阵营声望 = { 魔界友好度: 0, 教团信任度: 0, 个人名望: 0, 地方声望: {} };
+    if (base.阵营声望.佳婿风评 !== undefined) {
+      if (base.阵营声望.个人名望 === undefined || (Number(base.阵营声望.个人名望) === 0 && Number(base.阵营声望.佳婿风评) > 0)) {
+        base.阵营声望.个人名望 = Number(base.阵营声望.佳婿风评) || 0;
+      }
+      delete base.阵营声望.佳婿风评;
+    }
+    if (base.阵营声望.个人名望 === undefined) base.阵营声望.个人名望 = 0;
     if (!isObj(base.图鉴)) base.图鉴 = { 已遭遇种族: [], 结缘对象: [] };
     if (!isObj(base.旅行)) base.旅行 = { 已探知区域: [], 已知路线: [], 当前行程: { 状态: '空闲', 起点: '无', 终点: '无', 路线: '无', 交通方式: '无', 出发时间: '无', 预计耗时: '无' } };
     if (!isObj(base.主线)) base.主线 = { 已开始阶段事件: [], 已触发阶段事件: [] };

@@ -500,12 +500,12 @@ console.log('  [PASS Gate 4] Almanac 19-profile & Covert Realm anti-spoiler VM c
     const rMam1 = ctxG.modianHeroGenderInfo({ 性别: '魔物娘', 种族: '魅魔', 身份: '魔物娘', 魔化段位: '魔物娘化·新生' });
     const rMam2 = ctxG.modianHeroGenderInfo({ 性别: '未知', 种族: '拉米亚', 身份: '游历者', 魔化段位: '' });
     const rFuta = ctxG.modianHeroGenderInfo({ 性别: '女性', 种族: '人类', Buff栏: { '扶她化': '激活' } });
-    if (rMale.isFemaleOrMamono || rMale.fameLabel !== '佳婿风评') throw new Error('[Gate 5 FAIL] Male hero misclassified: ' + JSON.stringify(rMale));
-    if (rInc.isFemaleOrMamono || rInc.fameLabel !== '佳婿风评') throw new Error('[Gate 5 FAIL] Male incubus misclassified: ' + JSON.stringify(rInc));
-    if (!rFem.isFemaleOrMamono || rFem.isMamono || rFem.fameLabel !== '芳名佳缘') throw new Error('[Gate 5 FAIL] Human female misclassified: ' + JSON.stringify(rFem));
-    if (!rMam1.isFemaleOrMamono || !rMam1.isMamono || rMam1.fameLabel !== '芳名佳缘') throw new Error('[Gate 5 FAIL] Monster-girl stage dropped out of female mode: ' + JSON.stringify(rMam1));
+    if (rMale.isFemaleOrMamono || rMale.fameLabel !== '个人名望') throw new Error('[Gate 5 FAIL] Male hero misclassified: ' + JSON.stringify(rMale));
+    if (rInc.isFemaleOrMamono || rInc.fameLabel !== '个人名望') throw new Error('[Gate 5 FAIL] Male incubus misclassified: ' + JSON.stringify(rInc));
+    if (!rFem.isFemaleOrMamono || rFem.isMamono || rFem.fameLabel !== '个人名望') throw new Error('[Gate 5 FAIL] Human female misclassified: ' + JSON.stringify(rFem));
+    if (!rMam1.isFemaleOrMamono || !rMam1.isMamono || rMam1.fameLabel !== '个人名望') throw new Error('[Gate 5 FAIL] Monster-girl stage dropped out of female mode: ' + JSON.stringify(rMam1));
     if (!rMam2.isFemaleOrMamono || !rMam2.isMamono) throw new Error('[Gate 5 FAIL] Direct monster-girl without female gender text dropped: ' + JSON.stringify(rMam2));
-    if (!rFuta.isFemaleOrMamono || !rFuta.isFuta || rFuta.fameLabel !== '佳婿·芳名') throw new Error('[Gate 5 FAIL] Futa state misclassified: ' + JSON.stringify(rFuta));
+    if (!rFuta.isFemaleOrMamono || !rFuta.isFuta || rFuta.fameLabel !== '个人名望') throw new Error('[Gate 5 FAIL] Futa state misclassified: ' + JSON.stringify(rFuta));
   }
 }
 console.log('  [PASS Gate 5] Ritual bonds, 5 Demon Lords, faction presets & canon male-lead openings verified');
@@ -1090,7 +1090,7 @@ for (const rule of REQUIRED_DIST_CSS) {
     const aB = mirCode.indexOf('function getForumBoards(');
     const bB = mirCode.indexOf('/* ---------- 配置与持久化', aB);
     if (aB < 0 || bB < 0) throw new Error('[Gate 6k FAIL] Could not slice getForumBoards from 魔典-掌中魔镜.js');
-    const ctxM = vm.createContext({ heroGenderInfo: () => ({ isFemaleOrMamono: false, isMamono: false, isFuta: false, fameLabel: '佳婿风评' }) });
+    const ctxM = vm.createContext({ heroGenderInfo: () => ({ isFemaleOrMamono: false, isMamono: false, isFuta: false, fameLabel: '个人名望' }) });
     vm.runInContext(mirCode.slice(aB, bB), ctxM);
     const bMale = ctxM.getForumBoards({ isFemaleOrMamono: false, isMamono: false, isFuta: false });
     const bFem  = ctxM.getForumBoards({ isFemaleOrMamono: true,  isMamono: false, isFuta: false });
@@ -1099,7 +1099,7 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (!bMale[0].sub.includes('《月刊大哥哥》')) throw new Error('[Gate 6k FAIL] Male board sub mismatch: ' + bMale[0].sub);
     if (!bFem[0].sub.includes('《魔界芳华茶话》') || bFem[0].sub.includes('大哥哥')) throw new Error('[Gate 6k FAIL] Female board leaked 大哥哥: ' + bFem[0].sub);
     if (!bMam[0].sub.includes('《魔界芳华茶话》') || bMam[0].sub.includes('大哥哥')) throw new Error('[Gate 6k FAIL] Monster-girl board leaked 大哥哥: ' + bMam[0].sub);
-    if (!bFuta[0].sub.includes('双界芳名茶话刊')) throw new Error('[Gate 6k FAIL] Futa board sub mismatch: ' + bFuta[0].sub);
+    if (!bFuta[0].sub.includes('双界风尚茶话刊')) throw new Error('[Gate 6k FAIL] Futa board sub mismatch: ' + bFuta[0].sub);
     // Test Chat Worldbook green-light entry builder directly in Node VM
     const aW = mirCode.indexOf('const WB_PREFIX =');
     const bW = mirCode.indexOf('function hasChatWorldbookApi(', aW);
@@ -1166,7 +1166,7 @@ for (const rule of REQUIRED_DIST_CSS) {
     if (!r1.dirty) throw new Error('[Gate 6l FAIL] Dirty stat_data was not sanitized!');
     if (dirtySd.世界.月相 !== '满月·第2日') throw new Error('[Gate 6l FAIL] Lunar sync failed: ' + dirtySd.世界.月相);
     if (dirtySd.主角.阶层 !== '第二阶·正规阶' || dirtySd.主角.当前体力 !== 700 || dirtySd.主角.当前法力 !== 0) throw new Error('[Gate 6l FAIL] Hero clamp/tier failed');
-    if (dirtySd.资产.金币 !== 0 || dirtySd.阵营声望.魔界友好度 !== 100 || dirtySd.心界住民.碎晶数 !== 11) throw new Error('[Gate 6l FAIL] Asset/rep/mind clamp failed');
+    if (dirtySd.资产.金币 !== 0 || dirtySd.阵营声望.魔界友好度 !== 100 || dirtySd.阵营声望.个人名望 !== 100 || ('佳婿风评' in dirtySd.阵营声望) || dirtySd.心界住民.碎晶数 !== 11) throw new Error('[Gate 6l FAIL] Asset/rep/renown-migration/mind clamp failed');
     if ('无' in dirtySd.羁绊 || dirtySd.羁绊['薇薇安'].阶层 !== '第五阶·英雄阶' || dirtySd.羁绊['薇薇安'].好感度 !== 100) throw new Error('[Gate 6l FAIL] Bond sanitize failed');
     if ('回复药水' in dirtySd.行囊.背包 || '待定' in dirtySd.行囊.背包 || !('短剑' in dirtySd.行囊.背包)) throw new Error('[Gate 6l FAIL] Bag hygiene failed');
     if (dirtySd.旅行.已探知区域.length !== 2) throw new Error('[Gate 6l FAIL] Array dedup failed');
@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231l'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231m'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>

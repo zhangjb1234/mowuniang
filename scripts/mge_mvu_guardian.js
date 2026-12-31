@@ -318,12 +318,20 @@
       }
     }
 
-    // 4. 阵营声望 · 钳制
+    // 4. 阵营声望 · 钳制与旧档「佳婿风评 -> 个人名望」无损迁移
     if (isPlainObj(sd.阵营声望)) {
       const r = sd.阵营声望;
+      if (r.佳婿风评 !== undefined) {
+        const legacyVal = Math.round(clampNum(r.佳婿风评, 0, 100, 0));
+        if (r.个人名望 === undefined || (Number(r.个人名望) === 0 && legacyVal > 0)) {
+          r.个人名望 = legacyVal;
+        }
+        delete r.佳婿风评;
+        fixes.push('阵营声望.佳婿风评->个人名望');
+      }
       if (r.魔界友好度 !== undefined) setIfDiff(r, '魔界友好度', Math.round(clampNum(r.魔界友好度, -100, 100, 0)), fixes, '阵营声望.魔界友好度');
       if (r.教团信任度 !== undefined) setIfDiff(r, '教团信任度', Math.round(clampNum(r.教团信任度, -100, 100, 0)), fixes, '阵营声望.教团信任度');
-      if (r.佳婿风评 !== undefined) setIfDiff(r, '佳婿风评', Math.round(clampNum(r.佳婿风评, 0, 100, 0)), fixes, '阵营声望.佳婿风评');
+      if (r.个人名望 !== undefined) setIfDiff(r, '个人名望', Math.round(clampNum(r.个人名望, 0, 100, 0)), fixes, '阵营声望.个人名望');
     }
 
     // 5. 心界住民 · 好感与碎晶守界

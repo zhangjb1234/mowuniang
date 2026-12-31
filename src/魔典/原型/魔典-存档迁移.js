@@ -209,7 +209,14 @@
     if (!isObj(base.行囊)) base.行囊 = { 背包: {} };
     if (!isObj(base.行囊.背包)) base.行囊.背包 = {};
     if (!isObj(base.羁绊)) base.羁绊 = {};
-    if (!isObj(base.阵营声望)) base.阵营声望 = { 魔界友好度: 0, 教团信任度: 0, 佳婿风评: 0, 地方声望: {} };
+    if (!isObj(base.阵营声望)) base.阵营声望 = { 魔界友好度: 0, 教团信任度: 0, 个人名望: 0, 地方声望: {} };
+    if (base.阵营声望.佳婿风评 !== undefined) {
+      if (base.阵营声望.个人名望 === undefined || (Number(base.阵营声望.个人名望) === 0 && Number(base.阵营声望.佳婿风评) > 0)) {
+        base.阵营声望.个人名望 = Number(base.阵营声望.佳婿风评) || 0;
+      }
+      delete base.阵营声望.佳婿风评;
+    }
+    if (base.阵营声望.个人名望 === undefined) base.阵营声望.个人名望 = 0;
     if (!isObj(base.图鉴)) base.图鉴 = { 已遭遇种族: [], 结缘对象: [] };
     if (!isObj(base.旅行)) base.旅行 = { 已探知区域: [], 已知路线: [], 当前行程: { 状态: '空闲', 起点: '无', 终点: '无', 路线: '无', 交通方式: '无', 出发时间: '无', 预计耗时: '无' } };
     if (!isObj(base.主线)) base.主线 = { 已开始阶段事件: [], 已触发阶段事件: [] };
