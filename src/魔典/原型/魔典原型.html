@@ -5661,7 +5661,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1231k';   // [修改 107] 清洗地图考据开发批注与现代理化词、西幻场景去古风市井词及详情栏手札化标题
+const UI_VER = '1231l';   // [修改 107] 清洗地图考据开发批注与现代理化词、西幻场景去古风市井词及详情栏手札化标题
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome, bind: bindHome},
@@ -5671,7 +5671,7 @@ const MODULES = [
   {key:'artes',  tab:'技能', name:'加护与技能', latin:'Artes',       icon:'artes',  side:'R', render: renderArtes},
   {key:'vincula',tab:'羁绊', name:'魔物娘档案', latin:'Vincula',     icon:'vincula',side:'R', render: renderVincula},
   {key:'sarcina',tab:'行囊', name:'行囊与资产', latin:'Sarcina',     icon:'sarcina',side:'L', render: renderSarcina},
-  {key:'mandata',tab:'委托', name:'委托与任务', latin:'Mandata',     icon:'mandata',side:'L', render: renderMandata},
+  {key:'mandata',tab:'委托', name:'委托与任务', latin:'Mandata',     icon:'mandata',side:'L', render: renderMandata, bind: bindMandata},
   {key:'files',  tab:'档案', name:'事件档案',   latin:'Acta',        icon:'book',   side:'L', render: renderFiles, bind: (root)=>{ if(window.__mdxPulse) window.__mdxPulse.bindSection(root); }},
   {key:'scroll', tab:'卷册', name:'卷册删改',   latin:'Tabulae',     icon:'sword',  side:'L', render: ()=>ScrollOps.render(), bind: (root)=>ScrollOps.bind(root)},
   {key:'forge',  tab:'立契', name:'自定义 NPC', latin:'Forge',       icon:'forge',  side:'L', render: ()=>NpcForge.render(), bind: (root)=>NpcForge.bind(root)},
@@ -8648,20 +8648,221 @@ function renderSarcina(){
   ${(tv.已知路线&&tv.已知路线.length) ? `<div class="p-desc" style="padding:0 4px">已知路线 · ${esc(tv.已知路线.join(' · '))}</div>` : emptyNote('旅路未启——尚无已知路线。')}`;
 }
 
-/* —— 陆 · 委托与任务 —— */
+/* —— 陆 · 委托与任务（UI v1231l · 巫师/2077风当地告示板 + 线索勘查 + 因果回响录） —— */
+const MDX_FLAGSHIP_FLYERS = [{"id":"q01_blank_marriage_deed","title":"银杏巷的空白婚书","tag":"寻人 · 家法与私奔","tier":"T1~T4","minLv":1,"regions":["lescatie","lothran","verden"],"issuer":"边境巡防女骑士长 · 海伦娜","locHint":"雾巷裁缝街与界河驿桥","flyer":"“舍弟里昂半月前在界河市集失踪，现场只捡到半截被魔物丝线缠过的断剑鞘。重金诚聘口风严密的冒险者随我查封雾巷可疑织坊——活要见人，绝不向掳人妖女妥协半步。”","acceptPrompt":"揭下【银杏巷的空白婚书】悬赏单，找发布委托的巡防女骑士长海伦娜了解她弟弟里昂失踪的经过，准备先去失踪现场与弟弟住处勘查线索。"},{"id":"q02_stolen_opera_finale","title":"假面歌剧的失窃终章","tag":"怪盗 · 舞台与执念","tier":"T2~T5","minLv":15,"regions":["nocturna","charon"],"issuer":"卡洛维亚常夜大歌剧院 · 舞台总监","locHint":"绯月皇都卡洛维亚 · 常夜大歌剧院","flyer":"“压轴新剧《绯月安魂曲》首演前夜，首席魅影歌姬锁在秘银谱匣里的终章孤本不翼而飞！没有撬锁痕迹，没有外贼脚印——限三日内揪出剧院内鬼，莫让皇室夜宴沦为笑柄。”","acceptPrompt":"接手【假面歌剧的失窃终章】委托，前往卡洛维亚常夜大歌剧院后台查验失窃谱匣与排练厅线索。"},{"id":"q03_pendulum_in_yesterday","title":"停在昨天的钟摆","tag":"机巧 · 记忆与自我","tier":"T3~T6","minLv":30,"regions":["antikythera","ug_clockwork_rail","hyperborea_gear","steppe_gear"],"issuer":"星盘发掘商会 · 首席评估官","locHint":"断轨中央车站 · 三号月台","flyer":"“断轨车站三号月台有一具完好度极高的远古【自动人形】，每晚准点拦住勘探队清扫空轨道。现征集好手配合技师将她无损制服并执行‘出厂格式化’，事成重酬五十金币。”","acceptPrompt":"接取【停在昨天的钟摆】委托，前往断轨车站三号月台先观察那具每晚清扫空轨道的自动人形，不急着动手制服。"},{"id":"q04_empty_vault_under_rose","title":"玫瑰封条下的空金库","tag":"暗访 · 税银与龙巢","tier":"T2~T5","minLv":20,"regions":["burgund_wyrm","valoisia"],"issuer":"瓦卢瓦皇室岁计署 · 秘密稽核使","locHint":"蒙特福尔郁金玫瑰港堡 · 运河税关","flyer":"“蒙特福尔公国商船云集、百姓富庶，偏偏上缴皇都的岁币连续三年在界河‘遇袭沉没’。现密聘外乡生面孔潜入港堡查清税银去向，切勿惊动公爵卫队。”","acceptPrompt":"接下【玫瑰封条下的空金库】密查委托，以过路行商或旅人身份进入蒙特福尔玫瑰港堡，先从沉船浅滩与运河市集查起。"},{"id":"q05_third_ear_in_confessional","title":"白百合告解室的第三只耳","tag":"私访 · 婚约与禁纹","tier":"T2~T5","minLv":18,"regions":["st_claire","ophelia_see","ordalia"],"issuer":"焦躁的年轻巡礼骑士 · 亚瑟","locHint":"白百合修院 · 静思告解回廊","flyer":"“未婚妻克蕾雅入修院做婚前斋戒半月，来信字迹忽然变了花体，探视时隔着白纱死活不肯伸出手腕。我怀疑修院借斋戒扣人索要高额香油钱，求机灵旅人替我进内院探个虚实。”","acceptPrompt":"接下巡礼骑士亚瑟的【白百合告解室的第三只耳】私访委托，前往修院静思告解回廊与外苑，先查看信件并暗访未婚妻近况。"},{"id":"q06_black_goat_warm_circle","title":"黑山羊的救命假阵","tag":"鉴宝 · 暴雪与掉包","tier":"T1~T4","minLv":8,"regions":["verden","pregia","aurelia","luxemberg"],"issuer":"克拉利德商会 & 双河鉴宝行 · 紧急联合公函","locHint":"白冠山麓寒村 · 祠堂暖阵","flyer":"“急件！一批发往山麓寒村的防寒扩域法阵铺席被查出混入了黑山羊萨巴斯的伪造魔阵！教团巡山队明早即到，重金招募懂魔导或善交涉者连夜赶往寒村追回销毁，迟则酿成大祸！”","acceptPrompt":"揭下【黑山羊的救命假阵】加急公函，赶在教团巡山队抵达前前往山麓寒村查验那批被掉包的防寒法阵。"},{"id":"q07_black_lily_of_oath_lake","title":"誓约湖不眠的黑百合","tag":"秘闻 · 迟到四十年的婚环","tier":"T4~T7","minLv":50,"regions":["dragonia","ug_sky_pillar"],"issuer":"龙都月光亭老酒保 · 私下托付","locHint":"多拉贡尼亚 · 誓约湖孤岛与天之柱断阶","flyer":"“每逢大斗技大会前夜，总有人匿名买下整桶最烈的黑莓龙酒送去誓约湖雾岸。次日酒桶必空，桶盖上却总放着一枚被龙爪捏弯的旧帝国讨龙铁徽。若你有胆登天之柱，替老朽解开这桩陈年心事吧。”","acceptPrompt":"在龙都月光亭向老酒保打听【誓约湖不眠的黑百合】始末，查验那枚被龙爪捏弯的旧帝国铁徽，准备追索誓约湖与天之柱的旧迹。"},{"id":"q08_blue_flame_third_sword","title":"苍焰不肯落下的第三剑","tag":"武斗 · 假赛黑幕与真剑","tier":"T4~T7","minLv":55,"regions":["dragonia","dragos"],"issuer":"大斗技大会运营委员 · 密聘","locHint":"伴侣丘陵大斗技场 & 龙之寝床小巷","flyer":"“单骑赛夺冠大热【苍焰之龙剑士】莉莉娅芙劳被外围暗盘疯传收受重金准备弃赛！大会声誉不容玷污，急聘胆魄过人、不惧龙威的武者暗查选手休息廊与地下赌庄底细。”","acceptPrompt":"接下运营委员的【苍焰不肯落下的第三剑】密查委托，前往大斗技场休息廊与龙之寝床小巷酒馆暗访假赛流言的源头。"},{"id":"q09_slow_clock_of_tiana","title":"第七歌岛的慢时钟","tag":"深海 · 三十年与三年","tier":"T3~T6","minLv":35,"regions":["cote_alf","ug_queen_tiana_ark"],"issuer":"阿尔·玛露老造船匠 · 贝尔纳","locHint":"玛特利咖啡馆 → 第七歌岛海底沉船城【女王·蒂亚娜】","flyer":"“老朽六十有二了，昨天却收到三十年前海难失踪的竹马挚友托歌巫女捎来的亲笔信——字迹年轻得像刚出海那天，信里竟说‘在海底歇了三年，下礼拜上岸还你当年借的两枚银币’。求好心人替我潜去第七歌岛看看，是不是有人拿亡友遗物戏弄老头子？”","acceptPrompt":"接过老船匠贝尔纳手里的信与【第七歌岛的慢时钟】委托，仔细查看信封上的深海痕迹，准备设法前往第七歌岛海底沉船城核实真相。"},{"id":"q10_white_goat_old_letter","title":"篝火旁的白山羊旧笺","tag":"萨巴斯 · 嘴硬师徒破冰","tier":"T4~T7","minLv":45,"regions":["sabbath_beast","sabbath_arcane","royal_makai"],"issuer":"万兽秘林邮驿 · 犯愁的巡林狼人","locHint":"兽之萨巴斯篝火坛 ⇄ 魔道萨巴斯古秘境","flyer":"“林子外围的空间邮筒又炸了！一封盖着魔道萨巴斯白山羊火漆的信每隔十年自动折跃投递一次，偏偏每次一落地就被咱们萝普洛特大人一爪子拍回去。今年邮筒彻底撑不住卡在半空漏魔力了，求个不怕被项圈套住的外人把这烫手山芋送明白！”","acceptPrompt":"接下【篝火旁的白山羊旧笺】差事，从巡林狼人手里取过那封卡在空间邮筒里的白山羊火漆旧信，先查看信封破绽再去探萝普洛特的口风。"},{"id":"q11_pure_white_and_black_coat","title":"纯白诊室与黑衣庸医","tag":"医道 · 清规与温存","tier":"T2~T5","minLv":16,"regions":["sabbath_medical","verden","pregia"],"issuer":"医疗萨巴斯外派监察署 · 协查令","locHint":"河港苦力棚户区 · 午夜红灯药寮","flyer":"“据报河港码头区近来潜入一名穿黑大褂的无证女术士，假借义诊之名向单身船工施放未滤除催情魔力的违规医疗术！为免玷污古雷伊莉雅大人确立的常净医道，特聘调查员查明其窝点并收缴违规药具。”","acceptPrompt":"接下医疗萨巴斯的【纯白诊室与黑衣庸医】协查令，先去河港码头找找那些找黑衣女大夫看过病的船工，核实她到底是怎么治病的。"},{"id":"q12_headline_fake_hermit","title":"〈月刊大哥哥〉头版假新闻","tag":"采风 · 荒唐征婚闹剧","tier":"T1~T4","minLv":5,"regions":["sabbath_library","pregia","wilspe"],"issuer":"大书库总编室 · 薇耶塔主任","locHint":"普雷吉亚城郊 · 观星旧石塔","flyer":"“大事不好！最新一期《月刊大哥哥》误刊了一篇爆款来稿，声称城郊废塔住着位‘立誓终身不娶、谁能破他定力就献上失传魔导书的绝世美少年贤者’！眼下两百名魔女和魅魔正往废塔冲，急聘外勤专员抢先上塔核实并平息骚乱！”","acceptPrompt":"接下大书库总编室的【〈月刊大哥哥〉头版假新闻】急单，先查验编辑部里的匿名投稿原件，再赶往城郊观星旧石塔救场。"},{"id":"q13_striking_spring_rain","title":"四灵田园的罢工春雨","tag":"调停 · 精灵语求婚乌龙","tier":"T2~T5","minLv":15,"regions":["polove","elementia_prime"],"issuer":"泊罗维精灵使协会 · 农政调解科","locHint":"泊罗维南郊 · 白渠麦田与长老院","flyer":"“南郊千亩春麦已旱十日，签约驻田的高阶【温蒂妮】非但滴雨不下，反倒每晚准点往协会长老院屋顶倾倒三吨冷水！雇主申请强制解约驱逐，现聘中立调停人下田查清精灵暴走缘由。”","acceptPrompt":"接下【四灵田园的罢工春雨】调停委托，前往泊罗维南郊白渠麦田泉眼与长老院，调查温蒂妮罢工泼水的原因。"},{"id":"q14_unmelting_ice_rose","title":"不肯融化的万年冰蔷薇","tag":"雪国 · 四十载风雪回音","tier":"T3~T6","minLv":32,"regions":["frostgard","ug_ice_queen_palace","borealia"],"issuer":"格拉希亚白银暖城 · 厄洛斯婚礼礼拜堂","locHint":"白银暖城圣堂 → 雪山极深处【冰之宫殿】","flyer":"“一位从南边远道赶来的老皮毛商捧着一朵封在【万年冰】里的冰之蔷薇求本堂化开冰壳，可连圣火都融不动半分。老人家咳疾缠身走不进深山暴风雪，愿出全部积蓄请耐寒勇士替他去雪山最深处的冰之宫殿问一句话。”","acceptPrompt":"在白银暖城厄洛斯婚礼礼拜堂接下【不肯融化的万年冰蔷薇】委托，向老皮毛商了解这朵万年冰蔷薇的来历，准备深入雪山寻访冰之宫殿。"},{"id":"q15_three_peace_letters_bamboo","title":"青城茶亭的三封止戈函","tag":"东陆 · 三朝密使监守自盗","tier":"T3~T6","minLv":35,"regions":["pandaria_bamboo_valley","four_gods","four_spirits","four_fiends"],"issuer":"青城翠竹靖武谷 · 熊猫人首席礼官","locHint":"三国交界 · 万邦止戈茶亭阙","flyer":"“火烧眉毛啦！四灵、四神、四凶三朝会盟明早开席，今晨三方副使竟同时拍案大骂自家‘国书玉匣’夜里被盗！三拨护卫刀都拔出一半了，求眼明心细的少侠赶在太阳落山前破案找回三只玉匣，莫砸了咱们熊猫人百年止戈招牌！”","acceptPrompt":"在青城翠竹靖武谷接下熊猫人礼官的【青城茶亭的三封止戈函】急托，立刻去勘查三方使团下榻的竹苑客房与周边线索。"},{"id":"q16_sixty_fourth_chime_bell","title":"水银江河上的第六十四枚编钟","tag":"古墓 · 绝响古谱与真名册","tier":"T4~T7","minLv":45,"regions":["ug_dragon_tomb","four_spirits","chenzhou"],"issuer":"洛邑金石博士 · 陆文渊","locHint":"雾陆先古皇陵 · 夜明珠星穹正殿","flyer":"“先古皇陵星穹殿悬有青铜编钟六十有三，唯独末席‘归魂钟’空悬千年。鄙人考据古籍锁定期沉于殿侧水银支流，特募胆识俱佳之士护送入陵打捞拓铭，重金百两绝不食言。”","acceptPrompt":"接下金石博士陆文渊的【水银江河上的第六十四枚编钟】护送与勘探委托，随同或先行进入雾陆先古皇陵星穹正殿查探空钟架与司乐女官的态度。"},{"id":"q17_blank_redemption_yoshiwara","title":"常春夜樱的赎身白纸","tag":"花街 · 一女三嫁与护短狸猫","tier":"T2~T5","minLv":15,"regions":["zipangu_core","zipangu_izumo","zipangu_sakai"],"issuer":"常春夜樱大游郭 · 扇屋大掌柜","locHint":"樱京花街 · 四季夜樱大游郭扇屋","flyer":"“奇闻大乱子！敝楼头牌花魁『宵月』昨夜留下赎身退隐帖，打开竟是一张无字白纸；偏偏今早门外同时堵了三位少爷，人人手里都攥着一缕花魁剪下的定情黑发争着迎亲！眼看要拔刀见血，急聘明眼人进楼断一断这桩真假婚事！”","acceptPrompt":"接下扇屋大掌柜的【常春夜樱的赎身白纸】委托，来到常春夜樱大游郭门前先查验三位求婚者手里的“定情黑发”与那张无字赎身帖。"},{"id":"q18_hourglass_sunken_pyramid","title":"沙海沉金塔的倒流沙漏","tag":"大漠 · 千年蜜露与水霸阴谋","tier":"T3~T6","minLv":30,"regions":["qasar","apophis","ug_sunken_sun","khepri_solar_ruins","menuphis"],"issuer":"卡萨尔千泉绿洲 · 水渠商会急募","locHint":"千泉绿洲暗渠 → 流沙沉没金字塔中层","flyer":"“怪事！本盟主泉眼近半月每逢入夜便泛出甜腻酒香，商队饮后昏沉贪睡、女护卫面颊滚烫。水商副会长断定地底沉没金字塔有邪物投毒，重金募勇士携火药下井炸塌古暗渠口！”","acceptPrompt":"接下【沙海沉金塔的倒流沙漏】委托，拒绝盲目动用火药，先去千泉绿洲主泉眼取夜水化验，并顺着古暗渠下探沉没金字塔。"},{"id":"q19_ashes_of_liberty_bell","title":"自由钟港的焚契灰烬","tag":"新大陆 · 猎魔人的叛逃良心","tier":"T2~T5","minLv":22,"regions":["free_arcadia_west","novavista","torch_puritan","silver_warden_west"],"issuer":"阿卡迪亚自由钟港 · 民兵纠察署","locHint":"自由钟港码头灰烬堆 → 雾松驿道","flyer":"“三日前港口焚毁旧大陆苛税契书之夜，第三号铁匣被人趁火掉包盗走！有目击者见黑衣枪手向北逃入雾松林，本署重金聘请追踪好手截回铁匣，死活勿论（指铁匣锁扣）！”","acceptPrompt":"接下【自由钟港的焚契灰烬】追查委托，先去港口焚烧契书的灰烬码头勘查掉包现场，再循痕迹追往雾松林驿道。"},{"id":"q20_false_oracle_eldorado","title":"黄金城的假神谕","tag":"神庙 · 铜管里的征婚喇叭","tier":"T3~T6","minLv":28,"regions":["intisuyo","tenoch_ares","ug_new_world_gold","ug_intisuyo_sky_vault"],"issuer":"科斯科太阳皇都 · 钦天老祭司","locHint":"云端太阳神庙金顶 → 黄金阶梯地下迷城","flyer":"“怪哉！云端大圣盘近月每逢正午便轰鸣传谕，指名索要城中未婚青年武士下入黄金地宫‘侍奉古神’，下井者竟无一人归返！老夫疑心有异端邪祟窃据地脉，特募智勇旅人攀顶入宫查个水落石出。”","acceptPrompt":"接下钦天老祭司的【黄金城的假神谕】委托，准备先在正午时分攀上太阳神庙金顶检查大圣盘，再下探黄金阶梯迷城。"},{"id":"q21_misfired_mithril_musket","title":"矮人炉底的哑火魔银铳","tag":"匠魂 · 只喷彩烟的军火案","tier":"T3~T6","minLv":30,"regions":["giamant","ug_giamant_forge","aurelia"],"issuer":"东吉亚曼特矮人工艺商会 · 宗师评议席","locHint":"地下七层大炉联邦 · 第三熔炉坊","flyer":"“奇耻大辱！本会发往奥勒留南线边军的一批精锻魔银火铳，临阵击发竟全数化作无伤彩烟！帝国军需官扣押商队索赔千金，限五日内查清是哪座炉坊出了砸招牌的败类！”","acceptPrompt":"接下东吉亚曼特矮人商会的【矮人炉底的哑火魔银铳】清誉调查，先拆检退回的“哑火魔银铳”枪管符文，再走访地下熔炉坊。"},{"id":"q22_late_watch_tea_party","title":"不可思议茶会的迟到怀表","tag":"异界 · 女王的荒诞审判庭","tier":"T2~T6","minLv":20,"regions":["ow_wonderland","vestaria","makai_broceliande","fairy_avalon"],"issuer":"抱头鼠窜的三月兔 · 场外求救","locHint":"不可思议之国 · 红白玫瑰茶会庭","flyer":"“来不及啦来不及啦！红心女王最喜欢的‘星期二草莓果酱’被人偷舔了一个小坑！女王发脾气说日落前抓不到贼，就把茶会所有人都塞进摇篮喂变小饼干！快拿着这只倒着走的银怀表替我们当辩护律师呀！”","acceptPrompt":"接过三月兔塞来的倒走怀表与【不可思议茶会的迟到怀表】委托，踏入红白玫瑰茶会庭勘查那罐被偷舔的草莓果酱与在场嫌犯。"},{"id":"q23_phantom_lighthouse_ship","title":"圣望角的幽灵灯塔船","tag":"远洋 · 迷雾蓝灯与百年冤航","tier":"T2~T5","minLv":20,"regions":["cape_good_hope_order","morgrave","marine_siren","st_helena_order_isles"],"issuer":"圣望桌山港务司 · 护教航政官","locHint":"圣望角外洋暗礁带 · 浓雾蓝灯湾","flyer":"“入秋以来，外洋锯齿暗礁每逢大雾夜便亮起一盏违制幽蓝航灯，已有两艘护教补给帆船循灯驶入雾障后断绝音讯。现募熟谙海事之冒险者随巡逻艇夜航除祟，熄灭妖灯！”","acceptPrompt":"接下圣望角港务司的【圣望角的幽灵灯塔船】调查委托，先去海滩查验冲上岸的漂流物与旧海事档案，再乘小艇在雾夜追索那盏幽蓝引航灯。"},{"id":"q24_seventh_letter_dream_grave","title":"雾白梦庭与向阳墓碑的第七封信","tag":"宿命彩蛋 · 跨海笔友与微光重逢","tier":"T2~T6","minLv":12,"regions":["luxemberg","vestaria","charon"],"issuer":"圣安妮小修院守墓修女 · 梦莉亚（「梦」）","locHint":"卢森贝尔圣安妮向阳墓园 ⇄ 温斯顿雾钟旧人偶工坊 / 雾白梦庭","flyer":"“寄往维斯塔利亚雾都的第七封信已经两个月没有回音了……信封上只写着‘温斯顿雾钟旧墓园·提灯的爱丽收’，邮差说那儿只有一座荒废多年的旧人偶工坊。若你顺路经过雾都，能替我看看那位总在信里替旅人祈祷的笔友是否安好吗？”","acceptPrompt":"接过猫娘守墓修女梦莉亚·圣安妮托付的【雾白梦庭与向阳墓碑的第七封信】心愿委托，准备循着信上的地址前往维斯塔利亚温斯顿雾钟旧墓园与废弃人偶工坊一探究竟。"}];
+
+function mdxIsQuestSettled(q){
+  if(!q || typeof q !== 'object') return false;
+  const p = String(q.进度 || '').trim();
+  const r = String(q.结果 || '').trim();
+  return p === '已结案' || /^(?:完成|达成|失败|放弃|已结案|已完结)/.test(r);
+}
+
+function mdxMatchQuestTaken(title, questsObj){
+  if(!questsObj || typeof questsObj !== 'object') return null;
+  const norm = s => String(s || '').replace(/[《》【】「」\s·・]/g, '');
+  const nt = norm(title);
+  if(!nt) return null;
+  for(const [k, v] of Object.entries(questsObj)){
+    const nk = norm(k);
+    if(nk && (nk.includes(nt) || nt.includes(nk))) return { key: k, data: v, settled: mdxIsQuestSettled(v) };
+  }
+  return null;
+}
+
+function mdxResolveBoardNode(exp){
+  const WM = window.MGE_WORLD_MAP;
+  if(!WM) return null;
+  const E = exp || (typeof mappaExplorationState === 'function' ? mappaExplorationState() : { unlocked:false, isExplored:()=>true });
+  const forcedId = window.__mdxBoardRegId || '';
+  if(forcedId && WM.byId.has(forcedId)){
+    const fnd = WM.byId.get(forcedId);
+    if(E.unlocked || E.isExplored(fnd.id)) return fnd;
+  }
+  const curLoc = String(Stat.get('世界.地点', '') || '').trim();
+  const matched = curLoc ? WM.matchLocToNode(curLoc) : null;
+  if(matched) return matched;
+  return WM.byId.get('lescatie') || WM.REGIONS[0] || null;
+}
+
+function mdxFlagshipQuestsForNode(node, questsObj, exp, includeNeighbors){
+  const WM = window.MGE_WORLD_MAP;
+  if(!WM || !node) return [];
+  const E = exp || (typeof mappaExplorationState === 'function' ? mappaExplorationState() : { unlocked:false, isExplored:()=>true });
+  const rootId = node.parentId || node.id;
+  const localIds = new Set([node.id, rootId]);
+  (WM.childrenByParent && WM.childrenByParent.get(rootId) || []).forEach(ch => localIds.add(ch.id));
+
+  const neighborMap = new Map();
+  if(includeNeighbors){
+    (WM.ROUTES || []).forEach(rt => {
+      let oid = '';
+      if(rt.from === node.id || rt.from === rootId) oid = rt.to;
+      else if(rt.to === node.id || rt.to === rootId) oid = rt.from;
+      if(oid && !localIds.has(oid)){
+        const onode = WM.byId.get(oid);
+        if(onode && (E.unlocked || E.isExplored(onode.id))){
+          neighborMap.set(oid, onode);
+        }
+      }
+    });
+  }
+
+  const out = [];
+  for(const fq of MDX_FLAGSHIP_FLYERS){
+    const taken = mdxMatchQuestTaken(fq.title, questsObj);
+    if(taken) continue; // 已接取或已结案不再挂上悬赏板
+    const isHere = fq.regions.some(rid => localIds.has(rid));
+    if(isHere){
+      out.push({ ...fq, isHere: true, viaNode: null });
+      continue;
+    }
+    if(includeNeighbors){
+      const hitNid = fq.regions.find(rid => neighborMap.has(rid));
+      if(hitNid){
+        out.push({ ...fq, isHere: false, viaNode: neighborMap.get(hitNid) });
+      }
+    }
+  }
+  return out;
+}
+
+function mdxBuildProceduralNotices(node, questsObj, exp){
+  const WM = window.MGE_WORLD_MAP;
+  if(!WM || !node) return [];
+  const E = exp || (typeof mappaExplorationState === 'function' ? mappaExplorationState() : { unlocked:false, isExplored:()=>true });
+  const isPostFall = (typeof mappaIsPostFall === 'function') ? mappaIsPostFall() : true;
+  const cov = (typeof mappaCovertOverlay === 'function') ? mappaCovertOverlay(node) : null;
+  const rootNode = (node.parentId && WM.byId.get(node.parentId)) || node;
+  const seedBase = (Number(window.__mdxBoardSeed) || 0);
+  const hashStr = s => { let h = 2166136261 ^ seedBase; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); };
+  const h = hashStr(node.id);
+  const regName = (cov && cov.name) || node.short || node.name;
+  const cities = (cov && cov.cities) || node.cities || [node.capital || regName];
+  const lm = String(cities[h % Math.max(1, cities.length)] || node.capital || regName).replace(/^★\s*/, '');
+  const list = [];
+
+  // 1) 邻近/本域迷宫异象勘查签
+  const ugCands = WM.REGIONS.filter(r => r.layer === 'under' && (r.id === node.id || (r.contShort === rootNode.contShort && (E.unlocked || E.isExplored(r.id)))));
+  if(ugCands.length){
+    const ug = ugCands[h % ugCands.length];
+    const ugCov = (typeof mappaCovertOverlay === 'function') ? mappaCovertOverlay(ug) : null;
+    const ugNm = (ugCov && ugCov.name) || ug.short || ug.name;
+    const ugLoot = ((ugCov && ugCov.ugLoot) || ug.ugLoot || '古遗迹秘宝').split('·')[0].trim();
+    const t1 = `${ugNm.split('·')[0].trim()}的失联勘探匣`;
+    if(!mdxMatchQuestTaken(t1, questsObj)){
+      list.push({
+        kindBadge: '🕳️ 秘境异象契约',
+        tier: ug.tier || node.tier || 'T2~T5',
+        title: t1,
+        issuer: `${regName} · 冒险者行会告示栏`,
+        flyer: `“前支采掘队自【${ugNm}】折返后遗落了一只封存着『${ugLoot}』线索的记录铜匣，带队向导却支支吾吾不肯说出在里头撞见了谁。诚聘沉稳旅人下探核实，莫莽撞拔剑伤了不该伤的主顾。”`,
+        label: `揭榜「${t1}」`,
+        prompt: `在【${regName}】揭下秘境契约《${t1}》，准备围绕【${ugNm}】调查前支勘探队隐瞒的现场线索与里层隐情（请按〈任务后果与结算法则〉巫师式悬疑调查推进并写入任务栏）。`
+      });
+    }
+  }
+
+  // 2) 政体/商号特色风波签
+  const pol = String((cov && cov.policyCode) || node.policyCode || rootNode.policyCode || '');
+  const vKey = (rootNode.id === 'lescatie' && !isPostFall) ? 'lescatie_pre' : rootNode.id;
+  const venues = (!cov && typeof mappaResolveVenues === 'function') ? mappaResolveVenues(vKey) : [];
+  const pickV = venues.length ? venues[h % venues.length].n : lm;
+  const isAnti = /inquisition|imperial|martial/.test(pol);
+  const t2 = isAnti ? `${lm}夜巡的违和封条` : `${pickV.split(/[（(·]/)[0].trim()}的错版契书`;
+  if(!mdxMatchQuestTaken(t2, questsObj)){
+    list.push({
+      kindBadge: isAnti ? '⚖️ 城防暗流调查' : '🏛️ 商号奇闻调停',
+      tier: node.tier || 'T1~T4',
+      title: t2,
+      issuer: isAnti ? `${lm} · 治安署匿名线报` : `${pickV} · 掌柜急托`,
+      flyer: isAnti
+        ? `“【${lm}】一处本该查封的旧仓栈每晚都有人悄悄往里送热饭与干净绷带，巡夜卫兵却全装没看见。雇外乡生面孔私下摸清底细——动手前先问清楚里头藏的究竟是祸害还是苦命人。”`
+        : `“【${pickV}】昨日收到一笔押金丰厚却条件古怪的匿名委托，货单背面还夹着半页像是求救又像是约会的暗语。请机灵人替敝店跑一趟查明真意，报酬好商量。”`,
+      label: `揭榜「${t2}」`,
+      prompt: `在【${regName}·${lm}】接下当地委托《${t2}》，先找委托人了解原委并勘查现场线索，不急着下定论（请按〈任务后果与结算法则〉巫师式多线索反转结构推进并写入任务栏）。`
+    });
+  }
+
+  // 3) 同行羁绊或驻地人物私下心愿签
+  const bonds = Stat.get('羁绊', {}) || {};
+  const highBonds = Object.entries(bonds).filter(([, b]) => b && Number(b.好感度) >= 45 && (/(同行|随行|在侧|在场|身边)/.test(String(b.当前状态||'')) || String(b.所在地||'').includes(regName.slice(0,2))));
+  const baseNpcs = (cov && cov.npcs !== undefined) ? cov.npcs : ((node.npcs && node.npcs.length ? node.npcs : rootNode.npcs) || []);
+  if(highBonds.length){
+    const [bn, bd] = highBonds[h % highBonds.length];
+    const shortBn = bn.split(/[·（(]/)[0].trim();
+    const t3 = `${shortBn}欲言又止的私下心事`;
+    if(!mdxMatchQuestTaken(t3, questsObj)){
+      list.push({
+        kindBadge: '♥ 羁绊专属心愿',
+        tier: '个人支线',
+        title: t3,
+        issuer: `同行羁绊 · ${bn}（${bd.种族 || '伙伴'}）`,
+        flyer: `近来途经【${regName}】时，${shortBn}对着街角某样风物或旧信怔神了好几次，似乎藏着一桩关乎她过往执念或贴身之物的小心愿没好意思开口劳烦你。`,
+        label: `询问「${shortBn}的心事」`,
+        prompt: `留意到【${bn}】近来欲言又止的神色，私下温和问起她的心事，陪她一起去处理这桩个人心愿支线（请结合其种族生理与性格展开有起承转合的专属支线并记入任务栏）。`
+      });
+    }
+  } else if(baseNpcs.length){
+    const pickNpc = baseNpcs[h % baseNpcs.length];
+    const npcShort = String(pickNpc.name || '当地人物').split(/[（(]/)[0].trim();
+    const t3 = `${npcShort}的不情之请`;
+    if(!mdxMatchQuestTaken(t3, questsObj)){
+      list.push({
+        kindBadge: '🕯️ 驻地人物支线',
+        tier: pickNpc.tier || node.tier || 'T2~T4',
+        title: t3,
+        issuer: `${regName} · ${pickNpc.name}`,
+        flyer: `街坊传言【${npcShort}】近来遇上了一桩碍于身份不便亲自出面的棘手私事（${String(pickNpc.note || '').slice(0, 56)}……），正盼着口风严、讲情理的外乡人搭把手。`,
+        label: `拜访「${npcShort}」`,
+        prompt: `在【${regName}】主动寻访【${pickNpc.name}】，打听她近来遇上的棘手私事并看看能否接下这桩人情委托（请按〈任务后果与结算法则〉展开调查与抉择并记入任务栏）。`
+      });
+    }
+  }
+  return list;
+}
+
 function renderMandata(){
+  const WM = window.MGE_WORLD_MAP;
+  const exp = (typeof mappaExplorationState === 'function') ? mappaExplorationState() : { unlocked:false, isExplored:()=>true };
   const quests = Stat.get('任务', {}) || {};
-  const questKeys = Object.keys(quests);
+  const questKeys = Object.keys(quests).filter(k => !k.startsWith('$'));
+  const activeKeys = questKeys.filter(k => !mdxIsQuestSettled(quests[k]));
+  const settledKeys = questKeys.filter(k => mdxIsQuestSettled(quests[k]));
   const chains = Stat.get('事件记录.进行中', {}) || {};
-  const chainKeys = Object.keys(chains);
-  const recent = Stat.get('事件记录.近期', []) || []; // 旧版 v500 前存档只读兼容
-  const doneCnt = questKeys.filter(k=>/完成|达成/.test((quests[k]&&quests[k].结果)||'')).length;
+  const chainKeys = Object.keys(chains).filter(k => !k.startsWith('$'));
+  const recent = Stat.get('事件记录.近期', []) || [];
+  const doneFromQuests = settledKeys.filter(k => /完成|达成/.test(String((quests[k]&&quests[k].结果)||'')) || (quests[k]&&quests[k].进度==='已结案'&&!/失败|放弃/.test(String(quests[k].结果||'')))).length;
+  const doneFromRecent = recent.filter(e => e && /委托|任务|讨伐|护送/.test(String(e.键||'')+String(e.摘要||'')) && !/失败|放弃/.test(String(e.结果||''))).length;
+  const doneCnt = Math.max(doneFromQuests, doneFromQuests + doneFromRecent);
+
   const bondRaces = new Set(Object.values(Stat.get('羁绊', {}) || {}).map(b=>b && b.种族).filter(Boolean));
   const repNow = Stat.get('阵营声望', {});
   const maxRep = Math.max(Math.abs(repNow.魔界友好度||0), Math.abs(repNow.教团信任度||0), Math.abs(repNow.佳婿风评||0));
   const holdNow = Stat.get('据点', {});
-  const litNow = dexRaceEvidence().count;   // [修改 42] 四源证据汇总计数
+  const litNow = dexRaceEvidence().count;
   const bondedNow = Stat.get('图鉴.结缘对象', []).length;
+
+  const boardNode = mdxResolveBoardNode(exp);
+  const localFlagships = boardNode ? mdxFlagshipQuestsForNode(boardNode, quests, exp, true) : [];
+  const procNotices = boardNode ? mdxBuildProceduralNotices(boardNode, quests, exp) : [];
+
+  // 已探知疆域的未完成具名奇闻支线总表（严格防战争迷雾剧透）
+  let exploredFlagships = [], fogHiddenCnt = 0;
+  if(WM){
+    for(const fq of MDX_FLAGSHIP_FLYERS){
+      if(mdxMatchQuestTaken(fq.title, quests)) continue;
+      const openRegId = fq.regions.find(rid => exp.unlocked || exp.isExplored(rid));
+      if(openRegId){
+        const rn = WM.byId.get(openRegId);
+        exploredFlagships.push({ ...fq, anchorNode: rn });
+      } else {
+        fogHiddenCnt++;
+      }
+    }
+  }
+  const exploredPolities = WM ? WM.REGIONS.filter(r => r.layer === 'surface' && !r.restricted && (exp.unlocked || exp.isExplored(r.id))) : [];
+
   const deeds = [
     ['初次结缘','与任意 1 位魔物娘结缘', bondedNow>=1],
     ['三重羁绊','同时与「独角兽」「双角兽」结缘', bondRaces.has('独角兽')&&bondRaces.has('双角兽')],
@@ -8682,27 +8883,137 @@ function renderMandata(){
     ['拥有任意据点','拥有任意据点', !!(holdNow&&holdNow.状态&&holdNow.状态!=='无')],
     ['全图鉴达成','破百那晚记得给自己倒一杯——图鉴比你先认识全世界了', litNow>=237],
   ];
+
+  const renderFlagshipCard = (fq) => {
+    const locBadge = fq.isHere
+      ? '<span class="mdx-qtag gold">★ 本域奇闻支线</span>'
+      : `<span class="mdx-qtag nbr">🧭 邻境风声 · ${esc((fq.viaNode && (fq.viaNode.short||fq.viaNode.name)) || '邻邦')}</span>`;
+    const jumpId = fq.isHere ? (boardNode ? boardNode.id : fq.regions[0]) : ((fq.viaNode && fq.viaNode.id) || fq.regions[0]);
+    return `<div class="plaque mdx-qcard flagship">
+      <div class="mdx-qhd">
+        ${locBadge}
+        <span class="mdx-qtag">${esc(fq.tag)}</span>
+        <span class="mdx-qtag tier">${esc(fq.tier)}</span>
+      </div>
+      <h4>《${esc(fq.title)}》</h4>
+      <div class="mdx-qmeta"><b>发布 / 风声来源：</b>${esc(fq.issuer)}　｜　<b>线索地标：</b>${esc(fq.locHint)}</div>
+      <div class="mdx-qflyer">${esc(fq.flyer)}</div>
+      <div class="mdx-pacts">
+        <button type="button" class="mdx-pact pri" data-act-enq data-act-kind="quest" data-act-label="${esc('揭榜《'+fq.title+'》')}" data-act-prompt="${esc(fq.acceptPrompt)}">📜 揭榜探查</button>
+        <button type="button" class="mdx-pact" data-qjump-map="${esc(jumpId)}" title="在山海舆图中定位该支线所在区域">🗺️ 舆图定位</button>
+      </div>
+    </div>`;
+  };
+
   return `
   <div data-mdx-act-slot="panel">${window.__mdxAct ? window.__mdxAct.renderBarHtml(false) : ''}</div>
-  <div class="sec-title">进行中 · 委托</div>
-  ${questKeys.length ? questKeys.map(k=>{ const t=quests[k]||{}; return `
-    <div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc([t.类型,t.进度].filter(Boolean).join(' · ')||'委托')}</span><span class="init-badge">${esc(t.结果||'未结算')}</span></h4>
-    <div class="p-desc">${[['目标',t.目标],['报酬',t.报酬],['期限',t.期限],['来源',t.来源],['关联区域',t.关联区域],['关联人物',t.关联NPC],['接取',t.接取时间],['后果',t.后果]].filter(([,v])=>v&&!/未结算|无$/.test(String(v))).map(([l,v])=>`${l} · ${esc(v)}`).join('<br>')}</div>
-    <div class="mdx-pacts"><button type="button" class="mdx-pact" data-act-enq data-act-kind="quest" data-act-label="${esc(`推进「${k}」`)}" data-act-prompt="${esc(`将本轮重心聚焦于推进委托【${k}】${t.目标?`（目标：${t.目标}）`:''}。`)}">聚焦推进</button></div></div>`; }).join('') : emptyNote('当前没有进行中的任务。')}
-  <div class="sec-title">事件链</div>
+  <div class="sec-title">进行中 · 契约卷宗（${activeKeys.length}）</div>
+  ${activeKeys.length ? activeKeys.map(k=>{ const t=quests[k]||{}; return `
+    <div class="plaque mdx-qcard active"><h4>${esc(k)}<span class="k-latin">${esc([t.类型,t.进度].filter(Boolean).join(' · ')||'进行中')}</span><span class="init-badge">${esc(t.期限||'不限期')}</span></h4>
+    <div class="p-desc">${[['当前目标',t.目标],['约定报酬',t.报酬],['委托来源',t.来源],['关联区域',t.关联区域],['关联人物',t.关联NPC],['接取时间',t.接取时间]].filter(([,v])=>v&&!/未结算|^无$/.test(String(v))).map(([l,v])=>`<b>${l}</b> · ${esc(v)}`).join('<br>')}</div>
+    <div class="mdx-pacts">
+      <button type="button" class="mdx-pact pri" data-act-enq data-act-kind="quest" data-act-label="${esc('勘查「'+k+'」线索')}" data-act-prompt="${esc(`围绕进行中委托【${k}】仔细勘查现场细节、盘问相关知情人或借灵视/学识排查表象背后的违和线索，暂不贸然下定论。`)}">🔍 勘查现场线索</button>
+      <button type="button" class="mdx-pact" data-act-enq data-act-kind="quest" data-act-label="${esc('推进「'+k+'」')}" data-act-prompt="${esc(`将本轮重心聚焦于推进委托【${k}】${t.目标?(`（当前目标：${t.目标}）`):''}的关键行动与抉择。`)}">⚔️ 聚焦推进抉择</button>
+    </div></div>`; }).join('') : emptyNote('当前没有进行中的契约——可从下方【当地告示板】揭榜探查，或在旅途对话中自由承接。')}
+
+  <div class="sec-title">当地告示板 · 奇闻支线与街巷悬赏</div>
+  <div class="mdx-qboard-bar">
+    <span class="mdx-qb-loc">📍 告示板锚点：<b>${esc(boardNode ? (boardNode.short || boardNode.name) : '未知之地')}</b></span>
+    ${exploredPolities.length > 1 ? `<select id="mdx-qboard-sel" class="mdx-qb-sel" aria-label="切换已探知区域告示板" title="查看已探知疆域的当地告示板">
+      <option value="">跟随当前驻地</option>
+      ${exploredPolities.map(r => `<option value="${esc(r.id)}" ${window.__mdxBoardRegId===r.id?'selected':''}>${esc(r.short||r.name)}</option>`).join('')}
+    </select>` : ''}
+    <button type="button" class="mdx-pact" data-qboard-reroll title="刷新当地行会与街巷日常风声签">🎲 换一批日常悬赏</button>
+  </div>
+  <div class="mdx-qb-tip">💡 支线设计遵循<b>悬疑反转与人性抉择</b>：建议接榜后先<b>勘查现场物证与侧面证词</b>——不查清线索直接交差也能结案，但往往会错过里层真相与隐藏结局。</div>
+  ${localFlagships.map(renderFlagshipCard).join('')}
+  ${procNotices.map(pn => `<div class="plaque mdx-qcard">
+    <div class="mdx-qhd">
+      <span class="mdx-qtag">${esc(pn.kindBadge)}</span>
+      <span class="mdx-qtag tier">${esc(pn.tier)}</span>
+    </div>
+    <h4>${esc(pn.title)}</h4>
+    <div class="mdx-qmeta"><b>发布来源：</b>${esc(pn.issuer)}</div>
+    <div class="mdx-qflyer">${esc(pn.flyer)}</div>
+    <div class="mdx-pacts">
+      <button type="button" class="mdx-pact" data-act-enq data-act-kind="quest" data-act-label="${esc(pn.label)}" data-act-prompt="${esc(pn.prompt)}">📜 揭榜接取</button>
+    </div>
+  </div>`).join('')}
+  <details class="m-fold bg" style="margin:10px 0 14px">
+    <summary><span class="mf-k">📚 已探知疆域 · 具名奇闻支线总目（已显影 ${exploredFlagships.length} 卷${fogHiddenCnt>0?` · 迷雾未显影 ${fogHiddenCnt} 卷`:''}）</span></summary>
+    <div class="mf-body">
+      ${exploredFlagships.length ? exploredFlagships.map(fq => {
+        const rnm = (fq.anchorNode && (fq.anchorNode.short || fq.anchorNode.name)) || '已探知疆域';
+        const rid = (fq.anchorNode && fq.anchorNode.id) || fq.regions[0];
+        return `<div class="mdx-qidx-row">
+          <div><b>《${esc(fq.title)}》</b> <span class="mdx-qtag">${esc(fq.tag)}</span> <span class="mdx-qtag tier">${esc(fq.tier)}</span><br><span style="opacity:.82;font-size:12px">📍 ${esc(rnm)} · ${esc(fq.locHint)} —— ${esc(fq.issuer)}</span></div>
+          <div class="mdx-qidx-acts">
+            <button type="button" class="mdx-pact" data-qboard-pick="${esc(rid)}">切至此板</button>
+            <button type="button" class="mdx-pact" data-qjump-map="${esc(rid)}">舆图</button>
+          </div>
+        </div>`;
+      }).join('') : '<div style="opacity:.75">当前已探知疆域的具名奇闻均已接取或结案；踏足新大陆或购得舆图后将解锁更多远方奇闻。</div>'}
+    </div>
+  </details>
+
+  ${settledKeys.length ? `<div class="sec-title">已结案 · 因果回响录（${settledKeys.length}）</div>` + settledKeys.map(k=>{ const t=quests[k]||{}; return `
+    <div class="plaque mdx-qcard settled"><h4>${esc(k)}<span class="k-latin">${esc(t.关联区域||t.类型||'归档卷宗')}</span><span class="init-badge">${esc(t.结果||'已结案')}</span></h4>
+    <div class="p-desc">${t.后果?`<b>世界回响</b> · ${esc(t.后果)}`:''}${t.关联NPC?`<br><b>涉事人物</b> · ${esc(t.关联NPC)}`:''}</div></div>`; }).join('') : ''}
+
+  <div class="sec-title">世界事件链</div>
   ${chainKeys.length ? chainKeys.map(k=>{ const e=chains[k]||{}; return `
     <div class="plaque"><h4>${esc(k)}<span class="k-latin">${esc(e.阶段||'预兆')}</span></h4>
     ${meter('进度', Number(e.进度)||0, 100, ['#96372E','#B04A3E'])}
-    <div class="p-desc">${[['源势力',e.源势力],['目标势力',e.目标势力],['预兆',e.预兆],['起始',e.开始时间]].filter(([,v])=>v&&!/未知|^无$/.test(String(v))).map(([l,v])=>`${l} · ${esc(v)}`).join('<br>')||'—'}</div></div>`; }).join('') : emptyNote('尚无进行中的事件链。')}
-  ${recent.length ? `<div class="sec-title">近期事件</div>` + recent.slice(-6).reverse().map(e=>`
+    <div class="p-desc">${[['源势力',e.源势力],['目标势力',e.目标势力],['预兆',e.预兆],['起始',e.开始时间]].filter(([,v])=>v&&!/未知|^无$/.test(String(v))).map(([l,v])=>`${l} · ${esc(v)}`).join('<br>')||'—'}</div></div>`; }).join('') : emptyNote('尚无进行中的跨势力事件链。')}
+  ${recent.length ? `<div class="sec-title">早期事件存档</div>` + recent.slice(-6).reverse().map(e=>`
     <div class="plaque"><h4>${esc(e.键||'未命名事件')}<span class="k-latin">${esc([e.时间,e.地点].filter(Boolean).join(' · ')||'')}</span></h4>
     <div class="p-desc">${esc(e.摘要||'')}${e.结果?`<br>结果 · ${esc(e.结果)}`:''}</div></div>`).join('') : ''}
-  <div class="sec-title">行会印鉴 · 成就录</div>
+  <div class="sec-title">行会印鉴 · 成就录（已达成委托 ${doneCnt}）</div>
   ${deeds.map(([t,d,ok])=>`
     <div class="plaque" style="display:flex;align-items:center;gap:12px">
       <span style="flex:none;width:30px;height:30px;${ok?'':'opacity:.55;filter:grayscale(1)'}">${ICON.seal}</span>
       <div><h4 style="font-size:13.5px">${esc(t)}</h4><div class="p-desc">${esc(d)}</div></div>
       <span class="init-badge">${ok?'已钤印':'未钤印'}</span></div>`).join('')}`;
+}
+
+function bindMandata(root){
+  if(!root) return;
+  const sel = root.querySelector('#mdx-qboard-sel');
+  if(sel){
+    sel.addEventListener('change', e => {
+      window.__mdxBoardRegId = e.target.value || '';
+      openInsert('mandata', { keepScroll: true });
+    });
+  }
+  root.querySelectorAll('[data-qboard-reroll]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      window.__mdxBoardSeed = ((Number(window.__mdxBoardSeed) || 0) + 1) % 997;
+      openInsert('mandata', { keepScroll: true });
+    });
+  });
+  root.querySelectorAll('[data-qboard-pick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      window.__mdxBoardRegId = btn.getAttribute('data-qboard-pick') || '';
+      openInsert('mandata', { top: true });
+    });
+  });
+  root.querySelectorAll('[data-qjump-map]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const rid = btn.getAttribute('data-qjump-map') || '';
+      const WM = window.MGE_WORLD_MAP;
+      const target = WM && WM.byId.get(rid);
+      if(target && typeof __mappaState !== 'undefined'){
+        __mappaState.subHub = null;
+        __mappaState.layer = target.layer || 'surface';
+        __mappaState.selId = target.id;
+        __mappaState.selFogId = '';
+        __mappaState.selCity = '';
+        __mappaState.cardOpen = true;
+        __mappaState.showHabitat = false;
+      }
+      openInsert('mappa', { top: true });
+    });
+  });
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -11492,6 +11803,22 @@ function mappaBuildDrawerHtml(ctx, isPostFall, exp){
     ${curDesc ? `<div class="mdx-mc-sec">山川风貌与邦国概览</div><p class="mdx-mc-desc">${esc(curDesc)}</p>` : ''}
     ${curCanon ? `<div class="mdx-mc-sec">风土传承与地方志</div><p class="mdx-mc-canon">${esc(curCanon)}</p>` : ''}
     ${modianRenderDrawerAlmanac(Stat.get('世界', g(D,'world', {})), selNode, isPostFall, !!cov)}
+    ${(()=>{
+      const qMapRaw = Stat.get('任务', {}) || {};
+      const hereQuests = (typeof mdxFlagshipQuestsForNode === 'function')
+        ? mdxFlagshipQuestsForNode(selNode, qMapRaw, E, false)
+        : [];
+      if(!hereQuests.length) return '';
+      return `<div class="mdx-mc-sec">📜 当地奇闻支线悬赏（共 ${hereQuests.length} 卷 · 多幕悬疑抉择）</div>
+        <div class="mdx-mc-npcs">${hereQuests.map(fq => `<div class="mdx-mnpc mdx-map-qflyer">
+          <div class="mdx-mnpc-hd"><span>★ 《${esc(fq.title)}》</span><span class="mdx-mnpc-t">${esc(fq.tier)} · ${esc(fq.tag)}</span></div>
+          <div style="margin:3px 0;font-size:.92em;opacity:.86"><b>发布：</b>${esc(fq.issuer)} ｜ <b>线索点：</b>${esc(fq.locHint)}</div>
+          <div style="font-style:italic;margin:4px 0 6px">${esc(fq.flyer)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="mdx-mact pri" data-act-enq data-act-kind="quest" data-act-label="${esc('揭榜《'+fq.title+'》')}" data-act-prompt="${esc(fq.acceptPrompt)}">📜 揭榜探查</button>
+          </div>
+        </div>`).join('')}</div>`;
+    })()}
     ${(()=>{
       if(cov) return '';
       const targetHubId = (selNode.parentId && !(WM.VENUES && WM.VENUES[selNode.id])) ? selNode.parentId : selNode.id;
@@ -15172,6 +15499,37 @@ html[data-mdx-theme="night"] .mdx-map-zctrl button{
   .mdx-map-stage{height:clamp(290px,46vh,430px)}
   .mdx-mc-meta{grid-template-columns:1fr}
 }
+
+/* ── UI v1231l · 巫师/2077风当地奇闻告示板与支线卷宗样式 ── */
+.mdx-qboard-bar{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;margin:4px 0 7px;padding:7px 10px;border-radius:6px;border:1px solid rgba(138,112,64,.36);background:rgba(246,240,226,.72);font-size:12.5px}
+.mdx-qb-loc{margin-right:auto;color:var(--ink)}
+.mdx-qb-sel{padding:3px 8px;border-radius:5px;border:1px solid rgba(138,112,64,.45);background:rgba(255,252,245,.9);color:var(--ink);font:inherit;font-size:12px;max-width:190px}
+.mdx-qb-tip{margin:0 0 10px;padding:6px 10px;border-radius:5px;border-left:3px solid var(--cinnabar);background:rgba(150,55,46,.06);font-size:12px;line-height:1.6;color:var(--ink-soft)}
+.mdx-qcard.flagship{border-left:3.5px solid #b45309;background:linear-gradient(170deg,rgba(253,248,235,.96),rgba(243,233,210,.88));box-shadow:0 4px 14px rgba(120,82,24,.10)}
+.mdx-qcard.active{border-left:3.5px solid var(--cinnabar)}
+.mdx-qcard.settled{opacity:.92;border-left:3px solid rgba(90,115,90,.65)}
+.mdx-qhd{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:5px}
+.mdx-qtag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:10.5px;letter-spacing:.04em;border:1px solid rgba(138,112,64,.38);background:rgba(138,112,64,.10);color:var(--ink-soft)}
+.mdx-qtag.gold{border-color:rgba(180,83,9,.55);background:rgba(180,83,9,.14);color:#9a3412;font-weight:700}
+.mdx-qtag.nbr{border-color:rgba(37,99,235,.42);background:rgba(37,99,235,.10);color:#1e40af;font-weight:600}
+.mdx-qtag.tier{margin-left:auto;font-family:var(--font-sans);font-weight:600}
+.mdx-qmeta{font-size:11.8px;color:var(--ink-faint);margin:3px 0 5px;line-height:1.5}
+.mdx-qflyer{font-size:13px;line-height:1.68;color:var(--ink);padding:6px 9px;margin:4px 0 7px;border-radius:4px;background:rgba(120,96,56,.06);border:1px dashed rgba(138,112,64,.32)}
+.mdx-pact.pri{border-color:var(--cinnabar);background:rgba(150,55,46,.12);color:var(--cinnabar);font-weight:700}
+.mdx-pact.pri:hover{background:rgba(150,55,46,.22)}
+.mdx-qidx-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px dashed rgba(138,112,64,.25)}
+.mdx-qidx-row:last-child{border-bottom:none}
+.mdx-qidx-acts{display:flex;gap:5px;flex:none}
+.mdx-map-qflyer{border-left:3px solid #d97706!important;background:linear-gradient(165deg,rgba(251,191,36,.10),rgba(180,83,9,.04))!important}
+html[data-mdx-theme="night"] .mdx-qboard-bar{background:rgba(28,18,46,.78);border-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .mdx-qb-sel{background:rgba(12,7,22,.88);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .mdx-qb-tip{background:rgba(232,195,133,.08);border-left-color:var(--gilt);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-qcard.flagship{background:linear-gradient(168deg,rgba(46,28,68,.92),rgba(24,14,40,.94));border-left-color:var(--gilt)}
+html[data-mdx-theme="night"] .mdx-qtag{background:rgba(180,140,255,.10);border-color:var(--nt-hair-strong);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-qtag.gold{background:rgba(232,195,133,.18);border-color:rgba(232,195,133,.55);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-qtag.nbr{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.45);color:#93c5fd}
+html[data-mdx-theme="night"] .mdx-qflyer{background:rgba(8,4,16,.52);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .mdx-pact.pri{border-color:var(--gilt);background:rgba(232,195,133,.16);color:var(--gilt-hi)}
 </style>
 
 <script>

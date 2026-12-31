@@ -1324,7 +1324,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231k'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231l'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1574,6 +1574,26 @@ for (const rule of REQUIRED_DIST_CSS) {
     ];
     for (const shopTok of ['丝绒魔剪', '紫月焙豆', '迎婿花车', '蜜瓣花房', '晶泉恒鲜', '锦丝织梦', '福狸百货', '艳发堂', '虹晶映写馆', '夜露紫藤', '绯月极光皇家滑雪场', '极光镜雪滑道', '天狗风翔雪场', '雪绒金钟高山滑雪庄园', '冰火间歇泉滑道', '天池飞雪滑场', '雷鸟云崖粉雪场', '太阳金阶云端雪场', '圣冠鎏金皇家大歌剧院', '蔷薇圆环大剧院', '酒神千阶大理石露天剧场', '万春梨园大戏楼']) {
       if (!dist.includes(shopTok)) throw new Error('[Gate 6r FAIL] Missing Q&A daily shop venue in dist: ' + shopTok);
+    }
+    // Gate 6s: Verify 24 CDPR Flagship Quest Flyers, valid region IDs & zero twist spoilers in frontend
+    const qStart = dist.indexOf('const MDX_FLAGSHIP_FLYERS = [');
+    const qEnd = dist.indexOf('];', qStart);
+    if (qStart < 0 || qEnd < 0) throw new Error('[Gate 6s FAIL] MDX_FLAGSHIP_FLYERS missing in dist');
+    const qArr = JSON.parse(dist.slice(qStart + 'const MDX_FLAGSHIP_FLYERS = '.length, qEnd + 1));
+    if (qArr.length !== 24) throw new Error('[Gate 6s FAIL] Expected 24 flagship quest flyers, got ' + qArr.length);
+    for (const fq of qArr) {
+      if (!fq.id || !fq.title || !fq.flyer || !fq.acceptPrompt || !Array.isArray(fq.regions) || !fq.regions.length) {
+        throw new Error('[Gate 6s FAIL] Incomplete flagship quest flyer: ' + JSON.stringify(fq));
+      }
+      if (fq.twist || fq.clues || fq.choices || fq.surface) {
+        throw new Error('[Gate 6s FAIL] Secret backend twist/clues leaked into frontend flyer: ' + fq.id);
+      }
+      for (const rid of fq.regions) {
+        if (!WM.byId.has(rid)) throw new Error(`[Gate 6s FAIL] Quest ${fq.id} references unknown region ID: ${rid}`);
+      }
+    }
+    for (const uiTok of ['mdxFlagshipQuestsForNode', 'mdxBuildProceduralNotices', 'bindMandata', '当地告示板 · 奇闻支线与街巷悬赏', '已结案 · 因果回响录', '当地奇闻支线悬赏']) {
+      if (!dist.includes(uiTok)) throw new Error('[Gate 6s FAIL] Missing Notice Board token in dist: ' + uiTok);
     }
     for (const [q, expId] of expectedResolves) {
       const hit = WM.matchLocToNode(q);
