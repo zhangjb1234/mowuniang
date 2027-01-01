@@ -322,6 +322,24 @@ if (!VERIFY_ONLY) {
       dist = dist.replace(rule.anchor, rule.css + '\n' + rule.anchor);
     }
   }
+  // Sync trailing UI v1231l+ Notice Board & Steam Achievement CSS from 魔典原型.html -> status.css in dist
+  {
+    const tailCssMarker = '/* ── UI v1231l ·';
+    const hCssStart = html.indexOf(tailCssMarker);
+    const hCssEnd = hCssStart >= 0 ? html.indexOf('</style>', hCssStart) : -1;
+    if (hCssStart >= 0 && hCssEnd > hCssStart) {
+      const tailCss = html.slice(hCssStart, hCssEnd).trim();
+      const statusTag = '<style data-modian-inline="status.css">';
+      const dStatusStart = dist.indexOf(statusTag);
+      const dStatusEnd = dStatusStart >= 0 ? dist.indexOf('</style>', dStatusStart) : -1;
+      if (dStatusStart >= 0 && dStatusEnd > dStatusStart) {
+        const existingStatus = dist.slice(dStatusStart, dStatusEnd);
+        const oldTailIdx = existingStatus.indexOf(tailCssMarker);
+        const cleanBase = oldTailIdx >= 0 ? existingStatus.slice(0, oldTailIdx).trimEnd() : existingStatus.trimEnd();
+        dist = dist.slice(0, dStatusStart) + cleanBase + '\n\n' + tailCss + '\n' + dist.slice(dStatusEnd);
+      }
+    }
+  }
 
   // Sync draggable floating #letter header HTML (let-drag-handle + let-reset-pos) + compact action bar slot
   const srcLetHead = html.match(/<div class="let-head"[\s\S]*?<\/div>/);
@@ -341,6 +359,12 @@ if (!VERIFY_ONLY) {
     .replace('<main id="stage">', '<div id="stage" role="main">')
     .replace('<article class="page" id="page-base" aria-label="魔典书页"></article>', '<div class="page" id="page-base" role="article" aria-label="魔典书页"></div>')
     .replace(/(<button id="fs-toggle"[\s\S]*?<\/button>\n)<\/main>/, '$1</div>');
+  if (!dist.includes('id="mdx-ach-toasts"')) {
+    dist = dist.replace(
+      '<aside id="ink-slips" role="status" aria-live="polite"></aside>',
+      '<aside id="ink-slips" role="status" aria-live="polite"></aside>\n<aside id="mdx-ach-toasts" aria-live="polite" aria-label="成就解锁通知"></aside>'
+    );
+  }
 
   dist = normLf(dist);
   fs.writeFileSync(DIST_PATH, dist, 'utf8');
@@ -1324,7 +1348,7 @@ for (const rule of REQUIRED_DIST_CSS) {
       throw new Error('[Gate 6n FAIL] LingShu native-reasoning fallback failed: ' + JSON.stringify(pfNative));
     }
 
-    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231m'"]) {
+    for (const tok of ['.note-slip.fox', '.ls-bi', '.ls-bi-o', '.ls-bi-t', 'foxNoteHtml', "const UI_VER = '1231n'"]) {
       if (!dist.includes(tok)) throw new Error(`[Gate 6n FAIL] Missing LingShu UI/CSS token in dist: ${tok}`);
     }
     // Verify proseHtml in dist renders <bi> into .ls-bi-o / .ls-bi-t without leaking raw <bi>
@@ -1594,6 +1618,98 @@ for (const rule of REQUIRED_DIST_CSS) {
     }
     for (const uiTok of ['mdxFlagshipQuestsForNode', 'mdxBuildProceduralNotices', 'bindMandata', '当地告示板 · 奇闻支线与街巷悬赏', '已结案 · 因果回响录', '当地奇闻支线悬赏']) {
       if (!dist.includes(uiTok)) throw new Error('[Gate 6s FAIL] Missing Notice Board token in dist: ' + uiTok);
+    }
+    // Gate 6t: Verify Steam-Style Achievement System (76 categorized achievements, Web Audio synth chime, <aside id="mdx-ach-toasts"> preserving Gate 6j, & anti-fog-cheat evaluation)
+    for (const achTok of ['<aside id="mdx-ach-toasts"', 'MDX_ACH_DEFS', 'mdxPlayAchSound', 'mdxPopSteamToast', 'mdxCheckAchievements', '.mdx-ach-toast', '.mdx-ach-grid', 'data-ach-demo', 'data-ach-mute']) {
+      if (!dist.includes(achTok)) throw new Error('[Gate 6t FAIL] Missing Steam Achievement token in dist: ' + achTok);
+    }
+    if (dist.includes('<div id="mdx-ach-toasts"')) {
+      throw new Error('[Gate 6t FAIL] #mdx-ach-toasts MUST be <aside>, NEVER <div> (st-chatu8 body>:scope>div safety)!');
+    }
+    const achS = dist.indexOf('const MDX_ACH_CATS = [');
+    const achE = dist.indexOf('function renderMandata(){', achS);
+    if (achS < 0 || achE < 0) throw new Error('[Gate 6t FAIL] Could not slice Achievement engine from dist');
+    let mockStatSrc = 'mvu-latest';
+    let mockStore = {};
+    let mockStatObj = {};
+    let mockExp = { unlocked: true, exploredIds: new Set(['lescatie']), visitedIds: new Set(['lescatie']), revealedCovertIds: new Set() };
+    const achVm = vm.createContext({
+      window: { MGE_WORLD_MAP: WM },
+      document: { getElementById: () => null, createElement: () => ({ classList: { add() {} }, setAttribute() {}, addEventListener() {} }) },
+      localStorage: {
+        getItem: k => Object.prototype.hasOwnProperty.call(mockStore, k) ? mockStore[k] : null,
+        setItem: (k, v) => { mockStore[k] = String(v); }
+      },
+      Stat: {
+        get source() { return mockStatSrc; },
+        frames: () => [{}],
+        get: (p, fb) => {
+          let cur = mockStatObj;
+          for (const seg of String(p).split('.')) cur = (cur && typeof cur === 'object') ? cur[seg] : undefined;
+          return (cur === undefined || cur === null) ? fb : cur;
+        }
+      },
+      MDX_FLAGSHIP_FLYERS: qArr,
+      mdxIsQuestSettled: q => !!(q && (q.进度 === '已结案' || /^(?:完成|达成|失败|放弃|已结案)/.test(String(q.结果 || '')))),
+      mdxMatchQuestTaken: (title, qObj) => {
+        const norm = s => String(s || '').replace(/[《》【】「」\s·・]/g, '');
+        const nt = norm(title);
+        for (const [k, v] of Object.entries(qObj || {})) {
+          const nk = norm(k);
+          if (nk && (nk.includes(nt) || nt.includes(nk))) return { key: k, data: v, settled: !!(v && v.进度 === '已结案') };
+        }
+        return null;
+      },
+      mappaExplorationState: () => mockExp,
+      dexRaceEvidence: () => ({ count: (mockStatObj.图鉴 && Array.isArray(mockStatObj.图鉴.已遭遇种族)) ? mockStatObj.图鉴.已遭遇种族.length : 0 }),
+      esc: s => String(s ?? ''),
+      openInsert: () => {},
+      requestAnimationFrame: fn => fn(),
+      setTimeout: () => 1,
+      clearTimeout: () => {}
+    });
+    vm.runInContext(dist.slice(achS, achE) + '\nthis._defs=MDX_ACH_DEFS;this._eval=mdxEvaluateAllAchievements;this._check=mdxCheckAchievements;', achVm);
+    if (!Array.isArray(achVm._defs) || achVm._defs.length !== 76) {
+      throw new Error('[Gate 6t FAIL] Expected 76 achievements in MDX_ACH_DEFS, got ' + (achVm._defs && achVm._defs.length));
+    }
+    const idSet = new Set(achVm._defs.map(d => d.id));
+    if (idSet.size !== 76) throw new Error('[Gate 6t FAIL] Duplicate achievement IDs detected!');
+    // 1) Empty save with "爱丽" preview unlocked=true must NOT falsely unlock exploration achievements!
+    const baseEval = achVm._eval();
+    if (baseEval.filter(x => x.unlocked).length !== 0) {
+      throw new Error('[Gate 6t FAIL] Fresh Lv.1 save with map-preview unlocked=true falsely unlocked: ' + baseEval.filter(x => x.unlocked).map(x => x.id).join(','));
+    }
+    // 2) Rich mid-game state test
+    mockExp = {
+      unlocked: false,
+      exploredIds: new Set(['lescatie', 'royal_makai', 'dragonia', 'cote_alf', 'vestaria', 'ow_wonderland', 'ug_demon_castle_labyrinth']),
+      visitedIds: new Set(['lescatie', 'vestaria']),
+      revealedCovertIds: new Set(['ophelia_see'])
+    };
+    mockStatObj = {
+      世界: { 地点: '维斯塔利亚·雾白梦庭', 月相: '满月·第2日' },
+      主角: { 等级: 65, 魔化度: 90, 信仰对象: '无', 资质: { 灵感: 16, 魅力: 12, 体质: 12, 信仰: 0 }, 技能: { a:{}, b:{}, c:{}, d:{}, e:{}, f:{} }, 通缉: { 教团: '二级异端通缉' } },
+      心界住民: { 名字: '未选定', 碎晶数: 0 },
+      资产: { 金币: 320 },
+      阵营声望: { 魔界友好度: 62, 教团信任度: 55, 个人名望: 68 },
+      据点: { 状态: '经营中' },
+      任务: { '《银杏巷的空白婚书》': { 进度: '已结案', 结果: '完成' } },
+      图鉴: { 已遭遇种族: Array.from({ length: 20 }, (_, i) => 'R' + i), 结缘对象: ['薇薇安', '芬里尔'] },
+      羁绊: {
+        '薇薇安': { 种族: '吸血鬼（NO.075）', 好感度: 95, 关系: '恋人' },
+        '芬里尔': { 种族: '狼人（NO.021）', 好感度: 92, 关系: '伴侣' }
+      },
+      行囊: { 背包: { '双生白叶瓷书签': { 数量: 1, 品质: '稀有' }, '圣剑残片': { 数量: 1, 品质: '传说' } } }
+    };
+    const richUnlocked = achVm._check({ allowToast: false }).map(x => x.id);
+    for (const mustId of ['q_done_1', 'q_cdpr_1', 'q_fq_01', 'ex_royal_makai', 'ex_dragonia', 'ex_cote_alf', 'ex_full_moon', 'bd_first', 'bd_cmb_fang', 'cb_tier_4', 'cb_apt_14', 'cb_corrupt_awk', 'fm_renown_60', 'fm_double_agt', 'fm_wanted', 'fm_gold_200', 'fm_stronghold', 'sc_deprived', 'sc_aili_dream', 'sc_penpal_relic', 'sc_wonderland', 'sc_covert_truth', 'sc_legend_gear']) {
+      if (!richUnlocked.includes(mustId)) throw new Error('[Gate 6t FAIL] Expected achievement not unlocked in rich fixture: ' + mustId);
+    }
+    // Spend gold -> Steam persistence must keep fm_gold_200 unlocked!
+    mockStatObj.资产.金币 = 5;
+    const afterSpend = achVm._eval();
+    if (!afterSpend.find(x => x.id === 'fm_gold_200')?.unlocked) {
+      throw new Error('[Gate 6t FAIL] Steam-style per-chat unlock persistence failed after spending gold!');
     }
     for (const [q, expId] of expectedResolves) {
       const hit = WM.matchLocToNode(q);

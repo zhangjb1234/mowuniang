@@ -1208,6 +1208,7 @@ button.dw-slot{cursor:pointer;font-family:inherit}
 </head>
 <body>
 <aside id="ink-slips" role="status" aria-live="polite"></aside>
+<aside id="mdx-ach-toasts" aria-live="polite" aria-label="成就解锁通知"></aside>
 
 <div id="stage" role="main">
   <div class="tome" id="tome">
@@ -5716,6 +5717,7 @@ function refetchAndFollow(){
 function refreshStatsUI(){
   try{
     Promise.resolve(Stat.sync()).then(()=>{
+      try{ if(typeof mdxCheckAchievements === 'function') mdxCheckAchievements({ allowToast: stage === 'reading' }); }catch(eA){}
       if(insertOpen) openInsert(insertOpen);
       const h = pageBase.querySelector('.folio-head');
       if(h && stage==='reading' && FLOORS[cur]) h.innerHTML = worldHeader(FLOORS[cur].idx);
@@ -9792,7 +9794,7 @@ async function regenQuickClick(e){
 
 /* 前端界面版本号（肉眼可辨）：每次发布必须随缓存戳同步升位。
    用户打开任一插页，头部小字即显示此版本，一眼断定「跑的是新是旧」。 */
-const UI_VER = '1231m';   // [修改 107] 清洗地图考据开发批注与现代理化词、西幻场景去古风市井词及详情栏手札化标题
+const UI_VER = '1231n';   // [修改 107] 清洗地图考据开发批注与现代理化词、西幻场景去古风市井词及详情栏手札化标题
 
 const MODULES = [
   {key:'home',   tab:'总览', name:'总览',       latin:'Conspectvs',  icon:'eye',    side:'L', render: renderHome, bind: bindHome},
@@ -12965,6 +12967,573 @@ function mdxBuildProceduralNotices(node, questsObj, exp){
   return list;
 }
 
+/* ════════════════════════════════════════════════════════════════
+   [修改 110 · UI v1231n] Steam 风成就解锁弹窗、Web Audio 合成音效与六大分类 76 项全维度成就展柜
+   · 零外部音频依赖：纯 Web Audio API 合成清脆双谐波三和弦解锁音效（支持静音记忆与一键试听）
+   · 防刷屏基线同步：按 chatId 持久化已解锁成就，中途旧档首次载入超过 3 项自动合并为单条汇总提示，新达成成就逐张滑入播报
+   · 严格防迷雾剧透：探索类成就仅读取 exp.exploredIds / visitedIds / revealedCovertIds，不受「爱丽」全图预览开关影响
+   ════════════════════════════════════════════════════════════════ */
+const MDX_ACH_CATS = [
+  { key: 'all',     label: '全部成就', icon: '🏆' },
+  { key: 'quest',   label: '奇闻委托', icon: '📜' },
+  { key: 'explore', label: '七洲秘境', icon: '🗺️' },
+  { key: 'bond',    label: '羁绊图鉴', icon: '♥' },
+  { key: 'combat',  label: '武勋调律', icon: '⚔️' },
+  { key: 'fama',    label: '名望家业', icon: '🏛️' },
+  { key: 'secret',  label: '隐藏彩蛋', icon: '🔮' }
+];
+
+const MDX_ACH_RARITY = {
+  common: { label: '普通', cls: 'r-common' },
+  rare:   { label: '稀有', cls: 'r-rare' },
+  epic:   { label: '史诗', cls: 'r-epic' },
+  legend: { label: '传说', cls: 'r-legend' },
+  secret: { label: '秘藏', cls: 'r-secret' }
+};
+
+const MDX_ACH_DEFS = [
+  // ── 壹 · 奇闻与委托（16 项）──
+  { id:'q_done_1',   cat:'quest', rarity:'common', icon:'📜', title:'初揭悬赏', desc:'完成第 1 桩行会委托或支线契约。', prog:c=>[c.doneCnt,1] },
+  { id:'q_done_5',   cat:'quest', rarity:'common', icon:'🗡️', title:'熟手冒险者', desc:'累计完成 5 桩委托或支线契约，在当地行会混出名堂。', prog:c=>[c.doneCnt,5] },
+  { id:'q_done_12',  cat:'quest', rarity:'rare',   icon:'⚖️', title:'灰色地带的调停人', desc:'累计完成 12 桩委托——渐渐明白世事极少非黑即白。', prog:c=>[c.doneCnt,12] },
+  { id:'q_done_25',  cat:'quest', rarity:'epic',   icon:'🏅', title:'七洲传奇猎手', desc:'累计完成 25 桩委托，寻常悬赏栏已留不下能难住你的单子。', prog:c=>[c.doneCnt,25] },
+  { id:'q_cdpr_1',   cat:'quest', rarity:'common', icon:'🔍', title:'表象之下另有隐情', desc:'结案任意 1 卷七洲具名奇闻支线。', prog:c=>[c.wonFlagships.size,1] },
+  { id:'q_cdpr_5',   cat:'quest', rarity:'rare',   icon:'🕯️', title:'猎魔式的追问', desc:'累计结案 5 卷七洲具名奇闻支线，不轻信第一份证词。', prog:c=>[c.wonFlagships.size,5] },
+  { id:'q_cdpr_12',  cat:'quest', rarity:'epic',   icon:'📖', title:'人心比迷宫更深', desc:'累计结案 12 卷七洲具名奇闻支线，见证半数大陆的悲欢抉择。', prog:c=>[c.wonFlagships.size,12] },
+  { id:'q_cdpr_24',  cat:'quest', rarity:'legend', icon:'👑', title:'二十四卷人间百态', desc:'走遍七洲四洋，结案全部 24 卷具名奇闻支线。', prog:c=>[c.wonFlagships.size,24] },
+  { id:'q_fq_01',    cat:'quest', rarity:'rare',   icon:'🍂', title:'银杏叶落归何处', desc:'结案雷斯卡特耶奇闻《银杏巷的空白婚书》。', check:c=>c.wonFlagships.has('q01_blank_marriage_deed') },
+  { id:'q_fq_02',    cat:'quest', rarity:'rare',   icon:'🎭', title:'第四幕未曾失窃', desc:'结案常夜皇朝歌剧奇闻《假面歌剧的失窃终章》。', check:c=>c.wonFlagships.has('q02_stolen_opera_finale') },
+  { id:'q_fq_03',    cat:'quest', rarity:'rare',   icon:'🕰️', title:'拨动昨日的钟摆', desc:'结案远古机巧遗迹奇闻《停在昨天的钟摆》。', check:c=>c.wonFlagships.has('q03_pendulum_in_yesterday') },
+  { id:'q_fq_08',    cat:'quest', rarity:'rare',   icon:'⚔️', title:'不肯落下的第三剑', desc:'结案龙皇国与德拉戈斯奇闻《苍焰不肯落下的第三剑》。', check:c=>c.wonFlagships.has('q08_blue_flame_third_sword') },
+  { id:'q_fq_09',    cat:'quest', rarity:'rare',   icon:'🌊', title:'快了半拍的海潮钟', desc:'结案考特阿尔弗与沉船城奇闻《第七歌岛的慢时钟》。', check:c=>c.wonFlagships.has('q09_slow_clock_of_tiana') },
+  { id:'q_fq_15',    cat:'quest', rarity:'rare',   icon:'🍵', title:'三盏凉茶止干戈', desc:'结案青城翠竹靖武谷奇闻《青城茶亭的三封止戈函》。', check:c=>c.wonFlagships.has('q15_three_peace_letters_bamboo') },
+  { id:'q_fq_24',    cat:'quest', rarity:'epic',   icon:'✉️', title:'寄往草甸与梦庭的第七封信', desc:'结案跨海奇闻《雾白梦庭与向阳墓碑的第七封信》。', check:c=>c.wonFlagships.has('q24_seventh_letter_dream_grave') },
+  { id:'q_chain_1',  cat:'quest', rarity:'rare',   icon:'🌐', title:'时代洪流的亲历者', desc:'卷入或推动至少 1 条跨势力世界事件链。', prog:c=>[c.chainTotal,1] },
+
+  // ── 贰 · 七洲与秘境（14 项）──
+  { id:'ex_reg_3',      cat:'explore', rarity:'common', icon:'🥾', title:'背起行囊的旅人', desc:'在山海舆图中驱散 3 处以上区域的战争迷雾。', prog:c=>[c.exploredTotal,3] },
+  { id:'ex_reg_12',     cat:'explore', rarity:'common', icon:'🧭', title:'跨国驿道常客', desc:'探明 12 处以上不同国家、诸侯领或秘境区域。', prog:c=>[c.exploredTotal,12] },
+  { id:'ex_reg_35',     cat:'explore', rarity:'rare',   icon:'⛵', title:'远洋与长路之歌', desc:'探明 35 处以上疆域，足迹跨越重洋与群山。', prog:c=>[c.exploredTotal,35] },
+  { id:'ex_reg_80',     cat:'explore', rarity:'epic',   icon:'🌍', title:'山海舆图测绘师', desc:'探明 80 处以上地面政权与跨层秘境，半幅世界已在胸中。', prog:c=>[c.exploredTotal,80] },
+  { id:'ex_cont_7',     cat:'explore', rarity:'legend', icon:'🌟', title:'七洲四洋纵横客', desc:'足迹与舆图遍及中央巨陆、极北冻陆、赤砂南陆、雾之东洲、婆罗多南溟、四洋七歌岛与远西新大陆七大板块。', prog:c=>[c.exploredConts.size,7] },
+  { id:'ex_ug_1',       cat:'explore', rarity:'common', icon:'⛏️', title:'矿灯照亮的石阶', desc:'首次探明或踏足地下迷宫、远古遗迹或地底大空洞。', prog:c=>[c.exploredUnderCount,1] },
+  { id:'ex_ug_8',       cat:'explore', rarity:'rare',   icon:'🕳️', title:'深层地脉勘探家', desc:'探明 8 处以上地下迷宫、矮人矿国或海底沉殿。', prog:c=>[c.exploredUnderCount,8] },
+  { id:'ex_royal_makai',cat:'explore', rarity:'common', icon:'🏰', title:'魔王城下的霓虹花街', desc:'探明或踏足王魔界（魔王城与魅魔的市街）。', check:c=>c.exploredIds.has('royal_makai')||c.exploredIds.has('ug_demon_castle_labyrinth') },
+  { id:'ex_dragonia',   cat:'explore', rarity:'common', icon:'🐉', title:'龙翼遮空的温泉乡', desc:'探明或踏足立体巨邦龙皇国多拉贡尼亚。', check:c=>c.exploredIds.has('dragonia') },
+  { id:'ex_cote_alf',   cat:'explore', rarity:'rare',   icon:'🎶', title:'七歌岛的贡多拉水巷', desc:'探明或踏足迷雾大洋十字路口考特阿尔弗七歌岛。', check:c=>c.exploredIds.has('cote_alf') },
+  { id:'ex_east_mist',  cat:'explore', rarity:'rare',   icon:'🏮', title:'迷雾彼岸的东方画卷', desc:'探明或踏足雾之大陆诸朝（四灵/四神/四凶）或东瀛苇原列岛。', check:c=>['four_spirits','four_gods','four_fiends','zipangu_core','zipangu_north','zipangu_izumo','zipangu_sakai'].some(id=>c.exploredIds.has(id)) },
+  { id:'ex_new_world',  cat:'explore', rarity:'rare',   icon:'🦅', title:'横渡西大洋的新航路', desc:'探明或踏足赫斯珀里亚远西新大陆任意邦国。', check:c=>c.exploredConts.has('赫斯珀里亚远西新大陆') },
+  { id:'ex_ski_opera',  cat:'explore', rarity:'rare',   icon:'🎿', title:'雪道飞驰与歌剧夜宴', desc:'亲临高山皇家滑雪场或大歌剧院/梨园戏楼并留下游历足迹。', check:c=>c.visitedSkiOrOpera },
+  { id:'ex_full_moon',  cat:'explore', rarity:'common', icon:'🌕', title:'红月夜行的钟声', desc:'在满月之夜（14~16日）推进旅途，见证魔力潮汐翻涌的夜晚。', check:c=>c.isFullMoon },
+
+  // ── 叁 · 羁绊与图鉴（19 项 · 含全部 10 组重命名经典跨族佳话）──
+  { id:'bd_first',       cat:'bond', rarity:'common', icon:'💍', title:'初次结缘', desc:'与第 1 位魔物娘缔结深厚伴侣缘分。', prog:c=>[c.bondedNow,1] },
+  { id:'bd_three',       cat:'bond', rarity:'rare',   icon:'💐', title:'花影满庭的旅舍', desc:'与 3 位以上魔物娘结缘同行，灯火夜话不再冷清。', prog:c=>[c.bondedNow,3] },
+  { id:'bd_seven',       cat:'bond', rarity:'epic',   icon:'👑', title:'跨越种族的大家庭', desc:'与 7 位以上魔物娘缔结伴侣羁绊，餐桌得换加长款了。', prog:c=>[c.bondedNow,7] },
+  { id:'bd_mind_6',      cat:'bond', rarity:'rare',   icon:'💎', title:'梦境渐凝的轮廓', desc:'收集 6 枚心界碎晶，脑海中的她已能在半梦半醒间触碰你的指尖。', prog:c=>[c.mindShards,6] },
+  { id:'bd_mind_11',     cat:'bond', rarity:'legend', icon:'✨', title:'自心界步入人间', desc:'集齐全部 11 枚心界碎晶，令心界住民跨越虚实真正降临身侧。', prog:c=>[c.mindShards,11] },
+  { id:'bd_dex_15',      cat:'bond', rarity:'common', icon:'📘', title:'见习魔物博物学者', desc:'在魔物娘图鉴中点亮收录 15 种不同种族。', prog:c=>[c.litNow,15] },
+  { id:'bd_dex_60',      cat:'bond', rarity:'rare',   icon:'📙', title:'跨洲风物记录官', desc:'在魔物娘图鉴中点亮收录 60 种不同种族。', prog:c=>[c.litNow,60] },
+  { id:'bd_dex_120',     cat:'bond', rarity:'epic',   icon:'📕', title:'半部图鉴皆故交', desc:'在魔物娘图鉴中点亮收录 120 种不同种族，已过全图鉴半数。', prog:c=>[c.litNow,120] },
+  { id:'bd_dex_237',     cat:'bond', rarity:'legend', icon:'🏆', title:'全图鉴制霸 · 万魔博物宗师', desc:'点亮全部 237 种正典魔物娘——破百那晚记得给自己倒一杯，图鉴比你先认识全世界了。', prog:c=>[c.litNow,237] },
+  { id:'bd_cmb_horned',  cat:'bond', rarity:'rare',   icon:'🦄', title:'纯白与粉雾的双角', desc:'同时与「独角兽」「双角兽」结缘，兼得纯洁与不贞的偏爱。', check:c=>c.hasBondRace('独角兽')&&c.hasBondRace('双角兽') },
+  { id:'bd_cmb_snakebi', cat:'bond', rarity:'rare',   icon:'🐍', title:'清圣白鳞与堕梦黑角', desc:'同时与「白蛇」「双角兽」结缘。', check:c=>c.hasBondRace('白蛇')&&c.hasBondRace('双角兽') },
+  { id:'bd_cmb_valk',    cat:'bond', rarity:'epic',   icon:'🪽', title:'圣洁与堕落之翼', desc:'同时与「女武神」「暗黑女武神」结缘。', check:c=>c.hasBondRace('女武神')&&c.hasBondRace('暗黑女武神') },
+  { id:'bd_cmb_fang',    cat:'bond', rarity:'rare',   icon:'🦇', title:'绯月下的银牙与血爵', desc:'同时与「吸血鬼」「狼人」结缘。', check:c=>c.hasBondRace('吸血鬼')&&c.hasBondRace('狼人') },
+  { id:'bd_cmb_undead',  cat:'bond', rarity:'rare',   icon:'💀', title:'常夜不死三姐妹', desc:'同时与「丧尸」「骷髅」「幽灵」结缘。', check:c=>['丧尸','骷髅','幽灵'].every(r=>c.hasBondRace(r)) },
+  { id:'bd_cmb_feline',  cat:'bond', rarity:'epic',   icon:'🐾', title:'猫神的偏爱三重奏', desc:'同时与「凯西」「猫又」「斯芬克斯」结缘。', check:c=>['凯西','猫又','斯芬克斯'].every(r=>c.hasBondRace(r)) },
+  { id:'bd_cmb_succ',    cat:'bond', rarity:'epic',   icon:'💜', title:'夜魔庭院的王冠与蔷薇', desc:'同时与「魅魔」「莉莉姆」结缘。', check:c=>c.hasBondRace('魅魔')&&c.hasBondRace('莉莉姆') },
+  { id:'bd_cmb_abad',    cat:'bond', rarity:'epic',   icon:'🏜️', title:'深渊蝗云的独宠', desc:'同时与「亚巴顿」「亚巴顿群众」结缘。', check:c=>c.hasBondRace('亚巴顿')&&c.hasBondRace('亚巴顿群众') },
+  { id:'bd_cmb_dragon',  cat:'bond', rarity:'legend', icon:'🐲', title:'东西双龙戏珠', desc:'同时与西方「龙」与东方「龍」结缘。', check:c=>c.hasBondRace('龙')&&c.hasBondRace('龍') },
+  { id:'bd_cmb_goblin',  cat:'bond', rarity:'rare',   icon:'🍀', title:'绿林营地的热闹婚宴', desc:'同时与「哥布林」「大哥布林」结缘。', check:c=>c.hasBondRace('哥布林')&&c.hasBondRace('大哥布林') },
+
+  // ── 肆 · 武勋与调律（10 项）──
+  { id:'cb_tier_2',     cat:'combat', rarity:'common', icon:'🛡️', title:'脱去新兵皮甲', desc:'晋升至第二阶·正规阶（Lv.21+）。', prog:c=>[c.lv,21] },
+  { id:'cb_tier_4',     cat:'combat', rarity:'rare',   icon:'⚔️', title:'名动一方的英杰', desc:'晋升至第四阶·英杰阶（Lv.61+）。', prog:c=>[c.lv,61] },
+  { id:'cb_tier_6',     cat:'combat', rarity:'epic',   icon:'🔥', title:'凡人武道的极境', desc:'晋升至第六阶·传说阶（Lv.101+），踏足凡世勇者与大魔导师的巅峰。', prog:c=>[c.lv,101] },
+  { id:'cb_tier_8',     cat:'combat', rarity:'legend', icon:'⚡', title:'执掌法则的权柄者', desc:'晋升至第八阶·权柄阶（Lv.141+），举手投足引动天地异象。', prog:c=>[c.lv,141] },
+  { id:'cb_echo_60',    cat:'combat', rarity:'epic',   icon:'🕯️', title:'回响调律的极致专注', desc:'在魂系回响调律中将任一基础属性锤炼至 60 点软上限之上。', prog:c=>[c.maxEchoPts,60] },
+  { id:'cb_apt_14',     cat:'combat', rarity:'common', icon:'👁️', title:'叩开灵视之门', desc:'灵感资质达到 14 点以上，得以窥见凡俗视界之外的秘境与隐线。', prog:c=>[c.ling,14] },
+  { id:'cb_apt_25',     cat:'combat', rarity:'epic',   icon:'🌟', title:'天纵奇才的极境资质', desc:'灵感、魅力、体质或信仰任一资质调律至 25 点以上。', prog:c=>[c.maxApt,25] },
+  { id:'cb_skills_6',   cat:'combat', rarity:'rare',   icon:'📜', title:'魔武兼修的百艺客', desc:'习得并建档 6 项以上魔法术式或武艺天赋。', prog:c=>[c.skillCount,6] },
+  { id:'cb_corrupt_awk',cat:'combat', rarity:'rare',   icon:'🌙', title:'甘美魔力的蜕变', desc:'魔化度达到 85 以上，或正式觉醒为夜魔 / 魔物娘之躯。', check:c=>c.isAwakenedDemon },
+  { id:'cb_duel_first', cat:'combat', rarity:'common', icon:'🎲', title:'刀剑与骰点的交锋', desc:'亲历正式较量并留下战斗交锋记录。', check:c=>c.hasFought },
+
+  // ── 伍 · 名望与家业（9 项）──
+  { id:'fm_renown_30',  cat:'fama', rarity:'common', icon:'🍺', title:'街巷熟脸与抹零常客', desc:'个人名望达到 30（第二阶·小有名气），常去的茶座与铺子已认得你的名号。', prog:c=>[c.renownVal,30] },
+  { id:'fm_renown_60',  cat:'fama', rarity:'rare',   icon:'🥂', title:'夜拍免验资的贵客', desc:'个人名望达到 60（第三阶·声名远播），魔界夜拍与高端沙龙为你敞开大门。', prog:c=>[c.renownVal,60] },
+  { id:'fm_renown_95',  cat:'fama', rarity:'legend', icon:'👑', title:'列国皆知的传奇盛名', desc:'个人名望达到 95（第五阶·传奇盛名），名字本身便是最硬的通行金印。', prog:c=>[c.renownVal,95] },
+  { id:'fm_rep_60',     cat:'fama', rarity:'rare',   icon:'⚖️', title:'阵营砥柱', desc:'魔界友好度、教团信任度或个人名望任一达到 ±60 以上。', prog:c=>[c.maxRep,60] },
+  { id:'fm_double_agt', cat:'fama', rarity:'epic',   icon:'🎭', title:'走钢丝的双面座上宾', desc:'同时保持魔界友好度 ≥ 50 且主神教团信任度 ≥ 50，在两大宿敌阵营间左右逢源。', check:c=>c.makaiRep>=50&&c.orderRep>=50 },
+  { id:'fm_wanted',     cat:'fama', rarity:'rare',   icon:'📌', title:'悬赏画像比本人俊', desc:'登上教团、世俗王权或魔物娘侧任意一方的通缉名录。', check:c=>c.isWanted },
+  { id:'fm_gold_200',   cat:'fama', rarity:'common', icon:'💰', title:'腰缠万贯的行商', desc:'囊中同时持有 200 枚以上金币。', prog:c=>[c.gold,200] },
+  { id:'fm_gold_1500',  cat:'fama', rarity:'epic',   icon:'💎', title:'富可敌国的金库主人', desc:'囊中同时持有 1,500 枚以上金币。', prog:c=>[c.gold,1500] },
+  { id:'fm_stronghold', cat:'fama', rarity:'rare',   icon:'🏡', title:'此心安处是吾乡', desc:'拥有一处属于自己的据点、庄园或经营商铺。', check:c=>c.hasStronghold },
+
+  // ── 陆 · 隐藏彩蛋（8 项 · 未解锁时显示神秘暗语）──
+  { id:'sc_deprived',     cat:'secret', rarity:'secret', hidden:true, icon:'🪵', title:'一贫如洗的无用之人', hint:'不借脑内之声，不奉诸神之名，仅凭凡躯行过最初的十级荆棘路……', desc:'在无心界住民、无信仰神明的「无用之人」孤高路线下历练升至 Lv.10 以上。', check:c=>c.isDeprivedLv10 },
+  { id:'sc_aili_dream',   cat:'secret', rarity:'secret', hidden:true, icon:'🕯️', title:'提灯人偶的雾白梦庭', hint:'温斯顿旧墓园的浓雾深处，唯灵视通透者能看见那盏不灭的门灯……', desc:'凭高灵视或引梦提灯在维斯塔利亚叩开「雾白梦庭」，或与赫尔提灯人偶爱丽·格蕾丝相识结缘。', check:c=>c.foundAiliDream },
+  { id:'sc_penpal_relic', cat:'secret', rarity:'secret', hidden:true, icon:'🔖', title:'雾巷与草甸的双生信物', hint:'一封从维斯塔利亚寄往卢森贝尔草甸墓园的信，夹着微小的白瓷与珍珠……', desc:'获赠「珍珠小发饰」「双生白叶瓷书签」或「雾白引梦提灯」，见证提灯人偶与黑猫修女梦莉亚的跨海笔友彩蛋。', check:c=>c.hasPenpalRelic },
+  { id:'sc_wonderland',   cat:'secret', rarity:'secret', hidden:true, icon:'🐇', title:'迟到怀表与异界迷途', hint:'森林深处揣着怀表奔跑的影子，通向不按常理出牌的异界茶会……', desc:'跌入兔子洞踏足「不可思议之国」，或闯入「猫之王国」「诸妖精之国」异界秘境。', check:c=>c.visitedWonderAstral },
+  { id:'sc_covert_truth', cat:'secret', rarity:'secret', hidden:true, icon:'🕵️', title:'面纱之下的里层真相', hint:'看似最虔诚肃穆的钟声之下，藏着连教廷都不愿声张的夜色秘密……', desc:'亲身识破任意 1 处伪装教区、玫瑰公国或教廷封印秘窖的表象伪装。', check:c=>c.revealedCovertCnt>=1 },
+  { id:'sc_ngplus',       cat:'secret', rarity:'secret', hidden:true, icon:'⏳', title:'向阳墓碑上的前世之名', hint:'当新的旅人推开旧日之门，某座向阳墓碑上早已刻着熟悉的名字……', desc:'携带二周目宿命轮回回响开启新旅途，在草甸或梦庭留下跨越周目的印记。', check:c=>c.hasNgPlusEcho },
+  { id:'sc_mirror_star',  cat:'secret', rarity:'secret', hidden:true, icon:'🪞', title:'掌中魔镜的风云人物', hint:'水银镜面泛起涟漪，七大洲的八卦茶话与私密传音尽在掌中……', desc:'在「掌中魔镜」中与 3 位以上角色建立传音联络，或追更收藏 2 篇以上七洲茶话热帖。', check:c=>c.isMirrorSocialite },
+  { id:'sc_legend_gear',  cat:'secret', rarity:'secret', hidden:true, icon:'🗡️', title:'神话遗产的执掌者', hint:'英雄史诗与神明时代遗落的器物，在你的行囊中再度鸣响……', desc:'装备槽或行囊中拥有「传说」或「神级」品质的稀世秘宝。', check:c=>c.hasLegendGear }
+];
+
+const MDX_ACH_MUTE_KEY = 'mge_ach_mute_v1';
+let __mdxAudioCtx = null;
+
+function mdxIsAchMuted(){
+  try{ return localStorage.getItem(MDX_ACH_MUTE_KEY) === '1'; }catch(e){ return false; }
+}
+function mdxToggleAchMute(){
+  const next = !mdxIsAchMuted();
+  try{ localStorage.setItem(MDX_ACH_MUTE_KEY, next ? '1' : '0'); }catch(e){}
+  return next;
+}
+
+/* Web Audio API 合成 Steam 风清脆双谐波解锁音效（零外部音频 URL） */
+function mdxPlayAchSound(rarity){
+  if(mdxIsAchMuted()) return;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    if(!__mdxAudioCtx) __mdxAudioCtx = new AC();
+    const ctx = __mdxAudioCtx;
+    if(ctx.state === 'suspended'){ try{ ctx.resume(); }catch(e){} }
+    const now = ctx.currentTime;
+    const isHigh = (rarity === 'epic' || rarity === 'legend' || rarity === 'secret');
+    // 清亮上升三和弦 + 高八度泛音余韵（Steam 解锁质感）
+    const notes = isHigh
+      ? [[587.33, 0.00, 0.26, 0.13], [739.99, 0.07, 0.28, 0.13], [880.00, 0.14, 0.34, 0.15], [1174.66, 0.22, 0.56, 0.17], [1760.00, 0.29, 0.62, 0.09]]
+      : [[523.25, 0.00, 0.22, 0.12], [659.25, 0.08, 0.26, 0.13], [783.99, 0.16, 0.34, 0.14], [1046.50, 0.24, 0.50, 0.15]];
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.85, now);
+    master.connect(ctx.destination);
+    for(const [freq, offset, dur, peak] of notes){
+      const t0 = now + offset;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      g.connect(master);
+
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(freq, t0);
+      osc1.connect(g);
+      osc1.start(t0);
+      osc1.stop(t0 + dur + 0.02);
+
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.linearRampToValueAtTime(peak * 0.45, t0 + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.82);
+      g2.connect(master);
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, t0);
+      osc2.connect(g2);
+      osc2.start(t0);
+      osc2.stop(t0 + dur);
+    }
+  }catch(e){}
+}
+
+function mdxAchChatId(){
+  try{
+    for(const f of Stat.frames()){
+      const ctx = f.SillyTavern && f.SillyTavern.getContext && f.SillyTavern.getContext();
+      if(ctx && ctx.chatId) return String(ctx.chatId);
+    }
+  }catch(e){}
+  const nm = String(Stat.get('主角.姓名', '') || 'local').trim();
+  return 'standalone_' + (nm || 'local');
+}
+
+function mdxAchStorageKey(){
+  return 'mge_ach_seen_v1::' + mdxAchChatId();
+}
+
+function mdxReadAchSeenSet(){
+  try{
+    const raw = localStorage.getItem(mdxAchStorageKey());
+    if(!raw) return null;
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.map(String)) : null;
+  }catch(e){ return null; }
+}
+
+function mdxWriteAchSeenSet(setObj){
+  try{
+    localStorage.setItem(mdxAchStorageKey(), JSON.stringify([...setObj]));
+  }catch(e){}
+}
+
+function mdxReadChatExtraVar(varKey){
+  try{
+    for(const f of Stat.frames()){
+      const ctx = f.SillyTavern && f.SillyTavern.getContext && f.SillyTavern.getContext();
+      const vars = ctx && (ctx.chatMetadata || ctx.chat_metadata) && (ctx.chatMetadata || ctx.chat_metadata).variables;
+      if(vars && vars[varKey] !== undefined){
+        return typeof vars[varKey] === 'string' ? JSON.parse(vars[varKey]) : vars[varKey];
+      }
+    }
+  }catch(e){}
+  return null;
+}
+
+function mdxBuildAchContext(){
+  const WM = (typeof window !== 'undefined' && window.MGE_WORLD_MAP) ? window.MGE_WORLD_MAP : null;
+  const exp = (typeof mappaExplorationState === 'function') ? mappaExplorationState() : null;
+  const exploredIds = (exp && exp.exploredIds && typeof exp.exploredIds.has === 'function') ? exp.exploredIds : new Set();
+  const visitedIds = (exp && exp.visitedIds && typeof exp.visitedIds.has === 'function') ? exp.visitedIds : new Set();
+  const revealedCovertCnt = (exp && exp.revealedCovertIds && typeof exp.revealedCovertIds.size === 'number') ? exp.revealedCovertIds.size : 0;
+
+  const quests = Stat.get('任务', {}) || {};
+  const questKeys = Object.keys(quests).filter(k => !k.startsWith('$'));
+  const settledKeys = questKeys.filter(k => mdxIsQuestSettled(quests[k]));
+  const recent = Stat.get('事件记录.近期', []) || [];
+  const doneFromQuests = settledKeys.filter(k => {
+    const q = quests[k] || {};
+    return /完成|达成/.test(String(q.结果||'')) || (q.进度 === '已结案' && !/失败|放弃/.test(String(q.结果||'')));
+  }).length;
+  const doneFromRecent = Array.isArray(recent) ? recent.filter(e => e && /委托|任务|讨伐|护送|奇闻|支线/.test(String(e.键||'')+String(e.摘要||'')) && !/失败|放弃/.test(String(e.结果||''))).length : 0;
+  const doneCnt = doneFromQuests + doneFromRecent;
+
+  const normQ = s => String(s || '').replace(/[《》【】「」\s·・]/g, '');
+  const wonFlagships = new Set();
+  if(typeof MDX_FLAGSHIP_FLYERS !== 'undefined' && Array.isArray(MDX_FLAGSHIP_FLYERS)){
+    for(const fq of MDX_FLAGSHIP_FLYERS){
+      const hit = mdxMatchQuestTaken(fq.title, quests);
+      if(hit && hit.settled && !/失败|放弃/.test(String((hit.data && hit.data.结果) || ''))){
+        wonFlagships.add(fq.id);
+        continue;
+      }
+      const nTitle = normQ(fq.title);
+      if(nTitle && Array.isArray(recent) && recent.some(e => e && normQ(String(e.键||'')+String(e.摘要||'')).includes(nTitle) && !/失败|放弃/.test(String(e.结果||'')))){
+        wonFlagships.add(fq.id);
+      }
+    }
+  }
+
+  const chainsAct = Object.keys(Stat.get('事件记录.进行中', {}) || {}).filter(k => !k.startsWith('$')).length;
+  const chainsCd  = Object.keys(Stat.get('事件记录.冷却', {}) || {}).filter(k => !k.startsWith('$')).length;
+  const chainTotal = chainsAct + chainsCd;
+
+  let exploredUnderCount = 0;
+  const exploredConts = new Set();
+  if(WM && Array.isArray(WM.REGIONS)){
+    for(const r of WM.REGIONS){
+      if(!exploredIds.has(r.id)) continue;
+      if(r.layer === 'under') exploredUnderCount++;
+      if(r.layer === 'surface' && r.contShort) exploredConts.add(r.contShort);
+    }
+  }
+  const exploredTotal = exploredIds.size;
+
+  const wo = Stat.get('世界', {}) || {};
+  const curLoc = String(wo.地点 || '');
+  const travelArr = Array.isArray(Stat.get('旅行.已探知区域', [])) ? Stat.get('旅行.已探知区域', []) : [];
+  const locHistoryBlob = curLoc + ' ' + travelArr.join(' ');
+  const visitedSkiOrOpera = /滑雪|雪场|滑道|歌剧院|大剧院|露天剧场|梨园|戏楼/.test(locHistoryBlob)
+    || ['noc_whitenight_north'].some(id => visitedIds.has(id));
+  const isFullMoon = /满月/.test(String(wo.月相 || ''));
+
+  const bondsObj = Stat.get('羁绊', {}) || {};
+  const bondedList = Array.isArray(Stat.get('图鉴.结缘对象', [])) ? Stat.get('图鉴.结缘对象', []).filter(Boolean) : [];
+  const bondedNameSet = new Set(bondedList.map(String));
+  const cleanRaceName = s => String(s || '').replace(/[（(]\s*NO\.?\s*\d+\s*[)）]/gi, '').replace(/\s+/g, '').trim();
+  const bondedRaces = new Set();
+  let qualifiedBonds = 0;
+  for(const [bk, bv] of Object.entries(bondsObj)){
+    if(bk.startsWith('$') || !bv || typeof bv !== 'object') continue;
+    const isPartner = bondedNameSet.has(bk) || Number(bv.好感度) >= 80 || /恋|伴|妻|夫|婚|誓约|结缘|眷|爱侣/.test(String(bv.关系 || ''));
+    if(isPartner){
+      qualifiedBonds++;
+      const rc = cleanRaceName(bv.种族);
+      if(rc) bondedRaces.add(rc);
+    }
+  }
+  const bondedNow = Math.max(bondedNameSet.size, qualifiedBonds);
+  const hasBondRace = target => {
+    if(bondedRaces.has(target)) return true;
+    // 严格区分「龙」与「龍」、「女武神」与「暗黑女武神」、「哥布林」与「大哥布林」、「亚巴顿」与「亚巴顿群众」
+    for(const r of bondedRaces){
+      if(r === target) return true;
+      if(target === '女武神' && r.includes('暗黑女武神')) continue;
+      if(target === '哥布林' && r.includes('大哥布林')) continue;
+      if(target === '亚巴顿' && r.includes('亚巴顿群众')) continue;
+      if(target === '龙' || target === '龍') continue;
+      if(r.includes(target)) return true;
+    }
+    return false;
+  };
+
+  const xj = Stat.get('心界住民', {}) || {};
+  const mindShards = Math.max(0, Number(xj.碎晶数) || 0);
+  const litNow = (typeof dexRaceEvidence === 'function') ? (dexRaceEvidence().count || 0) : 0;
+
+  const p = Stat.get('主角', {}) || {};
+  const lv = Math.max(1, Math.round(Number(p.等级) || 1));
+  const apt = p.资质 || {};
+  const ling = Math.max(0, Number(apt.灵感) || 0);
+  const maxApt = Math.max(ling, Number(apt.魅力)||0, Number(apt.体质)||0, Number(apt.信仰)||0);
+
+  // 计算单项回响潜能最高投入点数
+  const tIdx = Math.min(11, Math.max(1, Math.ceil(lv / 20)));
+  const mSteps = Math.max(0, Math.min(tIdx, 6) - 1), dSteps = Math.max(0, tIdx - 6);
+  const flHp = 100 + mSteps * 40 + dSteps * 80;
+  const flMp = 60 + mSteps * 25 + dSteps * 50;
+  const flSt = 12 + mSteps * 6 + dSteps * 12;
+  const dHp = Math.max(0, (Number(p.体力上限)||100) - flHp);
+  const dMp = Math.max(0, (Number(p.法力上限)||60) - flMp);
+  const dAtk = Math.max(0, (Number(p.战斗力基础)||12) - flSt);
+  const dAgi = Math.max(0, (Number(p.敏捷基础)||12) - flSt);
+  const dDef = Math.max(0, (Number(p.防御基础)||12) - flSt);
+  const ptsHp = dHp <= 1200 ? Math.floor(dHp / 20) : (60 + Math.floor((dHp - 1200) / 12));
+  const ptsMp = dMp <= 900 ? Math.floor(dMp / 15) : (60 + Math.floor((dMp - 900) / 10));
+  const ptsSt = Math.max(dAtk, dAgi, dDef) <= 180 ? Math.floor(Math.max(dAtk, dAgi, dDef) / 3) : (60 + Math.floor((Math.max(dAtk, dAgi, dDef) - 180) / 2));
+  const maxEchoPts = Math.max(ptsHp, ptsMp, ptsSt);
+
+  const skObj = p.技能 || Stat.get('主角.技能', {}) || {};
+  const skillCount = Object.keys(skObj).filter(k => !k.startsWith('$')).length;
+  const corruptVal = Number(p.魔化度) || 0;
+  const segStr = String(p.魔化段位 || '') + ' ' + String(p.种族 || '');
+  const isAwakenedDemon = corruptVal >= 85 || /夜魔|艾露普|魔物|魅魔|莉莉姆|半魔觉醒|完全魔化|眷属化/.test(segStr) && !/纯人类/.test(String(p.种族 || '人类'));
+
+  const bt = Stat.get('战斗', {}) || {};
+  const btLog = String(bt.战斗日志 || '');
+  const hasFought = (bt.状态 && bt.状态 !== '空闲') || (!!btLog && !/暂无|无记录|^无$/.test(btLog));
+
+  const rep = Stat.get('阵营声望', {}) || {};
+  const makaiRep = Number(rep.魔界友好度) || 0;
+  const orderRep = Number(rep.教团信任度) || 0;
+  const renownVal = Math.max(0, Number(rep.个人名望 ?? rep.佳婿风评 ?? 0) || 0);
+  const maxRep = Math.max(Math.abs(makaiRep), Math.abs(orderRep), renownVal);
+
+  const wanted = p.通缉 || Stat.get('主角.通缉', {}) || {};
+  const isWanted = ['教团','世俗','魔物娘侧'].some(k => {
+    const v = String(wanted[k] || '无').trim();
+    return v && !/^无$|^未通缉$|^清白$/.test(v);
+  });
+
+  const gold = Math.max(0, Number(Stat.get('资产.金币', 0)) || 0);
+  const hold = Stat.get('据点', {}) || {};
+  const hasStronghold = !!(hold && hold.状态 && !/^无$|^未拥有$|^暂无$/.test(String(hold.状态).trim()));
+
+  // 隐藏彩蛋判定
+  const mindNm = String(xj.名字 || '未选定').trim();
+  const faithNm = String(p.信仰对象 || '无').trim();
+  const isDeprivedLv10 = lv >= 10 && (!mindNm || /^(?:未选定|无|关闭)$/.test(mindNm)) && (!faithNm || /^(?:无|无信仰|未选定)$/.test(faithNm));
+
+  const bag = Stat.get('行囊.背包', {}) || {};
+  const vault = (hold && hold.仓储) || {};
+  const eq = p.装备槽 || {};
+  const allItemEntries = [
+    ...Object.entries(bag).filter(([k]) => !k.startsWith('$')),
+    ...Object.entries(vault).filter(([k]) => !k.startsWith('$'))
+  ];
+  const eqNames = [eq.武器, eq.防具, eq.饰品].map(x => String(x || '')).filter(x => x && x !== '空');
+  const allItemNamesStr = allItemEntries.map(([k]) => k).concat(eqNames).join(' | ');
+
+  const hasPenpalRelic = /珍珠小发饰|双生白叶瓷书签|雾白引梦提灯/.test(allItemNamesStr);
+  const hasBondAili = Object.keys(bondsObj).some(k => /爱丽/.test(k));
+  const foundAiliDream = hasBondAili || /雾白引梦提灯/.test(allItemNamesStr) || /雾白梦庭/.test(locHistoryBlob)
+    || (exploredIds.has('vestaria') && ling >= 14);
+
+  const visitedWonderAstral = ['ow_wonderland','ow_cat','ow_fairy'].some(id => exploredIds.has(id) || visitedIds.has(id))
+    || /不可思议之国|猫之王国|诸妖精之国|妖精乡/.test(curLoc);
+
+  const ngVar = mdxReadChatExtraVar('mge_ngplus_echo_v1');
+  const hasNgPlusEcho = !!(ngVar && ngVar.active);
+
+  let isMirrorSocialite = false;
+  try{
+    let mirData = mdxReadChatExtraVar('mge_mirror_v1');
+    if(!mirData){
+      const rawLs = localStorage.getItem('mge_mirror_data_' + mdxAchChatId());
+      if(rawLs) mirData = JSON.parse(rawLs);
+    }
+    if(mirData && typeof mirData === 'object'){
+      const activeChats = Object.values(mirData.chats || {}).filter(c => c && Array.isArray(c.messages) && c.messages.length > 0).length;
+      const followedPosts = Array.isArray(mirData.followed) ? mirData.followed.length : 0;
+      isMirrorSocialite = activeChats >= 3 || followedPosts >= 2;
+    }
+  }catch(e){}
+
+  const hasLegendGear = allItemEntries.some(([, it]) => it && /^(?:传说|神级)$/.test(String(it.品质 || '').trim()));
+
+  return {
+    doneCnt, wonFlagships, chainTotal,
+    exploredIds, visitedIds, exploredTotal, exploredUnderCount, exploredConts, visitedSkiOrOpera, isFullMoon,
+    bondedNow, hasBondRace, mindShards, litNow,
+    lv, ling, maxApt, maxEchoPts, skillCount, isAwakenedDemon, hasFought,
+    makaiRep, orderRep, renownVal, maxRep, isWanted, gold, hasStronghold,
+    isDeprivedLv10, foundAiliDream, hasPenpalRelic, visitedWonderAstral, revealedCovertCnt,
+    hasNgPlusEcho, isMirrorSocialite, hasLegendGear
+  };
+}
+
+function mdxEvaluateAllAchievements(ctxOpt){
+  const ctx = ctxOpt || mdxBuildAchContext();
+  const seen = (Stat.source !== 'defaults') ? mdxReadAchSeenSet() : null;
+  return MDX_ACH_DEFS.map(def => {
+    let cur = 0, max = 0, liveOk = false;
+    try{
+      if(typeof def.prog === 'function'){
+        const pr = def.prog(ctx) || [0, 1];
+        cur = Math.max(0, Math.round(Number(pr[0]) || 0));
+        max = Math.max(1, Math.round(Number(pr[1]) || 1));
+        liveOk = cur >= max;
+      } else if(typeof def.check === 'function'){
+        liveOk = !!def.check(ctx);
+      }
+    }catch(e){}
+    const persistedOk = !!(seen && seen.has(def.id));
+    const unlocked = liveOk || persistedOk;
+    if(unlocked && max > 0 && cur < max) cur = max;
+    return { ...def, unlocked, liveOk, cur, max };
+  });
+}
+
+let __mdxToastQueue = [];
+let __mdxToastTimer = 0;
+
+function mdxJumpToAchWall(catOpt){
+  if(catOpt) window.__mdxAchCat = catOpt;
+  openInsert('mandata');
+  requestAnimationFrame(()=>{
+    const wall = insertEl && insertEl.querySelector('#mdx-ach-wall');
+    if(wall){
+      try{ wall.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      catch(e){ wall.scrollIntoView(); }
+    }
+  });
+}
+
+function mdxPopSteamToast(item, playSound){
+  const box = document.getElementById('mdx-ach-toasts');
+  if(!box || !item) return;
+  if(playSound) mdxPlayAchSound(item.rarity || 'common');
+  const rInfo = MDX_ACH_RARITY[item.rarity] || MDX_ACH_RARITY.common;
+  const card = document.createElement('div');
+  card.className = 'mdx-ach-toast ' + rInfo.cls;
+  card.setAttribute('role', 'button');
+  card.setAttribute('tabindex', '0');
+  card.setAttribute('title', '点击打开魔典成就展柜');
+  card.innerHTML = `
+    <div class="mat-ico"><span>${esc(item.icon || '🏆')}</span></div>
+    <div class="mat-body">
+      <div class="mat-kicker"><span>🏆 ${esc(item.kicker || '成就解锁 · ACHIEVEMENT')}</span><em class="mat-rtag">${esc(rInfo.label)}</em></div>
+      <div class="mat-title">${esc(item.title)}</div>
+      <div class="mat-desc">${esc(item.desc)}</div>
+    </div>
+    <button type="button" class="mat-x" aria-label="关闭通知" title="关闭">×</button>
+    <div class="mat-bar"></div>`;
+  let closed = false;
+  const dismiss = () => {
+    if(closed) return;
+    closed = true;
+    card.classList.add('hide');
+    setTimeout(()=>{ try{ card.remove(); }catch(e){} }, 360);
+  };
+  card.addEventListener('click', (e)=>{
+    if(e.target && e.target.closest && e.target.closest('.mat-x')){
+      e.stopPropagation();
+      dismiss();
+      return;
+    }
+    dismiss();
+    mdxJumpToAchWall(item.cat && item.cat !== 'summary' ? item.cat : 'all');
+  });
+  // 最多同屏保留 3 张，超出时温和收起最早一张
+  const liveCards = box.querySelectorAll('.mdx-ach-toast:not(.hide)');
+  if(liveCards.length >= 3){
+    liveCards[0].classList.add('hide');
+    setTimeout(()=>{ try{ liveCards[0].remove(); }catch(e){} }, 340);
+  }
+  box.appendChild(card);
+  setTimeout(dismiss, 5400);
+}
+
+function mdxDrainToastQueue(){
+  if(__mdxToastTimer || !__mdxToastQueue.length) return;
+  const next = __mdxToastQueue.shift();
+  mdxPopSteamToast(next.item, next.sound);
+  if(__mdxToastQueue.length){
+    __mdxToastTimer = setTimeout(()=>{
+      __mdxToastTimer = 0;
+      mdxDrainToastQueue();
+    }, 640);
+  }
+}
+
+function mdxEnqueueAchToasts(items){
+  if(!Array.isArray(items) || !items.length) return;
+  const shown = items.slice(0, 4);
+  shown.forEach((it, idx) => {
+    __mdxToastQueue.push({ item: it, sound: idx === 0 || it.rarity === 'legend' || it.rarity === 'secret' });
+  });
+  if(items.length > 4){
+    __mdxToastQueue.push({
+      item: {
+        cat: 'all',
+        rarity: 'epic',
+        icon: '✨',
+        kicker: '批量成就达成',
+        title: `另有 ${items.length - 4} 项成就同步解锁`,
+        desc: '点击前往「委托 → 成就展柜」检阅全部新钤印成就。'
+      },
+      sound: false
+    });
+  }
+  mdxDrainToastQueue();
+}
+
+function mdxCheckAchievements(opts){
+  if(Stat.source === 'defaults') return [];
+  const allowToast = !!(opts && opts.allowToast);
+  const ctx = mdxBuildAchContext();
+  const list = mdxEvaluateAllAchievements(ctx);
+  const liveUnlocked = list.filter(x => x.liveOk);
+  let seen = mdxReadAchSeenSet();
+
+  if(seen === null){
+    seen = new Set(liveUnlocked.map(x => x.id));
+    mdxWriteAchSeenSet(seen);
+    if(allowToast && liveUnlocked.length > 0){
+      if(liveUnlocked.length <= 3){
+        mdxEnqueueAchToasts(liveUnlocked);
+      } else {
+        const sampleTitles = liveUnlocked.slice(0, 2).map(x => '「' + x.title + '」').join('、');
+        mdxEnqueueAchToasts([{
+          cat: 'all',
+          rarity: 'legend',
+          icon: '🏆',
+          kicker: '既有存档履历同步',
+          title: `已点亮 ${liveUnlocked.length} / ${MDX_ACH_DEFS.length} 项行会成就`,
+          desc: `含${sampleTitles}等——点击打开 Steam 风成就展柜。`
+        }]);
+      }
+    }
+    return liveUnlocked;
+  }
+
+  const newly = liveUnlocked.filter(x => !seen.has(x.id));
+  if(newly.length > 0){
+    newly.forEach(x => seen.add(x.id));
+    mdxWriteAchSeenSet(seen);
+    if(allowToast){
+      mdxEnqueueAchToasts(newly);
+    }
+  }
+  return newly;
+}
+if(typeof window !== 'undefined') window.__mdxCheckAchievements = mdxCheckAchievements;
+
 function renderMandata(){
   const WM = window.MGE_WORLD_MAP;
   const exp = (typeof mappaExplorationState === 'function') ? mappaExplorationState() : { unlocked:false, isExplored:()=>true };
@@ -12975,16 +13544,28 @@ function renderMandata(){
   const chains = Stat.get('事件记录.进行中', {}) || {};
   const chainKeys = Object.keys(chains).filter(k => !k.startsWith('$'));
   const recent = Stat.get('事件记录.近期', []) || [];
-  const doneFromQuests = settledKeys.filter(k => /完成|达成/.test(String((quests[k]&&quests[k].结果)||'')) || (quests[k]&&quests[k].进度==='已结案'&&!/失败|放弃/.test(String(quests[k].结果||'')))).length;
-  const doneFromRecent = recent.filter(e => e && /委托|任务|讨伐|护送/.test(String(e.键||'')+String(e.摘要||'')) && !/失败|放弃/.test(String(e.结果||''))).length;
-  const doneCnt = Math.max(doneFromQuests, doneFromQuests + doneFromRecent);
 
-  const bondRaces = new Set(Object.values(Stat.get('羁绊', {}) || {}).map(b=>b && b.种族).filter(Boolean));
-  const repNow = Stat.get('阵营声望', {});
-  const maxRep = Math.max(Math.abs(repNow.魔界友好度||0), Math.abs(repNow.教团信任度||0), Math.abs(repNow.个人名望??repNow.佳婿风评??0));
-  const holdNow = Stat.get('据点', {});
-  const litNow = dexRaceEvidence().count;
-  const bondedNow = Stat.get('图鉴.结缘对象', []).length;
+  const achCtx = mdxBuildAchContext();
+  const achList = mdxEvaluateAllAchievements(achCtx);
+  const achUnlockedCnt = achList.filter(a => a.unlocked).length;
+  const achTotalCnt = achList.length;
+  const achPct = Math.round((achUnlockedCnt / Math.max(1, achTotalCnt)) * 100);
+  const curCat = window.__mdxAchCat || 'all';
+  const curFilter = window.__mdxAchFilter || 'all'; // all | unlocked | locked
+  const revealSpoilers = !!window.__mdxAchReveal;
+  const isMuted = mdxIsAchMuted();
+
+  const catCounts = {};
+  for(const c of MDX_ACH_CATS){
+    const sub = c.key === 'all' ? achList : achList.filter(a => a.cat === c.key);
+    catCounts[c.key] = { done: sub.filter(a => a.unlocked).length, total: sub.length };
+  }
+  const filteredAch = achList.filter(a => {
+    if(curCat !== 'all' && a.cat !== curCat) return false;
+    if(curFilter === 'unlocked' && !a.unlocked) return false;
+    if(curFilter === 'locked' && a.unlocked) return false;
+    return true;
+  }).sort((a, b) => (b.unlocked ? 1 : 0) - (a.unlocked ? 1 : 0));
 
   const boardNode = mdxResolveBoardNode(exp);
   const localFlagships = boardNode ? mdxFlagshipQuestsForNode(boardNode, quests, exp, true) : [];
@@ -13005,27 +13586,6 @@ function renderMandata(){
     }
   }
   const exploredPolities = WM ? WM.REGIONS.filter(r => r.layer === 'surface' && !r.restricted && (exp.unlocked || exp.isExplored(r.id))) : [];
-
-  const deeds = [
-    ['初次结缘','与任意 1 位魔物娘结缘', bondedNow>=1],
-    ['三重羁绊','同时与「独角兽」「双角兽」结缘', bondRaces.has('独角兽')&&bondRaces.has('双角兽')],
-    ['三重羁绊','同时与「白蛇」「双角兽」结缘', bondRaces.has('白蛇')&&bondRaces.has('双角兽')],
-    ['三重羁绊','同时与「女武神」「暗黑女武神」结缘', bondRaces.has('女武神')&&bondRaces.has('暗黑女武神')],
-    ['三重羁绊','同时与「吸血鬼」「狼人」结缘', bondRaces.has('吸血鬼')&&bondRaces.has('狼人')],
-    ['三重羁绊','同时与「丧尸」「骷髅」「幽灵」结缘', ['丧尸','骷髅','幽灵'].every(r=>bondRaces.has(r))],
-    ['三重羁绊','同时与「凯西」「猫又」「斯芬克斯」结缘', ['凯西','猫又','斯芬克斯'].every(r=>bondRaces.has(r))],
-    ['三重羁绊','同时与「魅魔」「莉莉姆」结缘', bondRaces.has('魅魔')&&bondRaces.has('莉莉姆')],
-    ['三重羁绊','同时与「亚巴顿」「亚巴顿群众」结缘', bondRaces.has('亚巴顿')&&bondRaces.has('亚巴顿群众')],
-    ['三重羁绊','同时与「龙」「龍」结缘', bondRaces.has('龙')&&bondRaces.has('龍')],
-    ['三重羁绊','同时与「哥布林」「大哥布林」结缘', bondRaces.has('哥布林')&&bondRaces.has('大哥布林')],
-    ['完成 1 次任务','完成 1 次任务', doneCnt>=1],
-    ['熟手冒险者','完成 5 次任务', doneCnt>=5],
-    ['委托十连','完成 10 次任务', doneCnt>=10],
-    ['功成名就','完成 25 次任务', doneCnt>=25],
-    ['任一阵营声望达 ±60','任一阵营声望达 ±60', maxRep>=60],
-    ['拥有任意据点','拥有任意据点', !!(holdNow&&holdNow.状态&&holdNow.状态!=='无')],
-    ['全图鉴达成','破百那晚记得给自己倒一杯——图鉴比你先认识全世界了', litNow>=237],
-  ];
 
   const renderFlagshipCard = (fq) => {
     const locBadge = fq.isHere
@@ -13050,6 +13610,20 @@ function renderMandata(){
 
   return `
   <div data-mdx-act-slot="panel">${window.__mdxAct ? window.__mdxAct.renderBarHtml(false) : ''}</div>
+  <div class="mdx-ach-jumpbar">
+    <div class="maj-left">
+      <span class="maj-ico">🏆</span>
+      <div>
+        <b>行会印鉴 · Steam风全维度成就展柜</b>
+        <span class="maj-sub">已点亮 <b>${achUnlockedCnt}</b> / ${achTotalCnt} 项（${achPct}%）· 达成时自动伴随和弦音效与右下角滑入弹窗</span>
+      </div>
+    </div>
+    <div class="maj-acts">
+      <button type="button" class="mdx-pact pri" data-ach-scroll>🏆 直达成就墙 ↓</button>
+      <button type="button" class="mdx-pact" data-ach-demo title="立即试听解锁音效并预览右下角 Steam 风成就弹窗">🔔 试听弹窗</button>
+    </div>
+  </div>
+
   <div class="sec-title">进行中 · 契约卷宗（${activeKeys.length}）</div>
   ${activeKeys.length ? activeKeys.map(k=>{ const t=quests[k]||{}; return `
     <div class="plaque mdx-qcard active"><h4>${esc(k)}<span class="k-latin">${esc([t.类型,t.进度].filter(Boolean).join(' · ')||'进行中')}</span><span class="init-badge">${esc(t.期限||'不限期')}</span></h4>
@@ -13111,12 +13685,63 @@ function renderMandata(){
   ${recent.length ? `<div class="sec-title">早期事件存档</div>` + recent.slice(-6).reverse().map(e=>`
     <div class="plaque"><h4>${esc(e.键||'未命名事件')}<span class="k-latin">${esc([e.时间,e.地点].filter(Boolean).join(' · ')||'')}</span></h4>
     <div class="p-desc">${esc(e.摘要||'')}${e.结果?`<br>结果 · ${esc(e.结果)}`:''}</div></div>`).join('') : ''}
-  <div class="sec-title">行会印鉴 · 成就录（已达成委托 ${doneCnt}）</div>
-  ${deeds.map(([t,d,ok])=>`
-    <div class="plaque" style="display:flex;align-items:center;gap:12px">
-      <span style="flex:none;width:30px;height:30px;${ok?'':'opacity:.55;filter:grayscale(1)'}">${ICON.seal}</span>
-      <div><h4 style="font-size:13.5px">${esc(t)}</h4><div class="p-desc">${esc(d)}</div></div>
-      <span class="init-badge">${ok?'已钤印':'未钤印'}</span></div>`).join('')}`;
+
+  <div class="sec-title" id="mdx-ach-wall">行会印鉴 · 成就展柜（已达成委托 ${achCtx.doneCnt} · 已解锁 ${achUnlockedCnt}/${achTotalCnt}）</div>
+  <div class="mdx-ach-hero">
+    <div class="mah-top">
+      <div class="mah-stat">
+        <div class="mah-big">🏆 ${achUnlockedCnt} <span>/ ${achTotalCnt}</span></div>
+        <div class="mah-pct">全成就达成率 <b>${achPct}%</b></div>
+      </div>
+      <div class="mah-ctrls">
+        <button type="button" class="mdx-pact" data-ach-mute title="开启或关闭成就达成时的 Web Audio 合成提示音">${isMuted ? '🔇 音效：静音' : '🔊 音效：开启'}</button>
+        <button type="button" class="mdx-pact" data-ach-demo title="试听解锁音效并在右下角弹出 Steam 风预览卡片">✨ 试听解锁弹窗</button>
+        <button type="button" class="mdx-pact${revealSpoilers?' pri':''}" data-ach-reveal title="切换是否直接显示隐藏彩蛋成就的具体达成条件">${revealSpoilers ? '🙈 隐去彩蛋条件' : '👁️ 揭晓彩蛋条件'}</button>
+      </div>
+    </div>
+    <div class="mah-bar-track" role="progressbar" aria-valuenow="${achPct}" aria-valuemin="0" aria-valuemax="100">
+      <div class="mah-bar-fill" style="width:${achPct}%"></div>
+    </div>
+    <div class="mdx-ach-tabs" role="tablist" aria-label="成就分类筛选">
+      ${MDX_ACH_CATS.map(c => {
+        const cnt = catCounts[c.key] || { done:0, total:0 };
+        return `<button type="button" class="mat-tab${curCat===c.key?' on':''}" data-ach-cat="${esc(c.key)}">${esc(c.icon)} ${esc(c.label)} <em>${cnt.done}/${cnt.total}</em></button>`;
+      }).join('')}
+    </div>
+    <div class="mdx-ach-filters">
+      ${[['all','全部状态'],['unlocked','✓ 已点亮'],['locked','○ 未解锁']].map(([fk, fl]) =>
+        `<button type="button" class="maf-pill${curFilter===fk?' on':''}" data-ach-filter="${fk}">${fl}</button>`
+      ).join('')}
+      <span class="maf-count">当前显示 ${filteredAch.length} 项</span>
+    </div>
+  </div>
+
+  <div class="mdx-ach-grid">
+    ${filteredAch.length ? filteredAch.map(a => {
+      const rInfo = MDX_ACH_RARITY[a.rarity] || MDX_ACH_RARITY.common;
+      const masked = a.hidden && !a.unlocked && !revealSpoilers;
+      const showIcon = masked ? '🔒' : a.icon;
+      const showTitle = masked ? ('？？？ · ' + a.title.slice(0, 2) + '……') : a.title;
+      const showDesc = masked ? ('隐藏彩蛋线索：' + (a.hint || '在七洲旅途中触发特定宿命奇遇后揭晓。')) : a.desc;
+      const hasProg = a.max > 1 && !masked;
+      const pct = hasProg ? Math.min(100, Math.round((Math.min(a.cur, a.max) / a.max) * 100)) : (a.unlocked ? 100 : 0);
+      return `<div class="mdx-ach-card ${a.unlocked ? 'unlocked' : 'locked'} ${rInfo.cls}">
+        <div class="mac-ico"><span>${esc(showIcon)}</span></div>
+        <div class="mac-main">
+          <div class="mac-hd">
+            <h4 class="mac-title">${esc(showTitle)}</h4>
+            <span class="mac-rtag ${rInfo.cls}">${esc(rInfo.label)}</span>
+            <span class="mac-state">${a.unlocked ? '✓ 已钤印' : '未达成'}</span>
+          </div>
+          <div class="mac-desc">${esc(showDesc)}</div>
+          ${hasProg ? `<div class="mac-prog">
+            <div class="mac-ptrack"><div class="mac-pfill" style="width:${pct}%"></div></div>
+            <span class="mac-pnum">${Math.min(a.cur, a.max)} / ${a.max}</span>
+          </div>` : ''}
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty-note" style="grid-column:1/-1">该筛选条件下暂无成就条目。</div>'}
+  </div>`;
 }
 
 function bindMandata(root){
@@ -13155,6 +13780,53 @@ function bindMandata(root){
         __mappaState.showHabitat = false;
       }
       openInsert('mappa', { top: true });
+    });
+  });
+  root.querySelectorAll('[data-ach-scroll]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const wall = root.querySelector('#mdx-ach-wall');
+      if(wall){
+        try{ wall.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        catch(e){ wall.scrollIntoView(); }
+      }
+    });
+  });
+  root.querySelectorAll('[data-ach-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      window.__mdxAchCat = btn.getAttribute('data-ach-cat') || 'all';
+      openInsert('mandata', { keepScroll: true });
+    });
+  });
+  root.querySelectorAll('[data-ach-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      window.__mdxAchFilter = btn.getAttribute('data-ach-filter') || 'all';
+      openInsert('mandata', { keepScroll: true });
+    });
+  });
+  root.querySelectorAll('[data-ach-mute]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const muted = mdxToggleAchMute();
+      if(!muted) mdxPlayAchSound('rare');
+      openInsert('mandata', { keepScroll: true });
+    });
+  });
+  root.querySelectorAll('[data-ach-reveal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      window.__mdxAchReveal = !window.__mdxAchReveal;
+      openInsert('mandata', { keepScroll: true });
+    });
+  });
+  root.querySelectorAll('[data-ach-demo]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const list = mdxEvaluateAllAchievements();
+      const unlockedPool = list.filter(x => x.unlocked);
+      const pick = unlockedPool.length
+        ? unlockedPool[Math.floor(Math.random() * unlockedPool.length)]
+        : { cat:'explore', rarity:'legend', icon:'🏆', title:'行会印鉴 · 弹窗与音效试听', desc:'达成任意新成就时，将以此 Steam 风卡片与和弦音效即时播报！' };
+      if(mdxIsAchMuted()){
+        notify('当前成就音效处于静音状态（可在成就墙右上角开启音效）', 'gild', 2600);
+      }
+      mdxPopSteamToast({ ...pick, kicker: unlockedPool.length ? '已解锁成就回放 · PREVIEW' : '成就解锁预览 · PREVIEW' }, true);
     });
   });
 }
@@ -28374,6 +29046,145 @@ html[data-mdx-theme="night"] .mdx-map-zctrl button{
   .mdx-map-stage{height:clamp(290px,46vh,430px)}
   .mdx-mc-meta{grid-template-columns:1fr}
 }
+
+/* ── UI v1231l · 巫师/2077风当地奇闻告示板与支线卷宗样式 ── */
+.mdx-qboard-bar{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;margin:4px 0 7px;padding:7px 10px;border-radius:6px;border:1px solid rgba(138,112,64,.36);background:rgba(246,240,226,.72);font-size:12.5px}
+.mdx-qb-loc{margin-right:auto;color:var(--ink)}
+.mdx-qb-sel{padding:3px 8px;border-radius:5px;border:1px solid rgba(138,112,64,.45);background:rgba(255,252,245,.9);color:var(--ink);font:inherit;font-size:12px;max-width:190px}
+.mdx-qb-tip{margin:0 0 10px;padding:6px 10px;border-radius:5px;border-left:3px solid var(--cinnabar);background:rgba(150,55,46,.06);font-size:12px;line-height:1.6;color:var(--ink-soft)}
+.mdx-qcard.flagship{border-left:3.5px solid #b45309;background:linear-gradient(170deg,rgba(253,248,235,.96),rgba(243,233,210,.88));box-shadow:0 4px 14px rgba(120,82,24,.10)}
+.mdx-qcard.active{border-left:3.5px solid var(--cinnabar)}
+.mdx-qcard.settled{opacity:.92;border-left:3px solid rgba(90,115,90,.65)}
+.mdx-qhd{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:5px}
+.mdx-qtag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:10.5px;letter-spacing:.04em;border:1px solid rgba(138,112,64,.38);background:rgba(138,112,64,.10);color:var(--ink-soft)}
+.mdx-qtag.gold{border-color:rgba(180,83,9,.55);background:rgba(180,83,9,.14);color:#9a3412;font-weight:700}
+.mdx-qtag.nbr{border-color:rgba(37,99,235,.42);background:rgba(37,99,235,.10);color:#1e40af;font-weight:600}
+.mdx-qtag.tier{margin-left:auto;font-family:var(--font-sans);font-weight:600}
+.mdx-qmeta{font-size:11.8px;color:var(--ink-faint);margin:3px 0 5px;line-height:1.5}
+.mdx-qflyer{font-size:13px;line-height:1.68;color:var(--ink);padding:6px 9px;margin:4px 0 7px;border-radius:4px;background:rgba(120,96,56,.06);border:1px dashed rgba(138,112,64,.32)}
+.mdx-pact.pri{border-color:var(--cinnabar);background:rgba(150,55,46,.12);color:var(--cinnabar);font-weight:700}
+.mdx-pact.pri:hover{background:rgba(150,55,46,.22)}
+.mdx-qidx-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px dashed rgba(138,112,64,.25)}
+.mdx-qidx-row:last-child{border-bottom:none}
+.mdx-qidx-acts{display:flex;gap:5px;flex:none}
+.mdx-map-qflyer{border-left:3px solid #d97706!important;background:linear-gradient(165deg,rgba(251,191,36,.10),rgba(180,83,9,.04))!important}
+html[data-mdx-theme="night"] .mdx-qboard-bar{background:rgba(28,18,46,.78);border-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .mdx-qb-sel{background:rgba(12,7,22,.88);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .mdx-qb-tip{background:rgba(232,195,133,.08);border-left-color:var(--gilt);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-qcard.flagship{background:linear-gradient(168deg,rgba(46,28,68,.92),rgba(24,14,40,.94));border-left-color:var(--gilt)}
+html[data-mdx-theme="night"] .mdx-qtag{background:rgba(180,140,255,.10);border-color:var(--nt-hair-strong);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mdx-qtag.gold{background:rgba(232,195,133,.18);border-color:rgba(232,195,133,.55);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-qtag.nbr{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.45);color:#93c5fd}
+html[data-mdx-theme="night"] .mdx-qflyer{background:rgba(8,4,16,.52);border-color:var(--nt-hair-strong);color:var(--ink)}
+html[data-mdx-theme="night"] .mdx-pact.pri{border-color:var(--gilt);background:rgba(232,195,133,.16);color:var(--gilt-hi)}
+
+/* ── UI v1231n · Steam 风成就滑入弹窗与全维度成就展柜样式 ── */
+#mdx-ach-toasts{position:fixed;right:20px;bottom:20px;z-index:100020;display:flex;flex-direction:column-reverse;gap:10px;width:min(92vw,356px);pointer-events:none}
+.mdx-ach-toast{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:11px 30px 13px 12px;border-radius:7px;background:linear-gradient(135deg,#1b2434 0%,#121824 62%,#181d2c 100%);border:1px solid rgba(201,174,109,.48);box-shadow:0 16px 38px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.08);color:#f1f5f9;pointer-events:auto;cursor:pointer;animation:mdxSteamIn .44s cubic-bezier(.22,1,.36,1) both}
+.mdx-ach-toast:hover{transform:translateY(-2px);border-color:rgba(250,204,21,.75)}
+.mdx-ach-toast.hide{animation:mdxSteamOut .34s ease-in both;pointer-events:none}
+.mdx-ach-toast .mat-ico{position:relative;overflow:hidden;flex:none;width:48px;height:48px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.16),rgba(15,23,42,.92));border:1.5px solid rgba(201,174,109,.65);box-shadow:0 0 16px rgba(201,174,109,.28)}
+.mdx-ach-toast .mat-ico::after{content:'';position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.32) 50%,transparent 62%);animation:mdxSteamShine 2.2s ease-out .18s both;pointer-events:none}
+.mdx-ach-toast.r-rare{border-color:rgba(56,189,248,.58)}
+.mdx-ach-toast.r-rare .mat-ico{border-color:#38bdf8;box-shadow:0 0 16px rgba(56,189,248,.35)}
+.mdx-ach-toast.r-epic{border-color:rgba(192,132,252,.65)}
+.mdx-ach-toast.r-epic .mat-ico{border-color:#c084fc;box-shadow:0 0 18px rgba(192,132,252,.4)}
+.mdx-ach-toast.r-legend{border-color:rgba(251,191,36,.82)}
+.mdx-ach-toast.r-legend .mat-ico{border-color:#fbbf24;box-shadow:0 0 22px rgba(251,191,36,.5)}
+.mdx-ach-toast.r-secret{border-color:rgba(244,114,182,.72)}
+.mdx-ach-toast.r-secret .mat-ico{border-color:#f472b6;box-shadow:0 0 20px rgba(244,114,182,.45)}
+.mdx-ach-toast .mat-body{min-width:0;flex:1}
+.mdx-ach-toast .mat-kicker{display:flex;align-items:center;gap:6px;font-family:var(--font-sans);font-size:10px;font-weight:700;letter-spacing:.12em;color:#93c5fd;margin-bottom:2px}
+.mdx-ach-toast.r-legend .mat-kicker{color:#fde047}
+.mdx-ach-toast.r-secret .mat-kicker{color:#f9a8d4}
+.mdx-ach-toast .mat-rtag{font-style:normal;padding:0 5px;border-radius:3px;font-size:9.5px;background:rgba(255,255,255,.12);color:#e2e8f0}
+.mdx-ach-toast .mat-title{font-family:var(--font-serif);font-size:14px;font-weight:700;color:#fff;line-height:1.3;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdx-ach-toast .mat-desc{font-size:11.4px;line-height:1.42;color:#cbd5e1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mdx-ach-toast .mat-x{position:absolute;top:6px;right:7px;width:20px;height:20px;border:none;border-radius:4px;background:transparent;color:rgba(226,232,240,.55);font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mdx-ach-toast .mat-x:hover{background:rgba(255,255,255,.12);color:#fff}
+.mdx-ach-toast .mat-bar{position:absolute;left:0;bottom:0;height:2.5px;width:100%;background:linear-gradient(90deg,#38bdf8,#fbbf24);transform-origin:left center;animation:mdxSteamTimer 5.4s linear both}
+@keyframes mdxSteamIn{from{opacity:0;transform:translate3d(26px,22px,0) scale(.95)}to{opacity:1;transform:none}}
+@keyframes mdxSteamOut{to{opacity:0;transform:translate3d(24px,8px,0) scale(.96)}}
+@keyframes mdxSteamShine{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@keyframes mdxSteamTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+.mdx-ach-jumpbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:4px 0 12px;padding:9px 12px;border-radius:7px;border:1px solid rgba(180,130,50,.45);background:linear-gradient(168deg,rgba(252,246,230,.95),rgba(241,229,202,.88));box-shadow:0 3px 10px rgba(90,60,20,.08)}
+.mdx-ach-jumpbar .maj-left{display:flex;align-items:center;gap:10px;min-width:0}
+.mdx-ach-jumpbar .maj-ico{font-size:22px;flex:none}
+.mdx-ach-jumpbar .maj-left b{font-size:13.2px;color:var(--ink)}
+.mdx-ach-jumpbar .maj-sub{display:block;font-size:11.5px;color:var(--ink-soft);margin-top:1px}
+.mdx-ach-jumpbar .maj-acts{display:flex;gap:6px;flex:none}
+
+.mdx-ach-hero{margin:4px 0 12px;padding:12px 13px;border-radius:8px;border:1px solid rgba(138,112,64,.42);background:linear-gradient(172deg,rgba(251,246,234,.96),rgba(239,229,207,.9));box-shadow:0 4px 14px rgba(80,54,20,.08)}
+.mah-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:8px}
+.mah-big{font-family:var(--font-serif);font-size:20px;font-weight:700;color:var(--ink);line-height:1.2}
+.mah-big span{font-size:13.5px;font-weight:500;color:var(--ink-faint)}
+.mah-pct{font-size:12px;color:var(--ink-soft);margin-top:2px}
+.mah-ctrls{display:flex;flex-wrap:wrap;gap:6px}
+.mah-bar-track{height:9px;border-radius:999px;background:rgba(120,96,56,.18);overflow:hidden;border:1px solid rgba(120,96,56,.25);margin-bottom:10px}
+.mah-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#96372E,#d97706,#eab308);transition:width .35s ease}
+.mdx-ach-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.mat-tab{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:6px;border:1px solid rgba(138,112,64,.36);background:rgba(255,252,244,.75);color:var(--ink-soft);font-family:inherit;font-size:12px;cursor:pointer;transition:all .15s}
+.mat-tab em{font-style:normal;font-size:10.5px;opacity:.76;font-family:var(--font-sans)}
+.mat-tab:hover{border-color:var(--cinnabar);color:var(--ink)}
+.mat-tab.on{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff;font-weight:700}
+.mat-tab.on em{opacity:.95}
+.mdx-ach-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px;border-top:1px dashed rgba(138,112,64,.28)}
+.maf-pill{padding:2px 9px;border-radius:999px;border:1px solid rgba(138,112,64,.35);background:transparent;color:var(--ink-soft);font-size:11.3px;cursor:pointer}
+.maf-pill.on{background:rgba(150,55,46,.14);border-color:var(--cinnabar);color:var(--cinnabar);font-weight:700}
+.maf-count{margin-left:auto;font-size:11.2px;color:var(--ink-faint)}
+
+.mdx-ach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mdx-ach-card{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border-radius:7px;border:1px solid rgba(138,112,64,.35);background:rgba(253,249,240,.88);transition:transform .15s,box-shadow .15s}
+.mdx-ach-card.unlocked{background:linear-gradient(168deg,rgba(255,251,240,.98),rgba(244,234,210,.92));border-color:rgba(180,130,46,.58);box-shadow:0 3px 10px rgba(120,84,24,.09)}
+.mdx-ach-card.unlocked.r-rare{border-left:3.5px solid #0284c7}
+.mdx-ach-card.unlocked.r-epic{border-left:3.5px solid #9333ea}
+.mdx-ach-card.unlocked.r-legend{border-left:3.5px solid #d97706;box-shadow:0 4px 14px rgba(217,119,6,.16)}
+.mdx-ach-card.unlocked.r-secret{border-left:3.5px solid #db2777}
+.mdx-ach-card.unlocked.r-common{border-left:3.5px solid #8a7040}
+.mdx-ach-card.locked{opacity:.74;background:rgba(242,236,223,.55)}
+.mdx-ach-card .mac-ico{flex:none;width:42px;height:42px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:21px;background:rgba(138,112,64,.12);border:1px solid rgba(138,112,64,.32)}
+.mdx-ach-card.unlocked .mac-ico{background:radial-gradient(circle at 30% 25%,#fffdf5,#ead9b0);border-color:rgba(180,130,46,.65);box-shadow:inset 0 1px 2px rgba(255,255,255,.8)}
+.mdx-ach-card.locked .mac-ico span{filter:grayscale(1);opacity:.65}
+.mdx-ach-card .mac-main{min-width:0;flex:1}
+.mdx-ach-card .mac-hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-bottom:3px}
+.mdx-ach-card .mac-title{margin:0;font-size:13.2px;font-weight:700;color:var(--ink);line-height:1.3;margin-right:auto}
+.mdx-ach-card .mac-rtag{padding:0 6px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid rgba(138,112,64,.35);color:var(--ink-soft)}
+.mdx-ach-card .mac-rtag.r-rare{color:#0369a1;border-color:rgba(2,132,199,.4);background:rgba(2,132,199,.08)}
+.mdx-ach-card .mac-rtag.r-epic{color:#7e22ce;border-color:rgba(147,51,234,.4);background:rgba(147,51,234,.08)}
+.mdx-ach-card .mac-rtag.r-legend{color:#b45309;border-color:rgba(217,119,6,.5);background:rgba(245,158,11,.14)}
+.mdx-ach-card .mac-rtag.r-secret{color:#be185d;border-color:rgba(219,39,119,.45);background:rgba(236,72,153,.1)}
+.mdx-ach-card .mac-state{font-size:10.5px;font-family:var(--font-sans);color:var(--ink-faint)}
+.mdx-ach-card.unlocked .mac-state{color:#15803d;font-weight:700}
+.mdx-ach-card .mac-desc{font-size:11.8px;line-height:1.52;color:var(--ink-soft)}
+.mdx-ach-card .mac-prog{display:flex;align-items:center;gap:7px;margin-top:6px}
+.mdx-ach-card .mac-ptrack{flex:1;height:5.5px;border-radius:999px;background:rgba(120,96,56,.18);overflow:hidden}
+.mdx-ach-card .mac-pfill{height:100%;border-radius:999px;background:linear-gradient(90deg,#96372E,#d97706)}
+.mdx-ach-card.unlocked .mac-pfill{background:linear-gradient(90deg,#15803d,#22c55e)}
+.mdx-ach-card .mac-pnum{flex:none;font-family:var(--font-sans);font-size:10.5px;color:var(--ink-faint)}
+
+html[data-mdx-theme="night"] .mdx-ach-jumpbar{background:linear-gradient(168deg,rgba(42,25,64,.92),rgba(24,14,40,.94));border-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .mdx-ach-hero{background:linear-gradient(172deg,rgba(34,20,54,.94),rgba(19,11,32,.95));border-color:var(--nt-hair-strong)}
+html[data-mdx-theme="night"] .mah-bar-track{background:rgba(255,255,255,.08);border-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mat-tab{background:rgba(18,10,30,.78);border-color:var(--nt-hair);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .mat-tab.on{background:linear-gradient(180deg,#be185d,#831843);border-color:var(--nt-rose);color:#fff}
+html[data-mdx-theme="night"] .maf-pill{border-color:var(--nt-hair);color:var(--ink-soft)}
+html[data-mdx-theme="night"] .maf-pill.on{background:rgba(232,195,133,.16);border-color:var(--gilt);color:var(--gilt-hi)}
+html[data-mdx-theme="night"] .mdx-ach-card{background:rgba(24,14,40,.76);border-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-ach-card.unlocked{background:linear-gradient(168deg,rgba(48,28,74,.94),rgba(26,15,44,.95));border-color:rgba(232,195,133,.48)}
+html[data-mdx-theme="night"] .mdx-ach-card.locked{background:rgba(15,9,26,.56);opacity:.72}
+html[data-mdx-theme="night"] .mdx-ach-card .mac-ico{background:rgba(255,255,255,.05);border-color:var(--nt-hair)}
+html[data-mdx-theme="night"] .mdx-ach-card.unlocked .mac-ico{background:radial-gradient(circle at 30% 25%,rgba(232,195,133,.25),rgba(20,12,34,.92));border-color:rgba(232,195,133,.6);box-shadow:none}
+html[data-mdx-theme="night"] .mdx-ach-card.unlocked .mac-state{color:#4ade80}
+html[data-mdx-theme="night"] .mdx-ach-card .mac-rtag.r-rare{color:#7dd3fc;background:rgba(56,189,248,.14)}
+html[data-mdx-theme="night"] .mdx-ach-card .mac-rtag.r-epic{color:#d8b4fe;background:rgba(192,132,252,.14)}
+html[data-mdx-theme="night"] .mdx-ach-card .mac-rtag.r-legend{color:#fde047;background:rgba(251,191,36,.16)}
+html[data-mdx-theme="night"] .mdx-ach-card .mac-rtag.r-secret{color:#f9a8d4;background:rgba(244,114,182,.16)}
+html[data-mdx-theme="night"] .mdx-ach-card .mac-ptrack{background:rgba(255,255,255,.1)}
+@media (max-width:760px){
+  #mdx-ach-toasts{right:10px;left:10px;bottom:calc(62px + env(safe-area-inset-bottom));width:auto}
+  .mdx-ach-grid{grid-template-columns:1fr}
+}
 </style>
 <script data-modian-inline="detail.js">
 /* 魔典-细节 v1 — 放在魔典全部脚本之后。一个 MutationObserver（rAF 合帧），不开轮询。
@@ -30550,6 +31361,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
     const wbStatus = await syncChatWorldbook(data, cfg);
     const payload = buildSyncPayload(data, cfg, wbStatus);
     try { localStorage.setItem(lsDataKey(), JSON.stringify(payload)); } catch (e) {}
+    try { if (typeof window !== 'undefined' && typeof window.__mdxCheckAchievements === 'function') window.__mdxCheckAchievements({ allowToast: true }); } catch (e) {}
     try {
       const uv = hostFn('updateVariablesWith');
       if (uv) {

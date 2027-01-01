@@ -475,6 +475,7 @@
     const wbStatus = await syncChatWorldbook(data, cfg);
     const payload = buildSyncPayload(data, cfg, wbStatus);
     try { localStorage.setItem(lsDataKey(), JSON.stringify(payload)); } catch (e) {}
+    try { if (typeof window !== 'undefined' && typeof window.__mdxCheckAchievements === 'function') window.__mdxCheckAchievements({ allowToast: true }); } catch (e) {}
     try {
       const uv = hostFn('updateVariablesWith');
       if (uv) {
